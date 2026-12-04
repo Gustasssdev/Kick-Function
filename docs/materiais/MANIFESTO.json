@@ -1,0 +1,64 @@
+[
+  {
+    "original": "CG.a21 - Orientações para o Trabalho Final da Disciplina.pdf",
+    "arquivo": "CG_a21_Orientacoes_Trabalho_Final.pdf",
+    "descricao": "Orientações do trabalho final",
+    "bytes": 7025324,
+    "sha256": "eb9f71357d583a145c230484a363b1b2974b4cb42e798b96a9d4d235cb21b525",
+    "paginas": 22
+  },
+  {
+    "original": "CG.a22 - OpenGL Intermediário - Modelagem Geométrica, Sombreamento e Animação(1).pdf",
+    "arquivo": "CG_a22_Modelagem_Sombreamento_Animacao.pdf",
+    "descricao": "Modelagem geométrica, normais e sombreamento",
+    "bytes": 396492,
+    "sha256": "296423414aa5ca123fd0234330c34c352099747b59967c603b1c96a6a1e120cb",
+    "paginas": 4
+  },
+  {
+    "original": "CG.a23 - OpenGL Intermediário - Modelo de Iluminação, Textura e Animação.pdf",
+    "arquivo": "CG_a23_Iluminacao_Textura_Animacao.pdf",
+    "descricao": "Iluminação, texturas, modelos e animações",
+    "bytes": 818353,
+    "sha256": "c0aaaf90861fb5aa0a2441bfa88ddc58d6abf3674bc11dc1a4aba02fd2e83d4e",
+    "paginas": 4
+  },
+  {
+    "original": "CG.a24 - Blender Básico - Modelagem Geométrica e Animação.pdf",
+    "arquivo": "CG_a24_Blender_Modelagem_Animacao.pdf",
+    "descricao": "Blender, modelagem e animação",
+    "bytes": 3864733,
+    "sha256": "b6336f347e8079cc204c0e34cb21afc8b4482d618ee37ed068196f7eec2befc8",
+    "paginas": 13
+  },
+  {
+    "original": "CG.a25 - Visibilidade, Iluminação e Sombreamento(1).pdf",
+    "arquivo": "CG_a25_Visibilidade_Iluminacao_Sombreamento.pdf",
+    "descricao": "Visibilidade, iluminação e sombreamento",
+    "bytes": 2075335,
+    "sha256": "dda685454da8c4fe228872c7588f02d7dbdd5edd03c3359e5d120d19e916c095",
+    "paginas": 16
+  },
+  {
+    "original": "CG.a26 - Texturas(2).pdf",
+    "arquivo": "CG_a26_Texturas.pdf",
+    "descricao": "Texturas e mapeamento",
+    "bytes": 3517577,
+    "sha256": "11543a7f5b3ff96a124a9ae32a576f6ff0b6ae4626a6a82ccd4284c2e5b62af0",
+    "paginas": 15
+  },
+  {
+    "original": "image(4).png",
+    "arquivo": "SIGAA_Orientacoes.png",
+    "descricao": "Print das orientações no SIGAA",
+    "bytes": 76873,
+    "sha256": "9d6518cb1edaa91b32029d45861f727f7994aa50bd6184113760c8bfc37555c0"
+  },
+  {
+    "original": "video trabalho cg.mp4",
+    "arquivo": "Referencia_Chute_Livre.mp4",
+    "descricao": "Referência visual de jogo de cobrança de faltas",
+    "bytes": 2617540,
+    "sha256": "33f721372ae73f64cc33c4d9553fdfdbb632185825cc09e3ff03ae7053c5027f"
+  }
+]

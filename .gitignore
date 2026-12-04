@@ -1,0 +1,9 @@
+build/
+*.o
+*.obj
+*.exe
+*.log
+tmp/
+# Originais das aulas preservados apenas no pacote local.
+docs/materiais/*
+!docs/materiais/MANIFESTO.json
