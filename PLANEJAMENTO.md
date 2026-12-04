@@ -94,8 +94,8 @@ As duas rodadas iniciais de perguntas definiram matemática, regras, fases, pers
 | ID | Informação ou decisão restante | Responsável / momento |
 |---|---|---|
 | P01 | Nomes completos, matrículas, nome do jogo, disponibilidade e divisão efetiva de trabalho | Dupla, antes da identificação final e cronograma firme |
-| P02 | Repositório público e acesso de escrita confirmados; usuário autorizou explicitamente o envio deste checkpoint em 04/12. Visibilidade não será alterada. Envio pelo conector GitHub; CLI `gh` sem login local | Confirmar sincronização após publicar; autenticação de escrita pela CLI fica opcional para retomada |
-| P03 | Raiz Git definida em `CG_Reinicio`, com `AGENTS.md`, `src/`, scripts e documentação publicados diretamente na raiz do remoto | Confirmar espelhamento ao terminar este checkpoint |
+| P02 | Sincronização concluída na `main` do repositório público, conforme envio expressamente autorizado pelo usuário. O conector recusou escrita (403); Git do Windows autenticado realizou o push. CLI `gh` sem login é independente dessa autenticação | Concluído para este checkpoint; visibilidade não alterada |
+| P03 | Raiz Git definida em `CG_Reinicio`, ligada a `origin/main`; `AGENTS.md`, `src/`, scripts e documentação diretamente na raiz remota | Concluído; manter essa cópia ativa |
 | P04 | Sistema e versões instaladas no computador do colega | Colega, antes de considerar o ambiente validado nos dois PCs |
 | P05 | Avaliar diversão/dificuldade e calibrar os valores iniciais de `World` e catálogo documentados em `docs/MECANICA_V01.md`; definir dados das quatro fases | Dupla após experimentar a bancada; os valores atuais não são requisitos do professor |
 | P06 | Nomes/aparências dos três personagens, controles finais e interface | Dupla durante revisão; modelos próprios e igualdade de jogabilidade já aprovados |
@@ -279,7 +279,7 @@ Recomendação mantida: executar OpenGL localmente e compartilhar fontes/documen
 
 Repositório da dupla: [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), `origin=https://github.com/Gustasssdev/Kick-Function.git`. Em 04/12/2026, a leitura confirmou visibilidade pública, branch `main` e acesso `pull/push` pelo conector GitHub. O usuário autorizou explicitamente a publicação do código ao solicitar este checkpoint de pausa; a visibilidade permanece como está.
 
-A pasta `CG_Reinicio` foi inicializada como raiz Git e vinculada ao remoto. O histórico inicial `959e06d2f2c153d46e03ce56950ed0c6171fbe3d` será preservado como ancestral. Seu `main.cpp` vazio é substituído pela estrutura real `src/main.cpp` e scripts de build, sem force push. A escrita usa a conexão GitHub já autenticada; a CLI `gh` não está autenticada neste Windows, o que não impede o envio pelo conector. A conclusão do envio será verificada na branch remota e no estado local.
+A pasta `CG_Reinicio` é a raiz Git, vinculada a `origin/main`. O commit inicial `959e06d2f2c153d46e03ce56950ed0c6171fbe3d` foi preservado como ancestral. O checkpoint [09bcd92](https://github.com/Gustasssdev/Kick-Function/commit/09bcd92) publicou 53 arquivos de projeto, substituindo o `main.cpp` vazio pela estrutura real `src/main.cpp` e scripts, sem force push. O conector leu o remoto, mas a integração recusou escrita com erro 403; o push foi concluído pelo Git do Windows com sua autenticação já configurada, sem novo login. A CLI `gh` não autenticada é independente do gerenciador de credenciais usado pelo Git.
 
 Escopo do envio: fontes, testes, scripts, planejamento, documentação, desenhos e capturas. `build/`, executáveis e temporários são ignorados. Os PDFs, vídeo, print e extrações dos materiais originais das aulas ficam preservados localmente em `docs/materiais/`, fora da publicação; somente seu `MANIFESTO.json` é versionado para registrar origem e hashes. Esses materiais não são dependências de execução do jogo. Nenhum modelo/áudio externo é necessário na v0.4.
 
@@ -407,7 +407,7 @@ Testar o núcleo com casos determinísticos pequenos; usar execução manual par
 - Implementado: duas fases jogáveis, funções laterais predefinidas, parâmetros, mira, altura automática, prévia em tempo real, colisões, goleiro reativo, três tentativas por fase, progressão e reinício. Na lateral, quadrática a=8 e mira=-11,5° contorna a barreira e marca; outras funções permanecem livres.
 - Verificado: última execução de código passou em 253 verificações (65 mecânica + 66 IA + 66 partida + 56 layout/campanha); amostragem agregada de 201 retas bloqueadas. Compilação sem avisos e campanha gráfica real 1→2 no Windows, com capturas inspecionadas. Não houve mudança no código após esses testes; este checkpoint altera documentação/controle de versão.
 - Documentado: `docs/FASE_02_BARREIRA.md`, `docs/evidencias/VERIFICACAO_FASE02_V04.md`, PNG/SVG e históricos. Requisitos e relatório estão rastreados neste plano.
-- Sincronização autorizada: publicar o checkpoint na `main` de `Gustasssdev/Kick-Function`, preservando o histórico inicial. Fontes/docs/evidências incluídos; compilados e originais das aulas ficam locais. Registrar confirmação após envio.
+- Sincronização concluída: checkpoint de código `09bcd92` publicado na `main` de `Gustasssdev/Kick-Function`, com histórico inicial preservado. Fontes, testes, scripts, docs, manifesto e evidências incluídos; compilados e originais das aulas permanecem locais. Uma confirmação documental acompanha o checkpoint.
 - Pendente: fases 3–4, equilíbrio final, menu/seleção/modelos/animações dos cobradores, avaliação manual, PC do colega, relatório SBC, pacote e apresentação. Dados de autoria e formato de integração dos modelos ainda precisam ser fornecidos.
 
 ## 15. Pausa e roteiro de retomada
@@ -427,3 +427,7 @@ Na retomada, seguir incrementos pequenos:
 7. **Concluir relatório SBC e entrega.** Nomes/matrículas, template oficial, PDF de 2–6 páginas, métodos realmente implementados, capturas e referências. Inspecionar todas as páginas e testar ZIP extraído em pasta limpa. Preservar datas do enunciado da seção 2 e preparar explicação individual da dupla.
 
 Para executar dentro da raiz do projeto: `./build.ps1 -Test` e `./run.ps1`. Na pasta externa atual, o atalho é `./CG_Reinicio/run.ps1`. O colega deve configurar MSYS2 UCRT64/FreeGLUT no próprio Windows; GitHub compartilha arquivos, não instala bibliotecas.
+
+### Confirmação do salvamento da pausa
+
+O Git confirmou o push `959e06d..09bcd92` e a branch remota foi consultada após o envio. `main` local acompanha `origin/main`. Código não alterado nesta etapa; os 253 testes/verificações anteriores continuam sendo a última validação de execução. A confirmação documental é salva em um commit posterior ao checkpoint de código, sem desenvolvimento novo. O repositório permanece público; os materiais originais das aulas e os compilados não foram publicados.

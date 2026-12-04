@@ -44,8 +44,8 @@ A campanha tem fase frontal e lateral esquerda. Três tentativas por fase, gol a
 
 A dupla pediu barreira que favoreça a quadrática por fora. Implementada na lateral: `World.startX=-6`, D=24 e quatro adversários compactos/inclinados. Solução verificada: a=8 e mira=-11,5°. A reta para o mesmo alvo é bloqueada; outras funções seguem disponíveis e não há filtro de tipo para marcar gol. Use `World.startX` na posição da bola, prévia, cobrador e câmera; não presumir X inicial igual a zero. Altura automática e dificuldade do goleiro mantidas; design/personagens adiados.
 
-Ver `docs/FASE_02_BARREIRA.md` e `docs/evidencias/VERIFICACAO_FASE02_V04.md`. Foram verificadas 253 checagens, uma amostragem de 201 direções retas e campanha gráfica real no Windows. Materiais originais e evidências anteriores preservados; envio do checkpoint ao GitHub autorizado na pausa, com confirmação registrada no planejamento.
+Ver `docs/FASE_02_BARREIRA.md` e `docs/evidencias/VERIFICACAO_FASE02_V04.md`. Foram verificadas 253 checagens, uma amostragem de 201 direções retas e campanha gráfica real no Windows. Materiais originais e evidências anteriores preservados; checkpoint de código `09bcd92` publicado em `origin/main`; confirmação registrada no planejamento. Push pelo Git do Windows; conector de escrita retornou 403. A branch local acompanha `origin/main`.
 
 ## Pausa solicitada pela dupla
 
-Em 04/12/2026 o usuário pediu pausa, atualização do planejamento e envio do código ao GitHub. Após concluir esse checkpoint, não iniciar fases 3–4 nem novos incrementos até o usuário retomar. Ler as seções 11, 14 e 15 de `PLANEJAMENTO.md` para etapas concluídas e sequência posterior. Estado: v0.4, duas fases, 253 verificações e campanha gráfica Windows já verificadas.
+Em 04/12/2026 o usuário pediu pausa, atualização do planejamento e envio do código ao GitHub. Checkpoint enviado ao GitHub. Não iniciar fases 3–4 nem novos incrementos até o usuário retomar. Ler as seções 11, 14 e 15 de `PLANEJAMENTO.md` para etapas concluídas e sequência posterior. Estado: v0.4, duas fases, 253 verificações e campanha gráfica Windows já verificadas.

@@ -52,7 +52,7 @@ Na lateral esquerda, uma barreira de quatro adversários bloqueia a rota direta.
 - [Planejamento, decisões, requisitos e etapas](PLANEJAMENTO.md).
 - [Orientações para agentes e continuidade](AGENTS.md).
 
-GitHub da dupla: [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), branch `main`. A pasta `CG_Reinicio` é a raiz Git local, vinculada a `origin`. Checkpoint v0.4 autorizado para publicação em 04/12/2026; repositório público, sem alteração de visibilidade. O histórico inicial é preservado.
+GitHub da dupla: [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), branch `main`. A pasta `CG_Reinicio` é a raiz Git local, vinculada a `origin`. Checkpoint v0.4 publicado em 04/12/2026 na `main` ([código 09bcd92](https://github.com/Gustasssdev/Kick-Function/commit/09bcd92)); repositório público, sem alteração de visibilidade. O histórico inicial foi preservado. O push usou a autenticação do Git do Windows; `main` acompanha `origin/main`.
 
 **Desenvolvimento pausado por solicitação da dupla.** Etapas concluídas, pendências e roteiro de retomada estão nas seções 11, 14 e 15 do [planejamento](PLANEJAMENTO.md). Fases 3–4 e trabalho visual não devem começar durante a pausa.
 
