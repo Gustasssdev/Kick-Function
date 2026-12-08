@@ -58,6 +58,6 @@ Colega começará no Blender. `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MT
 
 ## Sincronização e prazo
 
-Último checkpoint confirmado publicado: v0.7+guia em `821231b`, confirmação documental `d4c7ddc`, após pedido explícito de 08/12; histórico/visibilidade pública preservados e 510 checagens então revalidadas. v0.8 somente local, sem envio novo. Publicação futura depende de autorização aplicável; pedido anterior não vale indefinidamente. Originais/compilados fora do Git.
+Publicação v0.8 solicitada expressamente pelo usuário concluída em 08/12: código/testes/docs/capturas em `83fbae6570b84c4a64914baaa0e1428ac877df64`, na `main`, SHA remota confirmada. Sete suítes e 566 checagens revalidadas; a recompilação usou saída isolada em `build/publicacao-v08/` após falha ao sobrescrever o executável principal. Mecânica não alterada nesta publicação. Esta confirmação documental acompanha em commit posterior. Histórico/visibilidade pública preservados; v0.7 anterior em `821231b`/`d4c7ddc`. Publicações futuras dependem de autorização aplicável; pedidos anteriores não valem indefinidamente. Originais/compilados fora do Git.
 
 Prazo informado: **09/12/2026 às 14h**, Fortaleza, após prorrogação. Original 08/12 às 23h59 apenas histórico. Relatório SBC 2–6 páginas, nomes/matrículas, pacote/apresentação ainda pendentes. Consultar `PLANEJAMENTO.md`.

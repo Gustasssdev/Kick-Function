@@ -67,4 +67,10 @@ Capturas reais de framebuffer, convertidas de PPM para PNG e conferidas visualme
 
 ## Limites e continuidade
 
-Avaliação manual de dificuldade/diversão ainda necessária. Corredores da quarta preservados; somente a quinta foi redistribuída. H é preferência visual; não altera colisão/IA ou resultados. Um único registro, sem salvar histórico entre execuções. Modelos procedurais, importação/animações/menu/seleção, segundo PC, DPI/minimização/entrada física, relatório e pacote pendentes. Este incremento v0.8 não foi publicado no GitHub; último checkpoint remoto é v0.7.
+Avaliação manual de dificuldade/diversão ainda necessária. Corredores da quarta preservados; somente a quinta foi redistribuída. H é preferência visual; não altera colisão/IA ou resultados. Um único registro, sem salvar histórico entre execuções. Modelos procedurais, importação/animações/menu/seleção, segundo PC, DPI/minimização/entrada física, relatório e pacote pendentes.
+
+## Publicação em 08/12
+
+Usuário solicitou envio da versão atual. Recompilação direta encontrou acesso negado ao sobrescrever `build/kick-function.exe`; foi usada saída isolada em `build/publicacao-v08/`, com os mesmos fontes, C++17 e flags. Jogo compilado e sete suítes recompiladas/executadas: **566 checagens passaram novamente**. Mecânica não alterada nesta etapa; a validação gráfica acima continua sendo a execução da implementação v0.8.
+
+Checkpoint `83fbae6570b84c4a64914baaa0e1428ac877df64` publicado na `main`, push e SHA remota confirmados. Código, testes, documentação e capturas incluídos; compilados, temporários e materiais originais excluídos. Confirmação documental em commit posterior.

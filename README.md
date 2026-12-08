@@ -1,6 +1,6 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-Base **v0.8 local em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função, parâmetros e mira; a prévia diminui gradualmente após os tutoriais, e um rastro azul registra a última cobrança. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+Base **v0.8 em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função, parâmetros e mira; a prévia diminui gradualmente após os tutoriais, e um rastro azul registra a última cobrança. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
 | Fase | Conteúdo |
 |---|---|
@@ -64,7 +64,7 @@ Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia
 
 Checkpoint **v0.7 publicado em 08/12/2026** na `main` de [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), com código, testes, planejamento, capturas e [guia de modelagem](docs/GUIA_MODELAGEM.md): [commit 821231b](https://github.com/Gustasssdev/Kick-Function/commit/821231b8025e7ebfb2c011c0274805382aff4ff7). Push confirmado por consulta à branch remota; histórico anterior preservado. Esta confirmação documental acompanha o checkpoint em commit posterior. Repositório público, visibilidade preservada. Originais das aulas, compilados e temporários fora do Git.
 
-Incremento v0.8 somente local, sem novo envio ao GitHub.
+**v0.8 publicada na `main` em 08/12/2026:** [checkpoint 83fbae6](https://github.com/Gustasssdev/Kick-Function/commit/83fbae6570b84c4a64914baaa0e1428ac877df64), com prévia gradual, rastro, quinta irregular, testes, documentação e capturas. Push e SHA remota confirmados; 566 checagens revalidadas. A confirmação documental acompanha em commit posterior. Compilados, temporários e originais das aulas continuam fora do Git.
 
 Prazo informado pela dupla após prorrogação com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, autoria e pacote ainda pendentes.
 

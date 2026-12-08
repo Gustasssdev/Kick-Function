@@ -63,4 +63,4 @@ No relatório SBC, descrever a previsão parcial como recurso de dificuldade/apr
 4. Usar H ou clicar na legenda para ocultar/restaurar o azul. Ajustar números não muda os valores do registro anterior.
 5. Comparar a quarta com a quinta: a primeira mantém corredores; a última tem jogadores dispersos e prévia menor.
 
-[Verificações e capturas Windows](evidencias/VERIFICACAO_FEEDBACK_V08.md). [Guia de altura/salto](FASE_03_ALTURA_V07.md). [Guia de modelagem](GUIA_MODELAGEM.md). Esta etapa está na pasta local; último checkpoint publicado permanece v0.7.
+[Verificações e capturas Windows](evidencias/VERIFICACAO_FEEDBACK_V08.md). [Guia de altura/salto](FASE_03_ALTURA_V07.md). [Guia de modelagem](GUIA_MODELAGEM.md). v0.8 publicada na `main` em 08/12, checkpoint `83fbae6`, com confirmação remota e atualização documental posterior.

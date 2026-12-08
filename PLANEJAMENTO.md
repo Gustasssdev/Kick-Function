@@ -1,8 +1,8 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 08/12/2026, Fortaleza. Versão 12: v0.8 local, prévia gradual, última cobrança registrada e quinta irregular.
+Atualização: 08/12/2026, Fortaleza. Versão 12: v0.8 publicada, prévia gradual, última cobrança registrada e quinta irregular.
 
-**Estado: v0.8 local com cinco fases. Prévia completa nas duas introdutórias, parcial/decrescente nas três seguintes; rastro azul e ficha da última cobrança, com H/botão para ocultar. Quinta redesenhada com 24 fixos dispersos, quarta preservada. Altura/salto somente na terceira; regras, matemática e IA preservadas. Passaram 566 verificações e campanha gráfica Windows. Último checkpoint publicado: v0.7. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Prazo informado: 09/12/2026 às 14h.**
+**Estado: v0.8 publicada com cinco fases. Prévia completa nas duas introdutórias, parcial/decrescente nas três seguintes; rastro azul e ficha da última cobrança, com H/botão para ocultar. Quinta redesenhada com 24 fixos dispersos, quarta preservada. Altura/salto somente na terceira; regras, matemática e IA preservadas. Passaram 566 verificações e campanha gráfica Windows. Checkpoint atual: 83fbae6, com confirmação documental posterior. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Prazo informado: 09/12/2026 às 14h.**
 
 ## 1. Identificação, pasta e ambiente conferido
 
@@ -17,7 +17,7 @@ Atualização: 08/12/2026, Fortaleza. Versão 12: v0.8 local, prévia gradual, �
 | Acesso utilizado | Leitura dos materiais e escrita local autorizada; comandos no Windows, via PowerShell |
 | Git | `git version 2.45.1.windows.1`; raiz efetiva inicializada na branch `main`, com `origin` apontando para o repositório da dupla; histórico inicial preservado |
 | Remoto indicado pela dupla | [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function); leitura pelo conector GitHub confirmada; conexão informa permissões de leitura e escrita |
-| Estado remoto conferido em 08/12 | `main` pública; checkpoint v0.7 com guia publicado em `821231b8025e7ebfb2c011c0274805382aff4ff7`, SHA remota confirmada após push. Confirmação documental em commit posterior |
+| Estado remoto conferido em 08/12 | `main` pública; checkpoint v0.8 `83fbae6570b84c4a64914baaa0e1428ac877df64`, SHA remota confirmada após push; confirmação documental posterior |
 | Compilador encontrado | `C:\msys64\ucrt64\bin\g++.exe`; versão 16.2.0, Rev4 MSYS2; alvo `x86_64-w64-mingw32` |
 | FreeGLUT encontrado | Cabeçalho `ucrt64/include/GL/freeglut.h`, biblioteca `ucrt64/lib/libfreeglut.dll.a` e DLL `ucrt64/bin/libfreeglut.dll` |
 | Registro local dos pacotes | GCC `16.2.0-4`, FreeGLUT `3.8.0-1`, segundo os arquivos `desc` do banco local do pacman |
@@ -109,7 +109,7 @@ As duas rodadas iniciais de perguntas definiram matemática, regras, fases, pers
 | ID | Informação ou decisão restante | Responsável / momento |
 |---|---|---|
 | P01 | Nomes completos, matrículas, nome do jogo, disponibilidade e divisão efetiva de trabalho | Dupla, antes da identificação final e cronograma firme |
-| P02 | Sincronização v0.7 e guia concluída em 08/12 na `main` pública, conforme pedido explícito. Git Windows realizou o push; SHA remota `821231b` conferida | Concluído para esta publicação; visibilidade preservada |
+| P02 | Sincronização v0.8 concluída em 08/12 na `main` pública, conforme pedido explícito. Git Windows realizou o push; SHA remota `83fbae6` conferida | Concluído para esta publicação; visibilidade preservada |
 | P03 | Raiz Git definida em `CG_Reinicio`, ligada a `origin/main`; `AGENTS.md`, `src/`, scripts e documentação diretamente na raiz remota | Concluído; manter essa cópia ativa |
 | P04 | Sistema e versões instaladas no computador do colega | Colega, antes de considerar o ambiente validado nos dois PCs |
 | P05 | Avaliar redução da prévia, leitura do azul/amarelo, dificuldade da quinta irregular e janelas das patrulhas | Dupla; referências e alternativa de solução verificadas |
@@ -432,7 +432,7 @@ Na v0.8 passaram 566 checagens: 65 mecânica + 66 IA + 66 partida + 59 barreira 
 - Implementado: v0.8, prévia gradual, rastro azul com ficha/H/botão e quinta irregular; cinco fases, altura/salto na terceira, regras/IA/fórmulas preservadas.
 - Verificado: 566 checagens e campanha gráfica Windows; parâmetros anteriores preservados enquanto se ajusta novo amarelo, ocultação sem perda, nenhum marcador futuro, limpeza ao avançar/reiniciar e quinta viável. Capturas em `docs/evidencias/VERIFICACAO_FEEDBACK_V08.md`.
 - Documentado: `docs/PREVIA_E_RASTRO_V08.md`, guia da terceira e guia de modelagem atualizado quanto à distribuição/custo de personagens.
-- Sincronização: último checkpoint confirmado no GitHub é v0.7 (`821231b`, confirmação `d4c7ddc`); v0.8 somente local. Nenhuma publicação nova autorizada nesta etapa.
+- Sincronização: v0.8 publicada em `83fbae6`, após pedido explícito, sem divergência remota antes do envio. Push/SHA conferidos e confirmação documental posterior. Histórico preservado; compilados/originais fora do Git.
 - Pendente: avaliação manual dos limites/opacidade e dificuldade da quinta; importação/animações/menu/seleção; segundo PC, relatório SBC, autoria e pacote. Prazo informado 09/12 às 14h.
 
 ## 15. Próximos incrementos
@@ -448,4 +448,4 @@ Rodar na raiz `./build.ps1 -Test -Smoke` ou `./run.ps1`; da pasta externa, `./CG
 
 ### Histórico de sincronização
 
-Checkpoint de 04/12: `09bcd92`/`63aab02`. Publicação de 08/12 solicitada pelo usuário: v0.7 e guia em `821231b`, confirmação `d4c7ddc`, SHA remota conferida e 510 checagens então aprovadas. v0.8 local, sem novo envio. Histórico/visibilidade pública preservados; originais/compilados fora do Git. Exportações OBJ em `assets/models/` permitidas. Publicações futuras dependem de autorização aplicável.
+Checkpoint de 04/12: `09bcd92`/`63aab02`. Em 08/12, v0.7/guia em `821231b`/`d4c7ddc`, com 510 checagens então aprovadas. Novo pedido de envio da versão atual concluído: v0.8 em `83fbae6`, sete suítes/566 checagens revalidadas e SHA remota conferida. Recompilação isolada em `build/publicacao-v08/` evitou sobrescrever o executável principal que retornou acesso negado. Esta confirmação documental acompanha em commit posterior. Histórico/visibilidade pública preservados; originais/compilados fora do Git. Exportações OBJ em `assets/models/` permitidas. Publicações futuras dependem de autorização aplicável.
