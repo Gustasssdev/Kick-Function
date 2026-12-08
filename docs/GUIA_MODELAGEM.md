@@ -2,6 +2,8 @@
 
 08/12/2026 — referência da mecânica v0.7. Destinado ao integrante que começará no **Blender**, conforme confirmação da dupla. Este documento permite iniciar a produção; formatos e metas abaixo são propostas de integração, não exigências do professor.
 
+> Atualização v0.8: prévia gradual, rastro real da última cobrança e quinta com 24 adversários fixos dispersos. Contratos de modelos, dimensões, altura/salto e animações deste guia preservados. [Guia da atualização](PREVIA_E_RASTRO_V08.md).
+
 **Primeira entrega: um único jogador simples, parado, com cores e escala correta.** Entregar o `.blend` e uma exportação `.obj`/`.mtl` de teste. Lucas valida a importação antes de produzir três personagens e todos os movimentos. O jogo ainda desenha personagens com primitivas e **não tem carregador de modelos externos ou animações pronto**; colocar um arquivo em uma pasta não o faz aparecer automaticamente.
 
 ## 1. O que já existe no jogo
@@ -93,7 +95,7 @@ Essas caixas são aproximações da mecânica, não moldes para deixar o humano 
 7. Reimportar a cópia OBJ em uma cena de conferência para verificar tamanho, direção e materiais. Esse teste ajuda a conferir a exportação; a validação definitiva será no jogo.
 8. Entregar `.blend`, `.obj`, `.mtl`, uma imagem da frente/lado e um pequeno `LEIA-ME_MODELO.md` com versão do Blender, altura, eixos e arquivos necessários.
 
-Referência inicial de custo: tentar **500–1500 triângulos por personagem** simples. É uma meta provisória, não limite rígido. A última fase repete cerca de 70 personagens; efeitos de subdivisão e muitos materiais aumentam o custo quando repetidos. Começar simples e medir no Windows antes de detalhar todos.
+Referência inicial de custo: tentar **500–1500 triângulos por personagem** simples. É uma meta provisória, não limite rígido. A quarta usa 50 fixos e uma patrulha; na v0.8, a quinta passou a 24 fixos e três patrulhas, além de cobrador/goleiro. Efeitos de subdivisão e muitos materiais aumentam o custo quando repetidos. Começar simples e medir no Windows antes de detalhar todos.
 
 ## 6. Animações a preparar depois do teste estático
 

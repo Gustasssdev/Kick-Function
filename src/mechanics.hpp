@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -148,7 +149,7 @@ std::optional<double> sweptSphereBox(Vec3 from, Vec3 to, double radius,
 Event firstEvent(const ShotParameters& p, const Scene& scene,
                  double from, double to, bool scoreGoals = true);
 std::vector<Vec3> preview(const ShotParameters& p, const Scene& scene,
-                          Event& end);
+                          Event& end, double maxProgress = std::numeric_limits<double>::infinity());
 const char* outcomeText(Outcome outcome);
 
 class Flight {
@@ -163,6 +164,8 @@ public:
     const ShotParameters& parameters() const { return parameters_; }
     const Event& result() const { return result_; }
     const Goalkeeper& goalkeeper() const { return goalkeeper_; }
+    const std::vector<Vec3>& path() const { return path_; }
+    double launchTime() const { return launchTime_; }
 private:
     ShotParameters parameters_;
     double progress_ = 0.0;
@@ -173,6 +176,8 @@ private:
     Goalkeeper goalkeeper_;
     Vec3 previousObservation_;
     bool hasPreviousObservation_ = false;
+    std::vector<Vec3> path_; // somente posicoes percorridas, sem extensao futura
+    double launchTime_ = 0.0;
 };
 
 } // namespace falta

@@ -1,10 +1,22 @@
 #include "match.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <utility>
 
 namespace falta {
+
+double previewOpacity(const PreviewPolicy& policy, double u) {
+    if (u < 0 || u > policy.end) return 0;
+    if (policy.fadeStart == policy.end || u <= policy.fadeStart) return 1;
+    return std::clamp((policy.end - u) / (policy.end - policy.fadeStart), 0.0, 1.0);
+}
+
+bool previewDashVisible(const PreviewPolicy& policy, double u) {
+    if (previewOpacity(policy, u) <= 0) return false;
+    return u <= policy.fadeStart || std::fmod(u - policy.fadeStart, .035) < .020;
+}
 
 namespace {
 void corridor(Scene& scene, double z, double gapX) {
@@ -45,6 +57,7 @@ std::vector<PhaseDefinition> initialCampaign() {
     corner.scene.goalkeeper.jumpEnabled = true;
     corner.scene.goalkeeper.maxSpeed = 2.8;
     corner.initialParameters = left.initialParameters;
+    corner.preview = {.28, .72};
 
     PhaseDefinition zigzag;
     zigzag.id = "zigue-zague";
@@ -57,21 +70,26 @@ std::vector<PhaseDefinition> initialCampaign() {
     patrol(zigzag.scene, -0.031, 10.56, 2.2);
     zigzag.scene.goalkeeper.maxSpeed = 3.4;
     zigzag.initialParameters.curve = Curve::Straight;
+    zigzag.preview = {.10, .46};
 
     PhaseDefinition combined;
     combined.id = "percurso-combinado";
     combined.title = "Percurso combinado";
-    combined.hint = "Combine curva, mira e momento";
-    combined.scene.opponents.clear();
-    corridor(combined.scene, 21.6, 4.0);
-    corridor(combined.scene, 16.8, -4.0);
-    corridor(combined.scene, 10.8, 3.5);
-    corridor(combined.scene, 5.28, -4.5);
+    combined.hint = "Leia espacos e observe patrulhas";
+    // Disposicao irregular fixa, com rotas validadas; sem fileiras que
+    // desenhem a funcao para o jogador e sem sorteio a cada tentativa.
+    combined.scene.opponents = {{-4.8, 21.0}, {-1.0, 20.5}, {0.0, 20.0}, {5.6, 19.1},
+                                {1.1, 17.9}, {-1.9, 17.1}, {4.5, 16.7}, {-5.6, 15.9},
+                                {1.5, 15.4}, {3.8, 14.2}, {-4.3, 13.5}, {3.3, 12.6},
+                                {-0.8, 12.0}, {-5.4, 11.1}, {0.8, 9.9}, {5.3, 9.0},
+                                {3.0, 8.2}, {-5.6, 7.6}, {0.4, 6.5}, {4.5, 5.8},
+                                {-2.3, 4.4}, {1.1, 3.4}, {-3.7, 2.8}, {-1.7, 2.0}};
     patrol(combined.scene, -0.058, 18.72, 2.2);
     patrol(combined.scene, -0.620, 13.44, 2.5);
     patrol(combined.scene, -1.320, 7.68, 2.8);
     combined.scene.goalkeeper.maxSpeed = 4.2;
     combined.initialParameters.curve = Curve::Straight;
+    combined.preview = {.06, .30};
     return {PhaseDefinition{}, left, corner, zigzag, combined};
 }
 
@@ -80,6 +98,9 @@ Match::Match(std::vector<PhaseDefinition> phases) : phases_(std::move(phases)) {
     for (const auto& phase : phases_) {
         if (phase.attempts <= 0 || !validParameters(phase.initialParameters))
             throw std::invalid_argument("Fase com tentativas ou parametros iniciais invalidos.");
+        if (!std::isfinite(phase.preview.end) || !std::isfinite(phase.preview.fadeStart) ||
+            phase.preview.end <= 0 || phase.preview.fadeStart < 0 || phase.preview.fadeStart > phase.preview.end)
+            throw std::invalid_argument("Limites de previa invalidos.");
         const auto& keeper = phase.scene.goalkeeper;
         if (keeper.jumpEnabled && (!std::isfinite(keeper.jumpDuration) || keeper.jumpDuration <= 0 ||
             !std::isfinite(keeper.jumpLift) || keeper.jumpLift < 0 || !std::isfinite(keeper.jumpDistance)))
@@ -104,6 +125,7 @@ bool Match::canContinue() const {
 
 bool Match::launch(const ShotParameters& parameters) {
     if (!canShoot() || !flight_.launch(parameters)) return false;
+    lastShot_.reset();
     ++attemptsUsed_;
     state_ = MatchState::Flying;
     return true;
@@ -112,6 +134,7 @@ bool Match::launch(const ShotParameters& parameters) {
 void Match::advance(double seconds) {
     flight_.advance(seconds, phase().scene);
     if (state_ != MatchState::Flying || !flight_.finished()) return;
+    lastShot_ = ShotRecord{flight_.parameters(), flight_.launchTime(), attemptsUsed_, flight_.result(), flight_.path()};
     if (flight_.result().outcome == Outcome::Goal)
         state_ = phaseIndex_ + 1 < phases_.size() ? MatchState::PhaseComplete : MatchState::Victory;
     else state_ = attemptsRemaining() > 0 ? MatchState::AttemptComplete : MatchState::Defeat;
@@ -128,6 +151,7 @@ bool Match::nextAttempt() {
 void Match::preparePhase() {
     attemptsUsed_ = 0;
     flight_ = Flight{};
+    lastShot_.reset();
     state_ = MatchState::Preparing;
 }
 

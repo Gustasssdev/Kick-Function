@@ -27,7 +27,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o jogo (codigo $LASTEXITCODE)." }
     Write-Output 'Build OK: build/kick-function.exe'
     if ($Test) {
-        foreach ($suite in @('mechanics', 'goalkeeper', 'match', 'phase_layout', 'advanced', 'height')) {
+        foreach ($suite in @('mechanics', 'goalkeeper', 'match', 'phase_layout', 'advanced', 'height', 'feedback')) {
             $testArgs = $common + @("tests/$($suite)_tests.cpp") + $coreSources + @('-o', "build/$suite-tests.exe")
             & $compiler @testArgs
             if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar testes: $suite." }

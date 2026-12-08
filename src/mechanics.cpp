@@ -209,12 +209,12 @@ Event firstEvent(const ShotParameters& p, const Scene& scene,
     return best;
 }
 
-std::vector<Vec3> preview(const ShotParameters& p, const Scene& scene, Event& end) {
+std::vector<Vec3> preview(const ShotParameters& p, const Scene& scene, Event& end, double maxProgress) {
     std::vector<Vec3> points;
     // Arcos ajustaveis podem pousar muito depois do gol. Limitar a previa
     // ao trecho jogavel, sem inventar contato com o chao no fim do desenho.
-    const double horizon = scene.world.adjustableHeight ? std::min(landingProgress(p, scene.world), 1.2) :
-                                                         scene.world.landingProgress;
+    const double horizon = std::min(maxProgress, scene.world.adjustableHeight ?
+                                   std::min(landingProgress(p, scene.world), 1.2) : scene.world.landingProgress);
     end = firstEvent(p, scene, 0.0, horizon, false);
     double limit = end.outcome == Outcome::None ? horizon : end.progress;
     double step = safeProgressStep(p, scene.world);
@@ -239,6 +239,7 @@ bool Flight::launch(const ShotParameters& parameters) {
     if (active_ || !validParameters(parameters) || !goalkeeper_.ready()) return false;
     reset();
     parameters_ = parameters;
+    launchTime_ = sceneTime_;
     active_ = true;
     goalkeeper_.startShot();
     return true;
@@ -250,6 +251,7 @@ void Flight::reset() {
     progress_ = 0.0;
     hasPreviousObservation_ = false;
     result_ = {};
+    path_.clear();
 }
 
 void Flight::advance(double seconds, const Scene& scene) {
@@ -265,6 +267,7 @@ void Flight::advance(double seconds, const Scene& scene) {
             continue;
         }
         const Vec3 observed = position(parameters_, scene.world, progress_);
+        if (path_.empty()) path_.push_back(observed);
         const Vec3 velocity = hasPreviousObservation_ ? (observed - previousObservation_) * (1.0 / tick)
                                                        : Vec3{};
         previousObservation_ = observed;
@@ -281,6 +284,7 @@ void Flight::advance(double seconds, const Scene& scene) {
                                           previousKeeperX, goalkeeper_.x(), previousKeeperLift, goalkeeper_.lift());
         if (save.outcome != Outcome::None &&
             (hit.outcome == Outcome::None || save.progress <= hit.progress + 1e-10)) hit = save;
+        const double previousProgress = progress_;
         if (hit.outcome != Outcome::None) {
             goalkeeper_.truncateMotion(previousKeeperX, previousKeeperLift,
                                         (hit.progress - progress_) / (next - progress_));
@@ -289,6 +293,12 @@ void Flight::advance(double seconds, const Scene& scene) {
             active_ = false;
             if (scene.goalkeeper.enabled) goalkeeper_.finishShot();
         } else progress_ = next;
+        // Registrar apenas o intervalo realmente avancado, inclusive o ponto
+        // exato de parada. Subdivisao conserva a precisao visual da curva.
+        const double step = safeProgressStep(parameters_, scene.world);
+        for (double u = previousProgress + step; u < progress_ - 1e-12; u += step)
+            path_.push_back(position(parameters_, scene.world, u));
+        path_.push_back(position(parameters_, scene.world, progress_));
     }
 }
 

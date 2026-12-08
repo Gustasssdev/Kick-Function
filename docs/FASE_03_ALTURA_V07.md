@@ -1,5 +1,7 @@
 # Cobrança ao ângulo e campanha de cinco fases — v0.7
 
+> Na v0.8, altura, salto e soluções desta terceira foram preservados; a prévia agora desaparece antes do gol e a última cobrança fica registrada em azul. A quinta foi redistribuída, mantendo referências de solução. [Guia atual de prévia/rastro](PREVIA_E_RASTRO_V08.md).
+
 Feedback aprovado: retirar uma lateral simétrica, substituir o antigo contorno com duas patrulhas pela cobrança com altura e preservar os dois desafios de seno. Implementação autorizada em 08/12/2026.
 
 | Fase | Desafio | Altura | Goleiro |

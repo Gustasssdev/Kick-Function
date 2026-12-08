@@ -1,6 +1,6 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-Base **v0.7 em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função lateral, parâmetros e mira. Na terceira, ajuste também a altura quadrática e enfrente o goleiro com salto. As duas finais exploram seno e momento da cobrança com patrulhas.
+Base **v0.8 local em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função, parâmetros e mira; a prévia diminui gradualmente após os tutoriais, e um rastro azul registra a última cobrança. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
 | Fase | Conteúdo |
 |---|---|
@@ -8,7 +8,7 @@ Base **v0.7 em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função latera
 | 2 | Lateral esquerda, contorno quadrático |
 | 3 | Cobrança ao ângulo: altura A/B e salto reativo |
 | 4 | Zigue-zague, uma patrulha |
-| 5 | Percurso combinado, três patrulhas |
+| 5 | Percurso combinado irregular, 24 fixos e três patrulhas |
 
 A lateral direita simétrica e o antigo contorno com duas patrulhas saíram da campanha após feedback. Esta é a base do produto mínimo; avaliação manual, modelos/animações finais, menu/seleção de três cobradores e relatório SBC ainda pendentes.
 
@@ -37,6 +37,7 @@ Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam
 | Próxima tentativa/fase ou reinício | R ou botão contextual |
 | Vista 3D / XZ / YZ | V |
 | Volumes e diagnóstico | D fora dos campos |
+| Mostrar/ocultar rastro real | H fora dos campos ou botão azul da legenda |
 | Fechar | Esc |
 
 Três tentativas por fase, consumidas somente no disparo válido. Gol permite avançar, quinta encerra; terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
@@ -47,13 +48,23 @@ Nas fases 4–5, jogadores laranja patrulham continuamente; relógio não reinic
 
 [Guia atual e exemplos da terceira fase](docs/FASE_03_ALTURA_V07.md). Solução: Quadrática lateral a=8, mira=−12,5°, A=−6, B=8. O pico fica acima do travessão antes de a bola descer e entrar no canto. [Barreira da segunda](docs/FASE_02_BARREIRA.md), [base matemática](docs/MECANICA_V01.md), [IA](docs/GOLEIRO_IA.md).
 
+## Prévia e última cobrança
+
+**Amarelo:** prévia atual. Completa nas fases 1–2; nas 3–5, começa forte, fica tracejada e desaparece antes do gol, com alcance progressivamente menor. A mesma janela vale nas três vistas, na projeção e nos marcadores.
+
+**Azul:** percurso realmente realizado. Fica entre tentativas com resultado/parâmetros da cobrança anterior; nas patrulhas, inclui instante do ciclo. Ajustes novos não alteram esse registro. Um novo disparo o substitui; fase/reinício limpa. H/botão oculta sem apagar.
+
+Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia da prévia, histórico e nova quinta](docs/PREVIA_E_RASTRO_V08.md).
+
 ## Verificação e continuidade
 
-`./build.ps1 -Test -Smoke` executa seis suítes e campanha na janela real. **510 verificações passaram**: 65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto. Campanha 1→5 a 30/60/144 atualizações/s; janela Intel UHD Graphics/OpenGL 4.6, controles verticais, salto, gol no canto, entrada inválida e redimensionamento verificados. [Registro e capturas v0.7](docs/evidencias/VERIFICACAO_ALTURA_V07.md).
+`./build.ps1 -Test -Smoke` executa sete suítes e campanha na janela real. **566 checagens passaram**: 65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto + 56 feedback. Campanha 1→5 a 30/60/144 atualizações/s; rastro sem futuro, ciclo/controles/limpeza, quinta irregular e alternativa verificados. Janela Intel UHD Graphics/OpenGL 4.6, H/botão e redimensionamento passaram. [Registro e capturas v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
 
 [Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Modelos procedurais; integração das animações do colega ainda pendente.
 
 Checkpoint **v0.7 publicado em 08/12/2026** na `main` de [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), com código, testes, planejamento, capturas e [guia de modelagem](docs/GUIA_MODELAGEM.md): [commit 821231b](https://github.com/Gustasssdev/Kick-Function/commit/821231b8025e7ebfb2c011c0274805382aff4ff7). Push confirmado por consulta à branch remota; histórico anterior preservado. Esta confirmação documental acompanha o checkpoint em commit posterior. Repositório público, visibilidade preservada. Originais das aulas, compilados e temporários fora do Git.
+
+Incremento v0.8 somente local, sem novo envio ao GitHub.
 
 Prazo informado pela dupla após prorrogação com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, autoria e pacote ainda pendentes.
 
