@@ -1,5 +1,7 @@
 # Mecânica v0.1 — funções laterais e altura automática
 
+> Histórico da mecânica inicial. Na v0.7, há cinco fases, altura A/B ajustável somente na terceira, pouso pela raiz, salto reativo e patrulhas nas duas finais. A prévia não prevê móveis/goleiro. Ver [guia atual](FASE_03_ALTURA_V07.md).
+
 > Na v0.4, X(u) inclui `World.startX` por fase: X=0 na frontal e X=-6 na lateral. O formato das funções, altura e domínio permanecem iguais. Ver [FASE_02_BARREIRA.md](FASE_02_BARREIRA.md).
 
 > Atualização v0.3: há uma primeira fase com três tentativas, conclusão/derrota e R contextual; ver [FASE_01.md](FASE_01.md). As regras atuais da partida prevalecem sobre os controles de bancada ilimitada descritos nas versões anteriores.

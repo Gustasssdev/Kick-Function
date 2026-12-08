@@ -32,6 +32,8 @@ std::optional<double> parseNumber(const std::string& input) {
 }
 
 bool validParameters(const ShotParameters& p) {
+    if (!std::isfinite(p.heightA) || p.heightA < -12.0 || p.heightA > -1.0 ||
+        !std::isfinite(p.heightB) || p.heightB < 1.0 || p.heightB > 12.0) return false;
     if (!std::isfinite(p.aimDegrees) || std::abs(p.aimDegrees) > 20.0) return false;
     if (p.curve == Curve::Straight) return true;
     if (!std::isfinite(p.first)) return false;
@@ -41,12 +43,23 @@ bool validParameters(const ShotParameters& p) {
            p.frequency >= 0.25 && p.frequency <= 2.5;
 }
 
+HeightArc heightArc(const ShotParameters& p, const World& w) {
+    return w.adjustableHeight ? HeightArc{p.heightA, p.heightB} :
+                                HeightArc{-w.arcScale, w.arcScale * w.landingProgress};
+}
+
+double landingProgress(const ShotParameters& p, const World& w) {
+    if (!w.adjustableHeight) return w.landingProgress;
+    return -p.heightB / p.heightA;
+}
+
 Vec3 position(const ShotParameters& p, const World& w, double u) {
     double lateral = 0.0;
     if (p.curve == Curve::Quadratic) lateral = p.first * u * u;
     if (p.curve == Curve::Sine) lateral = p.first * std::sin(2.0 * pi * p.frequency * u);
+    const auto height = heightArc(p, w);
     return {w.startX + w.distance * u * std::tan(p.aimDegrees * pi / 180.0) + lateral,
-            w.radius + w.arcScale * u * (w.landingProgress - u),
+            w.radius + height.a * u * u + height.b * u,
             w.distance * (1.0 - u)};
 }
 
@@ -55,13 +68,51 @@ double safeProgressStep(const ShotParameters& p, const World& w) {
     if (p.curve == Curve::Quadratic) lateralSecond = 2.0 * std::abs(p.first);
     if (p.curve == Curve::Sine)
         lateralSecond = std::abs(p.first) * std::pow(2.0 * pi * p.frequency, 2);
-    const double bound = std::hypot(lateralSecond, 2.0 * w.arcScale);
+    const double bound = std::hypot(lateralSecond, 2.0 * heightArc(p, w).a);
     // Erro entre curva e corda <= max|P''| * du^2 / 8.
     return std::min(0.01, std::sqrt(8.0 * w.collisionTolerance / bound));
 }
 
 Aabb opponentBox(const Opponent& o) {
     return {{o.x - 0.48, 0.0, o.z - 0.28}, {o.x + 0.48, 1.88, o.z + 0.28}};
+}
+
+Opponent movingOpponentAt(const MovingOpponent& opponent, double sceneTime) {
+    return {opponent.center.x + opponent.amplitude *
+            std::sin(2.0 * pi * sceneTime / opponent.period + opponent.phase), opponent.center.z};
+}
+
+Event firstMovingOpponentEvent(const ShotParameters& p, const Scene& scene,
+                               double from, double to, double sceneTimeAtFrom) {
+    const auto& w = scene.world;
+    Event best;
+    const double duration = w.distance / w.forwardSpeed;
+    double ballSecond = p.curve == Curve::Quadratic ? 2.0 * std::abs(p.first) :
+        p.curve == Curve::Sine ? std::abs(p.first) * std::pow(2.0 * pi * p.frequency, 2) : 0.0;
+    for (std::size_t i = 0; i < scene.movingOpponents.size(); ++i) {
+        const auto& opponent = scene.movingOpponents[i];
+        // Limite da curvatura relativa inclui bola E patrulha, mesmo se um
+        // ciclo inteiro ocorrer entre duas observacoes. Nao amostrar so as pontas.
+        double relativeSecond = std::hypot(ballSecond + std::abs(opponent.amplitude) *
+                                std::pow(2.0 * pi * duration / opponent.period, 2), 2.0 * heightArc(p, w).a);
+        double step = std::min(0.01, std::sqrt(8.0 * w.collisionTolerance / relativeSecond));
+        const auto stationary = opponentBox({0.0, opponent.center.z});
+        for (double a = from; a < to - 1e-12;) {
+            double b = std::min(to, a + step);
+            Vec3 start = position(p, w, a), finish = position(p, w, b);
+            start.x -= movingOpponentAt(opponent, sceneTimeAtFrom + (a - from) * duration).x;
+            finish.x -= movingOpponentAt(opponent, sceneTimeAtFrom + (b - from) * duration).x;
+            if (auto hit = sweptSphereBox(start, finish, w.radius + w.collisionTolerance, stationary)) {
+                double u = a + *hit * (b - a);
+                if (best.outcome == Outcome::None || u < best.progress - 1e-10)
+                    best = {Outcome::Opponent, u, position(p, w, u),
+                            static_cast<int>(scene.opponents.size() + i)};
+                break;
+            }
+            a = b;
+        }
+    }
+    return best;
 }
 
 std::vector<Aabb> goalFrame(const World& w) {
@@ -146,7 +197,7 @@ Event firstEvent(const ShotParameters& p, const Scene& scene,
         a = b;
         if (best.outcome != Outcome::None) break;
     }
-    consider(Outcome::Ground, w.landingProgress);
+    consider(Outcome::Ground, landingProgress(p, w));
     if (scoreGoals) {
         const double crossing = 1.0 + w.radius / w.distance;
         Vec3 at = position(p, w, crossing);
@@ -160,8 +211,12 @@ Event firstEvent(const ShotParameters& p, const Scene& scene,
 
 std::vector<Vec3> preview(const ShotParameters& p, const Scene& scene, Event& end) {
     std::vector<Vec3> points;
-    end = firstEvent(p, scene, 0.0, scene.world.landingProgress, false);
-    double limit = end.outcome == Outcome::None ? scene.world.landingProgress : end.progress;
+    // Arcos ajustaveis podem pousar muito depois do gol. Limitar a previa
+    // ao trecho jogavel, sem inventar contato com o chao no fim do desenho.
+    const double horizon = scene.world.adjustableHeight ? std::min(landingProgress(p, scene.world), 1.2) :
+                                                         scene.world.landingProgress;
+    end = firstEvent(p, scene, 0.0, horizon, false);
+    double limit = end.outcome == Outcome::None ? horizon : end.progress;
     double step = safeProgressStep(p, scene.world);
     for (double u = 0.0; u < limit; u += step) points.push_back(position(p, scene.world, u));
     points.push_back(position(p, scene.world, limit));
@@ -183,7 +238,6 @@ const char* outcomeText(Outcome outcome) {
 bool Flight::launch(const ShotParameters& parameters) {
     if (active_ || !validParameters(parameters) || !goalkeeper_.ready()) return false;
     reset();
-    accumulator_ = 0.0;
     parameters_ = parameters;
     active_ = true;
     goalkeeper_.startShot();
@@ -204,6 +258,8 @@ void Flight::advance(double seconds, const Scene& scene) {
     constexpr double tick = 1.0 / 120.0;
     while (accumulator_ + 1e-12 >= tick) {
         accumulator_ -= tick;
+        const double timeAtStart = sceneTime_;
+        sceneTime_ += tick;
         if (!active_) {
             goalkeeper_.advance(tick, std::nullopt, scene.goalkeeper, scene.world);
             continue;
@@ -214,15 +270,20 @@ void Flight::advance(double seconds, const Scene& scene) {
         previousObservation_ = observed;
         hasPreviousObservation_ = true;
         const double previousKeeperX = goalkeeper_.x();
+        const double previousKeeperLift = goalkeeper_.lift();
         goalkeeper_.advance(tick, BallObservation{observed, velocity}, scene.goalkeeper, scene.world);
         double next = progress_ + tick * scene.world.forwardSpeed / scene.world.distance;
         Event hit = firstEvent(parameters_, scene, progress_, next);
+        Event moving = firstMovingOpponentEvent(parameters_, scene, progress_, next, timeAtStart);
+        if (moving.outcome != Outcome::None &&
+            (hit.outcome == Outcome::None || moving.progress <= hit.progress + 1e-10)) hit = moving;
         Event save = firstGoalkeeperEvent(parameters_, scene, progress_, next,
-                                          previousKeeperX, goalkeeper_.x());
+                                          previousKeeperX, goalkeeper_.x(), previousKeeperLift, goalkeeper_.lift());
         if (save.outcome != Outcome::None &&
             (hit.outcome == Outcome::None || save.progress <= hit.progress + 1e-10)) hit = save;
         if (hit.outcome != Outcome::None) {
-            goalkeeper_.truncateMotion(previousKeeperX, (hit.progress - progress_) / (next - progress_));
+            goalkeeper_.truncateMotion(previousKeeperX, previousKeeperLift,
+                                        (hit.progress - progress_) / (next - progress_));
             result_ = hit;
             progress_ = hit.progress;
             active_ = false;

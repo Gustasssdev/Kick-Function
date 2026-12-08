@@ -1,6 +1,8 @@
 build/
 *.o
 *.obj
+# OBJ tambem e o formato dos modelos 3D; manter os recursos nessa pasta.
+!assets/models/**/*.obj
 *.exe
 *.log
 tmp/

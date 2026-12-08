@@ -21,7 +21,8 @@ Match match;
 ShotParameters parameters = match.phase().initialParameters;
 const Flight& flight = match.flight();
 const Scene& currentScene() { return match.phase().scene; }
-std::array<std::string, 2> input{"2.8", "0.75"};
+bool adjustableHeight() { return currentScene().world.adjustableHeight; }
+std::array<std::string, 4> input{"2.8", "0.75", "-4", "4.8"};
 bool inputValid = true, selectAll = false, debugBoxes = false;
 int focus = -1, camera = 0, width = 1280, height = 820, sceneWidth = 940;
 double uiScale = 1.0;
@@ -32,6 +33,7 @@ bool smoke = false;
 int smokeFrame = 0, smokeExit = 0;
 int smokeStage = 0;
 bool smokeKeeperCaptured = false;
+bool smokeJumpCaptured = false;
 auto previousTime = std::chrono::steady_clock::now();
 void keyboard(unsigned char key, int, int);
 void mouse(int buttonId, int state, int px, int py);
@@ -52,17 +54,30 @@ std::string number(double value, int precision = 2) {
 
 double panelX() { return sceneWidth / uiScale; }
 Rect functionButton(int i) { return {panelX() + 18.0 + i * 102.0, 110, 96, 36}; }
-Rect field(int i) { return {panelX() + 18, 222.0 + i * 84, 162, 38}; }
-Rect decrement(int i) { return {panelX() + 190, 222.0 + i * 84, 50, 38}; }
-Rect increment(int i) { return {panelX() + 250, 222.0 + i * 84, 50, 38}; }
-Rect aimLeft() { return {panelX() + 18, 410, 52, 38}; }
-Rect aimRight() { return {panelX() + 248, 410, 52, 38}; }
-Rect shootButton() { return {panelX() + 18, 554, 300, 46}; }
-Rect nextButton() { return {panelX() + 18, 612, 300, 38}; }
-Rect cameraButton() { return {panelX() + 18, 742, 300, 34}; }
+Rect field(int i) {
+    const std::array<double, 4> compactY{208, 284, 471, 533};
+    return {panelX() + 18, adjustableHeight() ? compactY[i] : 222.0 + i * 84,
+            162, adjustableHeight() ? 34.0 : 38.0};
+}
+Rect decrement(int i) { auto r = field(i); return {panelX() + 190, r.y, 50, r.h}; }
+Rect increment(int i) { auto r = field(i); return {panelX() + 250, r.y, 50, r.h}; }
+Rect aimLeft() { return {panelX() + 18, adjustableHeight() ? 364.0 : 410.0, 52, 38}; }
+Rect aimRight() { auto r = aimLeft(); r.x = panelX() + 248; return r; }
+Rect shootButton() { return {panelX() + 18, adjustableHeight() ? 602.0 : 554.0, 300, 42}; }
+Rect nextButton() { return {panelX() + 18, adjustableHeight() ? 651.0 : 612.0, 300, 34}; }
+Rect cameraButton() { return {panelX() + 18, adjustableHeight() ? 762.0 : 742.0, 300, 34}; }
 
 bool fieldEnabled(int i) {
+    if (i >= 2) return adjustableHeight();
     return parameters.curve != Curve::Straight && (i == 0 || parameters.curve == Curve::Sine);
+}
+
+int nextField(int current) {
+    for (int step = 1; step <= 4; ++step) {
+        int next = (current + step) % 4;
+        if (fieldEnabled(next)) return next;
+    }
+    return -1;
 }
 
 void refreshPreview() {
@@ -80,6 +95,12 @@ void validateInput() {
         if (!frequency) { inputValid = false; return; }
         candidate.frequency = *frequency;
     }
+    if (adjustableHeight()) {
+        auto a = parseNumber(input[2]), b = parseNumber(input[3]);
+        if (!a || !b) { inputValid = false; return; }
+        candidate.heightA = *a;
+        candidate.heightB = *b;
+    }
     inputValid = validParameters(candidate);
     if (inputValid) {
         parameters = candidate;
@@ -92,7 +113,7 @@ void chooseFunction(Curve curve) {
     parameters.curve = curve;
     parameters.first = curve == Curve::Quadratic ? -3.0 : 2.8;
     parameters.frequency = 0.75;
-    input = {number(parameters.first), number(parameters.frequency)};
+    input[0] = number(parameters.first); input[1] = number(parameters.frequency);
     focus = -1;
     validateInput();
 }
@@ -100,10 +121,12 @@ void chooseFunction(Curve curve) {
 void changeParameter(int i, double direction) {
     if (!match.canEdit() || !fieldEnabled(i)) return;
     auto parsed = parseNumber(input[i]);
-    double current = parsed.value_or(i == 0 ? parameters.first : parameters.frequency);
+    const std::array<double, 4> values{parameters.first, parameters.frequency, parameters.heightA, parameters.heightB};
+    double current = parsed.value_or(values[i]);
     double limit = parameters.curve == Curve::Sine ? 5.0 : 8.0;
-    double next = i == 0 ? std::clamp(current + direction * 0.25, -limit, limit)
-                         : std::clamp(current + direction * 0.25, 0.25, 2.5);
+    double low = i == 0 ? -limit : i == 1 ? 0.25 : i == 2 ? -12 : 1;
+    double high = i == 0 ? limit : i == 1 ? 2.5 : i == 2 ? -1 : 12;
+    double next = std::clamp(current + direction * 0.25, low, high);
     input[i] = number(next);
     validateInput();
 }
@@ -128,7 +151,7 @@ void nextAction() {
     bool changed = match.state() == MatchState::PhaseComplete ? match.nextPhase() : match.restartCampaign();
     if (changed) {
         parameters = match.phase().initialParameters;
-        input = {number(parameters.first), number(parameters.frequency)};
+        input = {number(parameters.first), number(parameters.frequency), number(parameters.heightA), number(parameters.heightB)};
         focus = -1;
         validateInput();
     }
@@ -198,21 +221,25 @@ void sphere(Vec3 center, double radius, float red, float green, float blue) {
     glPopMatrix();
 }
 
-void player(double x, double z, bool shooter = false, bool keeper = false) {
+void player(double x, double z, bool shooter = false, bool keeper = false, bool moving = false, double lift = 0.0) {
+    glPushMatrix(); glTranslated(0, lift, 0);
     float red = keeper ? 0.97f : shooter ? 0.15f : 0.85f;
-    float green = keeper ? 0.73f : shooter ? 0.55f : 0.22f;
+    float green = keeper ? 0.73f : moving ? 0.48f : shooter ? 0.55f : 0.22f;
     box({x - 0.16, 0.42, z}, {0.20, 0.64, 0.24}, 0.14f, 0.18f, 0.24f);
     box({x + 0.16, 0.42, z}, {0.20, 0.64, 0.24}, 0.14f, 0.18f, 0.24f);
     box({x - 0.16, 0.10, z - 0.07}, {0.24, 0.18, 0.36}, 0.07f, 0.09f, 0.12f);
     box({x + 0.16, 0.10, z - 0.07}, {0.24, 0.18, 0.36}, 0.07f, 0.09f, 0.12f);
     box({x, 1.10, z}, {0.61, 0.72, 0.39}, red, green, 0.32f);
-    box({x - 0.39, 1.07, z}, {0.16, 0.64, 0.23}, red, green, 0.32f);
-    box({x + 0.39, 1.07, z}, {0.16, 0.64, 0.23}, red, green, 0.32f);
+    double armsY = keeper && lift > 0.02 ? 1.5 : 1.07;
+    box({x - 0.39, armsY, z}, {0.16, 0.64, 0.23}, red, green, 0.32f);
+    box({x + 0.39, armsY, z}, {0.16, 0.64, 0.23}, red, green, 0.32f);
     sphere({x, 1.65, z}, 0.22, 0.85f, 0.64f, 0.45f);
     if (keeper) {
-        sphere({x - 0.47, 1.07, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
-        sphere({x + 0.47, 1.07, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
+        double handY = lift > 0.02 ? 1.8 : 1.07;
+        sphere({x - 0.47, handY, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
+        sphere({x + 0.47, handY, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
     }
+    glPopMatrix();
 }
 
 void wireBox(const Aabb& b) {
@@ -350,16 +377,28 @@ void drawWorld() {
     glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
     fieldScene(); goalScene();
     for (auto opponent : currentScene().opponents) player(opponent.x, opponent.z);
-    if (currentScene().goalkeeper.enabled) player(flight.goalkeeper().x(), currentScene().goalkeeper.z, false, true);
+    for (const auto& patrol : currentScene().movingOpponents) {
+        auto opponent = movingOpponentAt(patrol, flight.sceneTime());
+        player(opponent.x, opponent.z, false, false, true);
+        glDisable(GL_LIGHTING); color(0.98f, 0.65f, 0.28f); glLineWidth(2.0f);
+        glBegin(GL_LINES);
+        glVertex3d(patrol.center.x - patrol.amplitude, 0.035, patrol.center.z);
+        glVertex3d(patrol.center.x + patrol.amplitude, 0.035, patrol.center.z);
+        glEnd(); glEnable(GL_LIGHTING);
+    }
+    if (currentScene().goalkeeper.enabled)
+        player(flight.goalkeeper().x(), currentScene().goalkeeper.z, false, true, false, flight.goalkeeper().lift());
     player(currentScene().world.startX - 0.7, currentScene().world.distance + 1.0, true);
     drawTrajectory(); drawBall();
     if (debugBoxes) {
         glDisable(GL_LIGHTING); color(0.95f, 0.36f, 0.40f); glLineWidth(1.4f);
         for (auto o : currentScene().opponents) wireBox(opponentBox(o));
+        for (const auto& o : currentScene().movingOpponents)
+            wireBox(opponentBox(movingOpponentAt(o, flight.sceneTime())));
         for (auto b : goalFrame(currentScene().world)) wireBox(b);
         if (currentScene().goalkeeper.enabled) {
             color(0.4f, 0.94f, 0.88f);
-            wireBox(goalkeeperBox(flight.goalkeeper().x(), currentScene().goalkeeper));
+            wireBox(goalkeeperBox(flight.goalkeeper().x(), currentScene().goalkeeper, flight.goalkeeper().lift()));
             double target = flight.goalkeeper().target(), z = currentScene().goalkeeper.z;
             glBegin(GL_LINES);
             glVertex3d(target - 0.25, 0.04, z); glVertex3d(target + 0.25, 0.04, z);
@@ -393,13 +432,14 @@ void drawInterface() {
         parameters.curve == Curve::Quadratic ? "L(u) = a * u^2" : "L(u) = amp * sen(2*pi*f*u)";
     text(x, 175, expression, 14);
     bool editingAllowed = match.canEdit();
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < (adjustableHeight() ? 4 : 2); ++i) {
         bool enabled = fieldEnabled(i) && editingAllowed;
         color(enabled ? 0.83f : 0.41f, enabled ? 0.89f : 0.47f, enabled ? 0.90f : 0.51f);
-        std::string label = i == 0 ? (parameters.curve == Curve::Quadratic ? "Coeficiente a" : "Amplitude (metros)")
-                                   : "Frequencia (ciclos)";
-        text(x, 211 + i * 84, label);
+        std::string label = i == 0 ? (parameters.curve == Curve::Quadratic ? "Coeficiente a lateral" : "Amplitude (metros)") :
+                            i == 1 ? "Frequencia (ciclos)" :
+                            i == 2 ? "A vertical: -12 a -1" : "B vertical: 1 a 12";
         Rect r = field(i);
+        text(x, r.y - 11, label, 13);
         rectangle(r, focus == i ? 0.17f : 0.09f, focus == i ? 0.34f : 0.16f, 0.23f);
         color(enabled ? 0.96f : 0.40f, enabled ? 0.96f : 0.47f, enabled ? 0.91f : 0.50f);
         text(r.x + 10, r.y + 26, fieldEnabled(i) ? input[i] : "--", 18);
@@ -408,15 +448,18 @@ void drawInterface() {
         color(0.47f, 0.62f, 0.66f);
         std::string range = i == 0 ? (parameters.curve == Curve::Quadratic ? "Faixa: -8 a 8" : "Faixa: -5 a 5")
                                    : "Faixa: 0.25 a 2.5";
-        text(x, 276 + i * 84, range, 11);
+        if (i < 2) text(x, r.y + r.h + 16, range, 11);
     }
-    color(0.83f, 0.89f, 0.90f); text(x, 395, "2. Ajuste a mira horizontal");
+    color(0.83f, 0.89f, 0.90f); text(x, aimLeft().y - 15, "2. Ajuste a mira horizontal");
     button(aimLeft(), "<", false, editingAllowed);
-    color(0.94f, 0.96f, 0.91f); text(x + 75, 436, number(parameters.aimDegrees, 1) + " graus", 16);
+    color(0.94f, 0.96f, 0.91f); text(x + 75, aimLeft().y + 26, number(parameters.aimDegrees, 1) + " graus", 16);
     button(aimRight(), ">", false, editingAllowed);
-    color(0.51f, 0.70f, 0.71f); text(x, 473, "Altura automatica | sem potencia", 12);
-    text(x, 498, "H(u) = 4 * u * (1.2 - u)", 13);
-    text(x, 524, "C fixo: raio da bola = 0.14 m", 12);
+    color(0.51f, 0.70f, 0.71f);
+    text(x, adjustableHeight() ? 422 : 473,
+         adjustableHeight() ? "3. Ajuste a altura | sem potencia" : "Altura automatica | sem potencia", 12);
+    text(x, adjustableHeight() ? 444 : 498,
+         adjustableHeight() ? "Y(u) = A*u^2 + B*u + r" : "H(u) = 4 * u * (1.2 - u)", 13);
+    text(x, adjustableHeight() ? 587 : 524, "C fixo: raio da bola = 0.14 m", 12);
     const char* action = flight.flying() ? "BOLA EM MOVIMENTO" :
         !match.canEdit() ? "COBRANCA ENCERRADA" :
         !flight.goalkeeper().ready() ? "GOLEIRO VOLTANDO..." : "COBRAR [Espaco]";
@@ -424,14 +467,17 @@ void drawInterface() {
     button(nextButton(), nextActionLabel(), false, match.canContinue());
     color(inputValid ? 0.81f : 1.0f, inputValid ? 0.89f : 0.56f, inputValid ? 0.86f : 0.36f);
     if (!inputValid) {
-        text(x, 680, "Entrada incompleta ou fora da faixa", 12);
-        text(x, 703, "Ultima previa valida; chute bloqueado", 11);
+        text(x, adjustableHeight() ? 704 : 680, "Entrada incompleta ou fora da faixa", 12);
+        text(x, adjustableHeight() ? 726 : 703, "Ultima previa valida; chute bloqueado", 11);
     } else {
-        text(x, 680, flight.flying() ? "Percorrendo a funcao..." :
+        text(x, adjustableHeight() ? 704 : 680, flight.flying() ? "Percorrendo a funcao..." :
              match.canEdit() ? match.phase().hint : outcomeText(flight.result().outcome), 13);
-        text(x, 703, std::string("Goleiro: ") + keeperStateText(flight.goalkeeper().state()), 12);
+        text(x, adjustableHeight() ? 726 : 703, std::string("Goleiro: ") +
+             (flight.goalkeeper().airborne() ? "saltando" : keeperStateText(flight.goalkeeper().state())), 12);
     }
-    color(0.48f, 0.65f, 0.68f); text(x, 724, "Previa sem antecipar a defesa", 11);
+    color(0.48f, 0.65f, 0.68f);
+    text(x, adjustableHeight() ? 747 : 724, currentScene().movingOpponents.empty() ? "Previa sem antecipar a defesa" :
+         "Previa nao antecipa jogadores moveis", 11);
     const char* view = camera == 0 ? "Perspectiva 3D" : camera == 1 ? "De cima - plano XZ" : "De lado - plano YZ";
     const char* viewButton = camera == 0 ? "Vista: 3D [V]" : camera == 1 ? "Vista: cima XZ [V]" : "Vista: lado YZ [V]";
     button(cameraButton(), viewButton);
@@ -439,12 +485,20 @@ void drawInterface() {
     rectangle({18, 18, 345, 65}, 0.055f, 0.10f, 0.14f);
     color(0.97f, 0.84f, 0.43f); text(32, 43, view, 17);
     color(0.73f, 0.85f, 0.82f); text(32, 67, "X: lados   Y: altura   Z: avanco", 12);
+    if (!currentScene().movingOpponents.empty()) {
+        double labelY = height / uiScale - 68;
+        rectangle({18, labelY, 345, 54}, 0.055f, 0.10f, 0.14f);
+        color(0.98f, 0.73f, 0.40f);
+        text(32, labelY + 23, "Laranja: adversarios em patrulha", 13);
+        text(32, labelY + 43, "Ciclo: " + number(std::fmod(flight.sceneTime(), 4.0), 1) + " / 4 s", 12);
+    }
     if (debugBoxes && currentScene().goalkeeper.enabled) {
         rectangle({18, 95, 345, 112}, 0.055f, 0.10f, 0.14f);
         color(0.4f, 0.94f, 0.88f);
         text(32, 118, std::string("IA: ") + keeperStateText(flight.goalkeeper().state()), 15);
         text(32, 143, "X=" + number(flight.goalkeeper().x()) + "  alvo=" + number(flight.goalkeeper().target()), 12);
-        text(32, 166, "Velocidade=" + number(flight.goalkeeper().velocity()) + " m/s", 12);
+        text(32, 166, "Vx=" + number(flight.goalkeeper().velocity()) +
+             " | Salto=" + number(flight.goalkeeper().lift()) + " m", 12);
         text(32, 190, "Reacao: " + number(currentScene().goalkeeper.reactionTime) +
              "s | Percepcao: " + number(currentScene().goalkeeper.perceptionDistance, 0) + "m", 12);
     }
@@ -549,12 +603,117 @@ void smokeStep() {
         smokeCheck(capture("build/smoke-phase2-curve.ppm"), "captura curva externa");
         shoot();
         smokeStage = 26;
-    } else if (smokeStage == 26 && match.state() == MatchState::Victory) {
+    } else if (smokeStage == 26 && match.state() == MatchState::PhaseComplete) {
         smokeCheck(flight.result().outcome == Outcome::Goal && match.phaseIndex() == 1 &&
                    match.attemptsRemaining() == 1, "quadratica contorna barreira e faz gol");
         smokeCheck(capture("build/smoke-phase2-goal.ppm"), "captura gol da segunda fase");
         std::cout << "SMOKE_PHASE2_WALL=PASS\nSMOKE_PHASE2_QUADRATIC_GOAL=PASS\n";
-        smokeStage = 1;
+        smokeStage = 30;
+    } else if (smokeStage == 30 && match.canContinue()) {
+        clickSmokeRect(resultButton());
+        smokeCheck(match.phaseIndex() == 2 && match.phaseCount() == 5 && match.attemptsRemaining() == 3 &&
+                   adjustableHeight() && currentScene().goalkeeper.jumpEnabled && parameters.curve == Curve::Straight,
+                   "terceira fase carrega altura e salto");
+        smokeStage = 31;
+    } else if (smokeStage == 31) {
+        smokeCheck(capture("build/smoke-corner-wall.ppm"), "captura arco baixo bloqueado");
+        shoot();
+        smokeStage = 32;
+    } else if (smokeStage == 32 && match.state() == MatchState::AttemptComplete) {
+        smokeCheck(flight.result().outcome == Outcome::Opponent && match.attemptsRemaining() == 2,
+                   "arco baixo encontra barreira");
+        clickSmokeRect(nextButton());
+        double lastY = previewPoints.back().y;
+        editSmokeField(2, "-"); shoot();
+        smokeCheck(!inputValid && !flight.flying() && match.attemptsRemaining() == 2 &&
+                   previewPoints.back().y == lastY, "A incompleto conserva previa e bloqueia chute");
+        keyboard('\t', 0, 0);
+        smokeCheck(focus == 3, "Tab percorre campos verticais com reta selecionada");
+        keyboard('8', 0, 0); keyboard('\r', 0, 0);
+        editSmokeField(2, "-6");
+        smokeCheck(inputValid && parameters.heightA == -6 && parameters.heightB == 8,
+                   "altura atualiza antes do Enter");
+        keyboard('\r', 0, 0);
+        clickSmokeRect(increment(2)); clickSmokeRect(decrement(2));
+        smokeCheck(parameters.heightA == -6, "botoes de altura usam mesmo parametro");
+        camera = 2;
+        smokeStage = 33;
+    } else if (smokeStage == 33) {
+        smokeCheck(capture("build/smoke-corner-side.ppm"), "captura arco acima do travessao e descida");
+        glutReshapeWindow(1050, 650);
+        smokeStage = 34;
+    } else if (smokeStage == 34 && match.canShoot()) {
+        smokeCheck(width == 1050 && height == 650, "painel de quatro campos redimensionado");
+        smokeCheck(capture("build/smoke-corner-resize.ppm"), "captura controles verticais reduzidos");
+        camera = 0;
+        shoot();
+        smokeStage = 35;
+    } else if (smokeStage == 35) {
+        if (!smokeJumpCaptured && flight.flying() && flight.goalkeeper().lift() > .25) {
+            smokeJumpCaptured = true;
+            smokeCheck(capture("build/smoke-corner-jump.ppm"), "captura salto observado");
+        }
+        if (match.state() == MatchState::AttemptComplete) {
+            smokeCheck(flight.result().outcome == Outcome::Saved && flight.goalkeeper().jumped() &&
+                       match.attemptsRemaining() == 1, "salto defende bola central alta");
+            keyboard('r', 0, 0); keyboard('2', 0, 0);
+            editSmokeField(0, "8"); keyboard('\r', 0, 0);
+            for (int i = 0; i < 53; ++i) special(GLUT_KEY_LEFT, 0, 0);
+            smokeCheck(parameters.heightA == -6 && parameters.heightB == 8 &&
+                       std::abs(parameters.aimDegrees + 12.5) < 1e-9, "trocar funcao lateral preserva altura");
+            glutReshapeWindow(1280, 820);
+            smokeStage = 36;
+        }
+    } else if (smokeStage == 36 && match.canShoot()) {
+        camera = 1;
+        smokeStage = 37;
+    } else if (smokeStage == 37) {
+        smokeCheck(capture("build/smoke-corner-top.ppm"), "captura contorno XZ");
+        camera = 0;
+        smokeStage = 38;
+    } else if (smokeStage == 38) {
+        smokeCheck(capture("build/smoke-corner-curve.ppm"), "captura curva e altura ajustadas");
+        shoot(); smokeStage = 39;
+    } else if (smokeStage == 39 && match.state() == MatchState::PhaseComplete) {
+        smokeCheck(flight.result().outcome == Outcome::Goal && match.attemptsRemaining() == 0 && smokeJumpCaptured,
+                   "gol no angulo na terceira tentativa avanca para zigue-zague");
+        smokeCheck(capture("build/smoke-corner-goal.ppm"), "captura gol no canto superior");
+        std::cout << "SMOKE_HEIGHT_INPUT=PASS\nSMOKE_KEEPER_JUMP=PASS\nSMOKE_CORNER_GOAL=PASS\n";
+        smokeStage = 40;
+    } else if (smokeStage == 40 && match.canContinue()) {
+        clickSmokeRect(resultButton());
+        auto index = match.phaseIndex();
+        smokeCheck(index >= 3 && index <= 4 && match.attemptsRemaining() == 3 &&
+                   !currentScene().movingOpponents.empty(), "fase avancada carrega patrulhas");
+        keyboard('3', 0, 0);
+        editSmokeField(0, "4"); keyboard('\r', 0, 0);
+        editSmokeField(1, index == 3 ? "1.75" : "2.25"); keyboard('\r', 0, 0);
+        for (int i = 0; i < 4; ++i) special(index == 3 ? GLUT_KEY_RIGHT : GLUT_KEY_LEFT, 0, 0);
+        smokeCheck(inputValid, "parametros avancados configurados pelos controles");
+        camera = 1;
+        smokeStage = 41;
+    } else if (smokeStage == 41) {
+        smokeCheck(capture("build/smoke-phase" + std::to_string(match.phaseIndex() + 1) + "-top.ppm"),
+                   "captura corredores e patrulhas XZ");
+        camera = 0;
+        smokeStage = 42;
+    } else if (smokeStage == 42) {
+        const double cycle = std::fmod(flight.sceneTime(), 4.0);
+        if (cycle >= 1.0 - 1e-9 && cycle < 1.025 && match.canShoot()) {
+            smokeCheck(capture("build/smoke-phase" + std::to_string(match.phaseIndex() + 1) + "-curve.ppm"),
+                       "captura momento de cobranca avancada");
+            keyboard(' ', 0, 0);
+            smokeCheck(match.attemptsUsed() == 1, "esperar ciclo nao consome tentativa");
+            smokeStage = 43;
+        }
+    } else if (smokeStage == 43 && endScreen()) {
+        auto index = match.phaseIndex();
+        smokeCheck(flight.result().outcome == Outcome::Goal &&
+                   match.state() == (index == 4 ? MatchState::Victory : MatchState::PhaseComplete),
+                   "gol avancado e vitoria somente na quinta");
+        smokeCheck(capture("build/smoke-phase" + std::to_string(index + 1) + "-goal.ppm"), "captura gol avancado");
+        std::cout << "SMOKE_PHASE" << index + 1 << "_TIMED_GOAL=PASS\n";
+        smokeStage = index == 4 ? 1 : 40;
     } else if (smokeStage == 1 && match.canContinue()) {
         clickSmokeRect(resultButton());
         smokeCheck(match.canEdit() && match.attemptsRemaining() == 3, "reiniciar vitoria");
@@ -640,7 +799,7 @@ void smokeStep() {
         std::cout << "SMOKE_INPUT_AND_RESIZE=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
         glutLeaveMainLoop();
     }
-    if (++smokeFrame > 2000) {
+    if (++smokeFrame > 4000) {
         std::cerr << "SMOKE_TIMEOUT_STAGE=" << smokeStage << '\n';
         smokeExit = 1;
         glutLeaveMainLoop();
@@ -665,7 +824,7 @@ void keyboard(unsigned char key, int, int) {
     if (key == 27) { glutLeaveMainLoop(); return; }
     if (focus >= 0 && match.canEdit()) {
         if (key == '\t' || key == '\r') {
-            focus = key == '\r' ? -1 : (focus == 0 && fieldEnabled(1) ? 1 : 0);
+            focus = key == '\r' ? -1 : nextField(focus);
             selectAll = true;
         } else if (key == 8 || key == 127) {
             if (selectAll) input[focus].clear();
@@ -686,7 +845,7 @@ void keyboard(unsigned char key, int, int) {
     if (key == 'r' || key == 'R') nextAction();
     if (key == 'v' || key == 'V') camera = (camera + 1) % 3;
     if (key == 'd' || key == 'D') debugBoxes = !debugBoxes;
-    if (key == '\t' && fieldEnabled(0) && match.canEdit()) { focus = 0; selectAll = true; }
+    if (key == '\t' && match.canEdit()) { focus = nextField(-1); selectAll = true; }
     glutPostRedisplay();
 }
 
@@ -704,7 +863,7 @@ void mouse(int buttonId, int state, int px, int py) {
     else if (endScreen() && resultButton().contains(x, y)) nextAction();
     else if (!flight.flying()) {
         bool selected = false;
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < (adjustableHeight() ? 4 : 2); ++i) {
             if (match.canEdit() && fieldEnabled(i) && field(i).contains(x, y)) {
                 focus = i; selectAll = true; selected = true;
             }

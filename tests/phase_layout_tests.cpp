@@ -25,7 +25,9 @@ void finish(Match& match, const ShotParameters& parameters, int fps = 60) {
 int main() {
     try {
         auto phases = initialCampaign();
-        check(phases.size() == 2 && phases[1].id == "lateral-esquerda", "duas fases jogaveis");
+        check(phases.size() == 5 && phases[1].id == "lateral-esquerda" &&
+              phases[2].id == "cobranca-angulo", "cinco fases sem lateral duplicada");
+        const std::vector<PhaseDefinition> tutorials(phases.begin(), phases.begin() + 2);
         const auto& left = phases[1].scene;
         check(left.world.startX == -6 && left.opponents.size() == 4, "posicao lateral e barreira compacta");
         const auto& old = phases[0].scene.goalkeeper;
@@ -68,8 +70,9 @@ int main() {
         check(end.outcome == Outcome::Ground && points.front().x == -6, "previa livre contorna barreira e permanece ancorada");
         check(firstEvent(phases[1].initialParameters, left, 0, 1.2).outcome == Outcome::Opponent,
               "preparacao inicial mostra o desafio da barreira");
+
         for (int fps : {30, 60, 144}) {
-            Match campaign;
+            Match campaign(tutorials); // Regressao isolada das duas fases de introducao.
             finish(campaign, phases[0].initialParameters, fps);
             check(campaign.state() == MatchState::PhaseComplete, "gol na primeira libera segunda");
             campaign.advance(4);
@@ -80,21 +83,22 @@ int main() {
             check(campaign.nextAttempt(), "nova preparacao na fase lateral");
             finish(campaign, curve, fps);
             check(campaign.state() == MatchState::Victory && campaign.flight().result().outcome == Outcome::Goal &&
-                  campaign.attemptsRemaining() == 1, "quadratica supera barreira e goleiro");
+                  campaign.attemptsRemaining() == 1, "quadratica conclui catalogo isolado de duas introdutorias");
+            check(!campaign.nextPhase() && !campaign.launch(curve), "catalogo isolado encerrado nao aceita chute extra");
             campaign.advance(4);
             check(campaign.restartCampaign() && campaign.phaseIndex() == 0 && campaign.attemptsRemaining() == 3,
                   "reinicio retorna a primeira fase");
         }
-        Match failed;
+        Match failed(tutorials);
         finish(failed, phases[0].initialParameters); failed.advance(4); failed.nextPhase();
         for (int attempt = 0; attempt < 3; ++attempt) {
             finish(failed, phases[1].initialParameters);
             if (attempt < 2) failed.nextAttempt();
         }
         failed.advance(4);
-        check(failed.state() == MatchState::Defeat && failed.restartCampaign() && failed.phaseIndex() == 0,
-              "derrota na segunda reinicia campanha inteira");
-        std::cout << "PASS: " << checks << " verificacoes de barreira, origem lateral e campanha real.\n";
+        check(failed.state() == MatchState::Defeat && !failed.launch(curve) && failed.restartCampaign() &&
+              failed.phaseIndex() == 0 && failed.attemptsRemaining() == 3, "derrota lateral reinicia pela primeira");
+        std::cout << "PASS: " << checks << " verificacoes de barreira lateral e campanha introdutoria.\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';

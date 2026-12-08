@@ -1,5 +1,7 @@
 # Segunda fase: contorno externo da barreira — v0.4
 
+> Geometria lateral preservada na v0.7. O gol agora libera a [cobrança ao ângulo com altura/salto](FASE_03_ALTURA_V07.md), na campanha de cinco fases. A lateral direita simétrica foi retirada. Revisão manual desta barreira confirmada pelo usuário em 08/12/2026.
+
 Objetivo definido pela dupla: construir uma barreira que favoreça a trajetória quadrática por fora, na cobrança lateral esquerda. A fase foi integrada à campanha depois da primeira. Mantém três tentativas, um gol para avançar/concluir e derrota reiniciando pela primeira fase.
 
 ## Desenho

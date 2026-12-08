@@ -54,12 +54,15 @@ Este link foi preservado como referência do enunciado; o template não foi incl
 |---|---|
 | Valor | 10,0 pontos |
 | Equipe | Dupla |
-| Prazo | 08/12/2026, às 23h59, no SIGAA |
+| Prazo nos materiais originais | 08/12/2026, às 23h59, no SIGAA |
+| Prazo atualizado informado pela dupla em 08/12 | **09/12/2026, às 14h**, após prorrogação acordada com o professor |
 | Formato | Um arquivo ZIP |
 | Conteúdo | Código-fonte e todos os arquivos necessários do projeto: imagens, modelos, áudio e outros recursos utilizados |
 | Relatório | PDF obrigatório dentro da entrega |
 | Executável | Não é necessário enviar |
 | Apresentações | 09/12/2026 e 14/12/2026 |
+
+O novo prazo foi comunicado pelo usuário neste chat; os PDFs e o print originais permanecem preservados. A prorrogação não altera os demais requisitos registrados.
 
 ## Observações adicionais do PDF
 
@@ -71,4 +74,4 @@ Este link foi preservado como referência do enunciado; o template não foi incl
 
 ## O que não é requisito do professor
 
-Quatro fases, cobrança de faltas, seleção de três jogadores, parâmetros A/B/C, mira horizontal, quantidade de tentativas, replay, posições de câmera, velocidade numérica da bola e limites dos coeficientes são decisões do projeto da dupla. Elas precisam aparecer no planejamento com seu próprio status, sem serem atribuídas ao professor.
+Quantidade de fases (quatro inicialmente, seis na v0.6 e cinco após feedback na v0.7), cobrança de faltas, três jogadores selecionáveis, parâmetros, mira, tentativas, câmeras, velocidades e limites são decisões da dupla. Não atribuí-las ao professor. Na v0.7, a terceira tem altura ajustável e goleiro com salto, e as duas finais têm desafios de seno com patrulhas.

@@ -1,62 +1,61 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-Versão v0.4 em C++17, OpenGL e FreeGLUT, com fase frontal e lateral esquerda completas. Escolha uma função lateral, ajuste parâmetros e mira e acompanhe a bola percorrendo a curva com altura automática. Adversários estáticos e um goleiro com IA reativa dificultam a chegada ao gol.
+Base **v0.7 em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função lateral, parâmetros e mira. Na terceira, ajuste também a altura quadrática e enfrente o goleiro com salto. As duas finais exploram seno e momento da cobrança com patrulhas.
 
-Implementação iniciada do zero, sem código dos protótipos anteriores. Esta versão ainda não é o jogo final: há duas fases disponíveis e faltam as fases 3 e 4, seleção dos cobradores, modelos/animações finais, menu e relatório SBC.
+| Fase | Conteúdo |
+|---|---|
+| 1 | Introdução ao seno |
+| 2 | Lateral esquerda, contorno quadrático |
+| 3 | Cobrança ao ângulo: altura A/B e salto reativo |
+| 4 | Zigue-zague, uma patrulha |
+| 5 | Percurso combinado, três patrulhas |
+
+A lateral direita simétrica e o antigo contorno com duas patrulhas saíram da campanha após feedback. Esta é a base do produto mínimo; avaliação manual, modelos/animações finais, menu/seleção de três cobradores e relatório SBC ainda pendentes.
+
+**Para começar a modelagem no Blender:** [guia da dupla, primeira entrega e animações](docs/GUIA_MODELAGEM.md). Começar com um jogador simples; validar a exportação no jogo antes de produzir todos os modelos e movimentos. Importador/reprodução de arquivos externos ainda pendentes.
 
 ## Começar no Windows
 
-Se o PowerShell estiver em `CG_Falta_Matematica`, execute `./CG_Reinicio/run.ps1`.
-
-Dentro desta pasta (`CG_Reinicio`):
+Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/run.ps1`. Na raiz `CG_Reinicio`:
 
 ```powershell
 .\build.ps1 -Test
 .\run.ps1
 ```
 
-Requer MSYS2 UCRT64 com G++ e FreeGLUT, por padrão em `C:\msys64`. Os scripts aceitam `-MsysRoot` para outro caminho, configuram o PATH somente para o processo e compilam em `build/`. OpenGL/GLU são ligados no build. O computador do colega ainda precisa de verificação própria.
+Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-MsysRoot`. PATH configurado somente no processo, compilação em `build/`. Colega ainda precisa validar seu próprio Windows.
 
-[Desenho e instruções da segunda fase](docs/FASE_02_BARREIRA.md). [Base de regras da primeira fase](docs/FASE_01.md). [Matemática da base](docs/MECANICA_V01.md). [IA do goleiro](docs/GOLEIRO_IA.md).
-
-## Controles
+## Controles e regras
 
 | Ação | Controle |
 |---|---|
-| Escolher reta, quadrática ou seno | Botões ou teclas 1 / 2 / 3 fora dos campos |
-| Editar parâmetro | Clique e digite; + / - para passos; ponto ou vírgula decimal |
-| Sair da edição / alternar campo | Enter / Tab; curva atualiza sem Enter |
-| Mira | Setas esquerda/direita fora dos campos ou botões |
-| Cobrar | Botão ou Espaço fora dos campos |
-| Próxima tentativa após erro | R ou botão; preserva tentativas restantes |
-| Avançar depois do gol na primeira fase | R ou botão “Próxima fase” após retorno do goleiro |
-| Reiniciar após vitória da campanha/derrota | R ou botão; retorna à primeira fase com três tentativas |
-| Alternar vista 3D / cima XZ / lado YZ | V ou botão |
-| Mostrar caixas, estado e alvo da IA | D fora dos campos |
+| Escolher reta/quadrática/seno | Botões ou 1/2/3 fora dos campos |
+| Editar parâmetro | Clique e digite; ponto/vírgula; botões +/− |
+| Percorrer campos / sair da edição | Tab / Enter; prévia atualiza antes do Enter |
+| Mira horizontal | Setas fora dos campos ou botões |
+| Cobrar | Espaço ou botão |
+| Próxima tentativa/fase ou reinício | R ou botão contextual |
+| Vista 3D / XZ / YZ | V |
+| Volumes e diagnóstico | D fora dos campos |
 | Fechar | Esc |
 
-Funções laterais: reta, `a*u²` e `amplitude*sen(2*pi*frequência*u)`. Altura automática, sem potência. Entradas incompletas mantêm a última prévia válida com aviso e bloqueiam o chute. O goleiro reage somente após o disparo e a entrada da bola na região de percepção; move-se com atraso e velocidade limitados. Nova cobrança aguarda seu retorno ao centro. A prévia não antecipa a defesa.
+Três tentativas por fase, consumidas somente no disparo válido. Gol permite avançar, quinta encerra; terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
 
-Objetivo: **um gol em até três tentativas**. Uma tentativa é consumida somente no disparo válido. Gol na primeira libera a segunda; gol na segunda conclui a campanha disponível. Terceiro erro em qualquer fase causa derrota. R não cancela voo nem renova tentativas na preparação. Após erro, continuar antes de editar/chutar; após gol intermediário, avançar; após vitória da campanha/derrota, reiniciar. Os parâmetros iniciais são restaurados ao reiniciar a campanha.
+Na terceira: `Y(u)=A*u²+B*u+r`, A entre −12 e −1, B entre 1 e 12, raio fixo 0,14 m. Campos A/B verticais são distintos do pequeno a lateral. Nas demais fases, altura automática. Rascunhos mantêm a última prévia e bloqueiam chute.
 
-Na lateral esquerda, uma barreira de quatro adversários bloqueia a rota direta. Exemplo verificado para contornar por fora: **Quadrática, a=8 e mira=-11,5°**. Use V para conferir na vista XZ. A origem lateral desloca a função inteira sem mudar seu formato; outras funções continuam permitidas.
+Nas fases 4–5, jogadores laranja patrulham continuamente; relógio não reinicia ao editar/preparar outra tentativa. Ciclo de 4 s no HUD; prévia não antecipa patrulhas ou goleiro. Esperar não gasta tentativa.
 
-## Verificação e documentação
+[Guia atual e exemplos da terceira fase](docs/FASE_03_ALTURA_V07.md). Solução: Quadrática lateral a=8, mira=−12,5°, A=−6, B=8. O pico fica acima do travessão antes de a bola descer e entrar no canto. [Barreira da segunda](docs/FASE_02_BARREIRA.md), [base matemática](docs/MECANICA_V01.md), [IA](docs/GOLEIRO_IA.md).
 
-`./build.ps1 -Test -Smoke` recompila, executa os testes do núcleo, abre a janela real, exercita cenários e fecha automaticamente. Verificação local: 65 verificações da mecânica + 66 da IA + 66 da partida + 56 do layout/campanha real (253 no total) passaram; cenas com conclusão por gol, derrota, bloqueio da quarta cobrança, reinício, defesa, recuperação, entrada inválida e redimensionamento passaram em Intel UHD Graphics / OpenGL 4.6.
+## Verificação e continuidade
 
-- [Registro e capturas da barreira lateral v0.4](docs/evidencias/VERIFICACAO_FASE02_V04.md).
-- [Registro histórico da primeira fase v0.3](docs/evidencias/VERIFICACAO_FASE01_V03.md).
-- [Registro histórico da IA v0.2](docs/evidencias/VERIFICACAO_GOLEIRO_V02.md).
-- [Registro histórico da mecânica v0.1](docs/evidencias/VERIFICACAO_MECANICA_V01.md).
-- [Planejamento, decisões, requisitos e etapas](PLANEJAMENTO.md).
-- [Orientações para agentes e continuidade](AGENTS.md).
+`./build.ps1 -Test -Smoke` executa seis suítes e campanha na janela real. **510 verificações passaram**: 65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto. Campanha 1→5 a 30/60/144 atualizações/s; janela Intel UHD Graphics/OpenGL 4.6, controles verticais, salto, gol no canto, entrada inválida e redimensionamento verificados. [Registro e capturas v0.7](docs/evidencias/VERIFICACAO_ALTURA_V07.md).
 
-GitHub da dupla: [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), branch `main`. A pasta `CG_Reinicio` é a raiz Git local, vinculada a `origin`. Checkpoint v0.4 publicado em 04/12/2026 na `main` ([código 09bcd92](https://github.com/Gustasssdev/Kick-Function/commit/09bcd92)); repositório público, sem alteração de visibilidade. O histórico inicial foi preservado. O push usou a autenticação do Git do Windows; `main` acompanha `origin/main`.
+[Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Modelos procedurais; integração das animações do colega ainda pendente.
 
-**Desenvolvimento pausado por solicitação da dupla.** Etapas concluídas, pendências e roteiro de retomada estão nas seções 11, 14 e 15 do [planejamento](PLANEJAMENTO.md). Fases 3–4 e trabalho visual não devem começar durante a pausa.
+Último checkpoint publicado: v0.4 em [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), `main`, código `09bcd92` e confirmação `63aab02`. v0.5–v0.7 somente locais, sem novo envio. Repositório público, visibilidade preservada. Originais das aulas e compilados fora do Git; manifesto e evidências versionáveis.
 
-Os originais das aulas (PDFs, vídeo, print e extrações) ficam no pacote local, fora do Git; o manifesto de origem/hashes é versionado. Fontes, scripts, documentação, desenhos e capturas fazem parte do checkpoint. Esses originais não são necessários para compilar ou jogar. `build/` e executáveis são saídas locais ignoradas.
+Prazo informado pela dupla após prorrogação com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, autoria e pacote ainda pendentes.
 
 ## Conteúdo
 

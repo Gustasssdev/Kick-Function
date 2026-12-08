@@ -1,5 +1,7 @@
 # Goleiro com IA reativa — v0.2
 
+> Histórico da configuração inicial. Na v0.7, há velocidades por fase e salto reativo somente na terceira, com colisão em X/Y e recuperação após pouso. Configuração atual em [FASE_03_ALTURA_V07.md](FASE_03_ALTURA_V07.md).
+
 > Atualização v0.3: há uma primeira fase com três tentativas, conclusão/derrota e R contextual; ver [FASE_01.md](FASE_01.md). As regras atuais da partida prevalecem sobre os controles de bancada ilimitada descritos nas versões anteriores.
 
 Implementado na bancada local em 04/12/2026, após aprovação da dupla. O design e os modelos continuam provisórios; esta etapa acrescenta comportamento e colisão ao goleiro.

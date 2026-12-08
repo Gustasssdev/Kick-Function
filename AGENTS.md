@@ -22,8 +22,8 @@ Os requisitos do professor devem ser conferidos nos materiais originais. Sugest�
 - Trabalhar com mira e funções predefinidas com parâmetros, permitindo percursos laterais não realistas. A restrição original a A/B/C para altura foi revista; não aplicá-la automaticamente a todas as funções.
 - Atualizar a prévia em tempo real quando o número informado for válido.
 - Não usar controle de potência.
-- Planejar quatro fases e seleção de ao menos três cobradores.
-- Na bancada atual, X é lateral, Y altura e Z avanço; progresso normalizado pelo avanço em Z, com velocidade em Z fixa e velocidade total variável. A altura é automática e quadrática; C=r ancora a bola no chão, não é deslocamento lateral. Não voltar silenciosamente ao antigo domínio por distancia horizontal percorrida.
+- Cinco fases: seno inicial, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado. Seleção de três cobradores ainda pendente.
+- Na bancada atual, X é lateral, Y altura e Z avanço; progresso normalizado pelo avanço em Z, com velocidade em Z fixa e velocidade total variável. Altura automática nas fases 1/2/4/5; na terceira, A/B verticais ajustáveis. C=r ancora a bola no chão, não é deslocamento lateral. Não voltar silenciosamente ao antigo domínio por distancia horizontal percorrida.
 - Usar os slides do professor como base técnica e manter o projeto compreensível para apresentação da dupla.
 
 ## Ambiente e execução
@@ -38,14 +38,28 @@ Mantenha decisões e progresso em arquivos do repositório, com requisitos rastr
 
 Use português claro. Faça perguntas quando uma resposta do grupo alterar a proposta, o modelo matemático ou a arquitetura. Evite escolher esses pontos silenciosamente. O remoto da dupla é `https://github.com/Gustasssdev/Kick-Function`, origin/main. Em 04/12/2026, o usuário autorizou expressamente publicar o checkpoint de todo o código e planejamento. Preservar o histórico e não alterar visibilidade por conta própria. Fora desse envio solicitado, não publicar trabalho novo sem autorização aplicável. Originais das aulas ficam locais; código, docs e evidências são versionados.
 
-## Estado de continuidade: duas fases v0.4
+## Estado de continuidade: cinco fases v0.7
 
-A campanha tem fase frontal e lateral esquerda. Três tentativas por fase, gol avança/conclui, terceiro erro causa derrota; R/botão é contextual e derrota em qualquer fase reinicia pela primeira. Não permitir reset em voo, quarta cobrança nem renovação por edição. `Match` controla estados e contadores; `PhaseDefinition` fornece dados; interface só lê `Flight`. A progressão real 1→2 foi testada, não apenas catálogo fictício. Fases 3 e 4 pendentes.
+Feedback aprovado e implementação autorizada em 08/12: retirar uma lateral simétrica e substituir o antigo contorno com duas patrulhas pela cobrança com altura. Catálogo atual: 1 frontal/seno, 2 lateral esquerda, 3 cobrança ao ângulo, 4 zigue-zague (antiga 4), 5 percurso combinado (antiga 6). Esquerda mantida; direita removida por redundância. Não reintroduzir automaticamente seis fases ou a antiga quinta.
 
-A dupla pediu barreira que favoreça a quadrática por fora. Implementada na lateral: `World.startX=-6`, D=24 e quatro adversários compactos/inclinados. Solução verificada: a=8 e mira=-11,5°. A reta para o mesmo alvo é bloqueada; outras funções seguem disponíveis e não há filtro de tipo para marcar gol. Use `World.startX` na posição da bola, prévia, cobrador e câmera; não presumir X inicial igual a zero. Altura automática e dificuldade do goleiro mantidas; design/personagens adiados.
+Altura ajustável SOMENTE na terceira: `Y(u)=A*u²+B*u+r`, A em [−12;−1], B em [1;12], campos separados de a lateral, C=r=0,14 fixo. `World.adjustableHeight`, `ShotParameters.heightA/heightB` e `heightArc()` compartilham modelo entre prévia, voo e colisões. Pouso usa raiz positiva −B/A; prévia longa para em u=1,2 sem inventar chão. Outras fases ignoram A/B e mantêm arco automático. Não habilitar altura em todas sem decisão da dupla. Sem potência; avanço em Z fixo.
 
-Ver `docs/FASE_02_BARREIRA.md` e `docs/evidencias/VERIFICACAO_FASE02_V04.md`. Foram verificadas 253 checagens, uma amostragem de 201 direções retas e campanha gráfica real no Windows. Materiais originais e evidências anteriores preservados; checkpoint de código `09bcd92` publicado em `origin/main`; confirmação registrada no planejamento. Push pelo Git do Windows; conector de escrita retornou 403. A branch local acompanha `origin/main`.
+Terceira: bola X=−6/Z=24; barreira em Z=14 com X=−6,−5,−4,−3,−2 e cobertura externa X=−6,9/Z=16. Solução Quadrática lateral a=8/mira −12,5°, A=−6/B=8. Pico 2,8067 m antes do gol; bola inteira cruza X≈−3,2581/Y≈2,11646. Passa por fora da barreira principal e acima da cobertura; qualquer gol válido conta. A=−4/B=4,8 encontra cobertura; B=9 sai acima; B=8,3 toca travessão; A=−12/B=3 cai antes. Reta/mira+14°/A−6/B8 é defendida no salto.
 
-## Pausa solicitada pela dupla
+Goleiro: só observa posição/velocidade após chute/percepção e respeita reação. Salto habilitado somente na terceira, um por cobrança, alcance vertical 0,65 m e duração 0,85 s, gatilho até 3,2 m à frente após reação e altura observada. `Goalkeeper.lift()` move pose e AABB inteira; colisão relativa inclui X/Y. Pouso e retorno ao centro necessários antes de nova cobrança; reset da bola não cancela salto. Modelos provisórios, braços elevados; animações finais do colega ainda não importadas. Velocidades 2,6/2,6/2,8/3,4/4,2 m/s, percepção 8 m, reação 0,28 s e antecipação 0,14 s.
 
-Em 04/12/2026 o usuário pediu pausa, atualização do planejamento e envio do código ao GitHub. Checkpoint enviado ao GitHub. Não iniciar fases 3–4 nem novos incrementos até o usuário retomar. Ler as seções 11, 14 e 15 de `PLANEJAMENTO.md` para etapas concluídas e sequência posterior. Estado: v0.4, duas fases, 253 verificações e campanha gráfica Windows já verificadas.
+Fase 2 mantém a=8/mira−11,5°. Senoides preservadas: quarta amplitude4/frequência1,75/mira+2° com uma patrulha; quinta amplitude4/frequência2,25/mira−2° com três. Ciclo de 4 s, solução em t=1, bloqueio em t=0. `Flight.sceneTime()` avança durante edição/resultados; nova tentativa preserva, nova fase/campanha zera. Render/colisão usam `movingOpponentAt()`, prévia ignora futuro de móveis/goleiro. `World.startX` continua necessário em bola, prévia, cobrador e câmera.
+
+Regras: três tentativas por fase, gol avança, vitória somente na quinta e derrota sempre reinicia pela primeira. Checkpoint após tutorial não aprovado. `Match` controla regras; não permitir reset em voo, quarta cobrança, renovação por edição ou resultado duplicado.
+
+Verificado: 510 checagens (65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto), campanha real 1→5 a 30/60/144 atualizações/s e janela OpenGL Windows. Controles A/B, Tab, rascunhos, salto/defesa, gol no canto na última tentativa e resize verificados. Guia `docs/FASE_03_ALTURA_V07.md`, evidências `docs/evidencias/VERIFICACAO_ALTURA_V07.md`; históricos preservados.
+
+Pendente: avaliação manual da nova terceira e equilíbrio; contrato/importação de modelos/animações (espera/chute, lateral/salto/retorno), menu/seleção; segundo PC, entrada física/DPI/minimização; relatório SBC e pacote. Combinar formato, escala, eixos, origem nos pés e nomes das animações antes da integração.
+
+Em 08/12, usuário pediu publicação de todo o progresso e guia de modelagem. Confirmou que o colega começará no Blender. `docs/GUIA_MODELAGEM.md` orienta uma primeira entrega estática `.blend` + OBJ/MTL, com proposta posterior de quadros OBJ baseada nas aulas. Convenções e metas são propostas de integração; importador/reprodução continuam pendentes. Exportações em `assets/models/` ficam fora da regra global que ignora objetos compilados `.obj`.
+
+## Sincronização e prazo
+
+Último checkpoint remoto v0.4: código `09bcd92`, confirmação `63aab02`. Incrementos v0.5–v0.7 somente locais; publicação nova depende de autorização aplicável. Push anterior pelo Git Windows; conector de escrita retornou 403. Originais/compilados fora do Git.
+
+Prazo informado pelo usuário após prorrogação: **09/12/2026 às 14h**, Fortaleza. Original 08/12 às 23h59 somente histórico. Relatório SBC 2–6 páginas, nomes/matrículas, pacote e apresentação pendentes. Consultar `PLANEJAMENTO.md` para etapas.

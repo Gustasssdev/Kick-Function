@@ -1,8 +1,8 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 04/12/2026, horário de Fortaleza. Versão 8: checkpoint de pausa solicitado pela dupla; v0.4 com duas fases e etapas de retomada registradas.
+Atualização: 08/12/2026, horário de Fortaleza. Versão 11: v0.7, cinco fases, altura ajustável na terceira e salto reativo do goleiro.
 
-**Estado: desenvolvimento pausado por solicitação da dupla. Checkpoint v0.4 com fase frontal e fase lateral esquerda. Na segunda, barreira compacta favorece contorno quadrático externo. Três tentativas por fase, um gol avança/conclui e derrota reinicia pela primeira. Arco automático e dificuldade do goleiro preservados. Compilação, 253 verificações e campanha gráfica real passaram nesta máquina Windows. Fases 3 e 4 pendentes.** Nenhum código dos protótipos foi importado. O grupo passou a priorizar diversão e percursos definidos literalmente por funções, incluindo oscilações laterais. Propostas técnicas e parâmetros de calibração abaixo não devem ser confundidos com decisões já aprovadas ou funcionalidades prontas.
+**Estado: v0.7 local com cinco fases: seno introdutório, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado. A terceira combina função lateral, quadrática vertical A/B e goleiro com salto. Demais fases mantêm altura automática. Passaram 510 verificações e campanha gráfica Windows. Três tentativas por fase, vitória somente na quinta e derrota reinicia pela primeira. Modelos finais/menu, avaliação manual e entrega permanecem pendentes. Prazo informado: 09/12/2026 às 14h.** Código próprio, sem reaproveitar protótipos.
 
 ## 1. Identificação, pasta e ambiente conferido
 
@@ -17,7 +17,7 @@ Atualização: 04/12/2026, horário de Fortaleza. Versão 8: checkpoint de pausa
 | Acesso utilizado | Leitura dos materiais e escrita local autorizada; comandos no Windows, via PowerShell |
 | Git | `git version 2.45.1.windows.1`; raiz efetiva inicializada na branch `main`, com `origin` apontando para o repositório da dupla; histórico inicial preservado |
 | Remoto indicado pela dupla | [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function); leitura pelo conector GitHub confirmada; conexão informa permissões de leitura e escrita |
-| Estado remoto conferido | Visibilidade **pública**, branch `main`, commit `959e06d2f2c153d46e03ce56950ed0c6171fbe3d`; arquivo inicial `main.cpp` vazio (0 bytes), a ser substituído pela estrutura `src/` no checkpoint autorizado |
+| Estado remoto conferido em 08/12 | `main` pública em `63aab02`; cópia equivalente antes da retomada. Incrementos v0.5–v0.7 somente locais; nenhum envio novo |
 | Compilador encontrado | `C:\msys64\ucrt64\bin\g++.exe`; versão 16.2.0, Rev4 MSYS2; alvo `x86_64-w64-mingw32` |
 | FreeGLUT encontrado | Cabeçalho `ucrt64/include/GL/freeglut.h`, biblioteca `ucrt64/lib/libfreeglut.dll.a` e DLL `ucrt64/bin/libfreeglut.dll` |
 | Registro local dos pacotes | GCC `16.2.0-4`, FreeGLUT `3.8.0-1`, segundo os arquivos `desc` do banco local do pacman |
@@ -55,6 +55,7 @@ O slide 2 usa a expressão “pode (e deve)” para integrar bibliotecas complem
 
 - Valor: 10,0 pontos; trabalho em dupla.
 - Entrega indicada nos originais: **08/12/2026, até 23h59, pelo SIGAA**, em ZIP com código-fonte, recursos necessários e relatório PDF. Executável não é necessário.
+- **Prazo vigente informado pelo usuário em 08/12: 09/12/2026 às 14h**, após prorrogação acordada com o professor. A informação do chat atualiza o cronograma; os materiais originais não foram alterados.
 - Relatório: template SBC, 2–6 páginas, nomes e matrículas e oito itens mínimos da seção 12 deste plano.
 - Apresentações: **09/12/2026 e 14/12/2026**. A ausência em qualquer dia reduz a nota; não apresentar ou não entregar relatório implica zero.
 - O PDF também informa zero para cópia, possibilidade de notas individuais diferentes e não aceitação de atraso. Manter autoria, fontes e explicações compreensíveis para ambos.
@@ -62,11 +63,11 @@ O slide 2 usa a expressão “pode (e deve)” para integrar bibliotecas complem
 
 ### 2.3 Preferências e decisões de design da dupla
 
-São decisões do projeto: cobrança de faltas, funções e seus parâmetros, mira horizontal, ausência de potência, prévia em tempo real, quatro fases, três cobradores, câmera e regras de tentativas. Elas não vêm do professor. A restrição inicial a arco quadrático foi revista: o grupo quer funções capazes de desviar lateralmente de adversários estáticos. A dupla escolheu começar com função lateral ajustável e arco de altura automático.
+São decisões da dupla: cobrança de faltas, cinco fases, funções e parâmetros, mira, ausência de potência, prévia, três cobradores, câmeras e tentativas. Quantidade passou de quatro para seis e depois cinco por feedback. Nada disso é quantidade exigida pelo professor. Altura inicialmente automática, agora ajustável somente na terceira; patrulhas nas fases 4–5.
 
 ## 3. Decisões confirmadas nesta conversa
 
-| ID | Decisão aprovada pela dupla em 04/12/2026 |
+| ID | Decisão aprovada pela dupla (04/12 e atualizações de 08/12/2026) |
 |---|---|
 | D01 | Reiniciar do zero. A tarefa inicial foi planejamento; o grupo agora solicitou avançar na mecânica, com revisão matemática antes da trajetória |
 | D02 | Jogo e objetos em 3D, usando OpenGL/GLUT; objetivo de acertar o gol por cobrança de falta |
@@ -74,18 +75,29 @@ São decisões do projeto: cobrança de faltas, funções e seus parâmetros, mi
 | D04 | Sem controle de potência. Convenção técnica implementada e comunicada: progresso pelo avanço uniforme em Z; velocidade total variável com a curva. Substitui o antigo domínio por distância horizontal. Restrição A<0 só descreve concavidade do arco vertical |
 | D05 | Selecionar funções predefinidas pela dupla e ajustar seus parâmetros; sem editor livre de expressões. Valores válidos atualizam a prévia sem Enter. Campo incompleto mantém última prévia com aviso e bloqueia chute |
 | D06 | Mira horizontal independente; a bola percorre a mesma trajetória matemática da prévia até um evento de colisão |
-| D07 | Três tentativas por fase; um gol avança; quatro fases: frontal, lateral esquerda, lateral direita e mais distante |
+| D07 | Três tentativas por fase; um gol avança. Campanha atual de cinco fases, conforme D26, substituindo os escopos de quatro/seis |
 | D08 | Ao esgotar as tentativas, derrota; a ação de reiniciar começa a campanha pela fase 1 |
 | D09 | Ao menos três cobradores selecionáveis, modelos simples próprios, diferenças apenas visuais e estrutura para novos cadastros |
 | D10 | Câmera atrás e acima do cobrador; prévia até primeiro obstáculo fixo, sem previsão da defesa |
 | D11 | Goleiro reage somente após o chute e a entrada da bola na região de percepção; estima alvo por posição/velocidade observadas, com tempo de reação e velocidade limitados |
 | D12 | Link fornecido: [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function). Fluxo desejado: cópias locais com repositório compartilhado. Acesso pelo conector confirmado; remoto atualmente público, diferente da proposta privada. Adequação da visibilidade e integração local pendentes |
 | D13 | Priorizar diversão: a bola segue literalmente a curva configurada, sem exigir trajetória balística realista; seno foi apresentado como exemplo de desvio alternado para esquerda/direita |
-| D14 | Adversários distribuídos pelo campo como obstáculos; inicialmente ficam parados. Isso não substitui a IA do goleiro |
-| D15 | Escolha expressa da dupla: começar com função lateral ajustável e arco de altura automático; altura editável fica para evolução posterior |
+| D14 | Adversários fixos nas fases 1–3; patrulhas nas fases 4–5. Movimento não substitui a IA reativa do goleiro |
+| D15 | Altura automática escolhida inicialmente; na v0.7 evolui para A/B ajustáveis somente na terceira, mantendo automática nas demais |
 | D16 | IA reativa aprovada: esperando → observando → reagindo → defendendo → recuperando; sem acesso antecipado aos parâmetros/futuro da curva; defesa por colisão e retorno ao centro antes de nova cobrança |
 | D17 | Incremento v0.3: primeira fase fechada com as regras D07/D08; design/personagens e equilíbrio final continuam adiados |
 | D18 | Pedido da dupla para a lateral: barreira que favoreça a quadrática por fora. Implementado na v0.4 com bola à esquerda, quatro defensores compactos/inclinados e corredor externo; outras funções continuam disponíveis |
+| D19 | Histórico v0.5: lateral direita espelhada aprovada e implementada. Retirada da campanha na v0.7 por repetir o aprendizado da esquerda, conforme D26 |
+| D20 | Usuário confirmou em 08/12 que já havia revisado a fase 2 após sua conclusão; prosseguir a partir desse ponto, sem exigir nova revisão antes da fase 3 |
+| D21 | Prorrogação comunicada pelo usuário: entrega em 09/12/2026 às 14h. Desenvolvimento retomado em 08/12 |
+| D22 | Histórico v0.6: seis fases e três desafios avançados. Substituído pelo feedback D26; zigue-zague e percurso combinado preservados |
+| D23 | Movimentos repetitivos e previsíveis; jogador escolhe curva, mira e momento da cobrança. Esperar não gasta tentativa. Prévia mantém a geometria da bola e obstáculos fixos, sem antecipar patrulhas ou goleiro |
+| D24 | Priorizar base da jogabilidade antes do acabamento. Após feedback, altura e salto entraram na v0.7; modelos finais e menu continuam para integração posterior |
+| D25 | Checkpoint após tutorial foi apenas sugerido, sem aprovação. Regra vigente preservada: derrota em qualquer fase reinicia desde a primeira |
+| D26 | Feedback aprovado: cinco fases na ordem seno inicial, uma lateral (esquerda mantida), cobrança ao ângulo, zigue-zague e percurso combinado. Retirar lateral simétrica e antiga cobrança com duas patrulhas |
+| D27 | Nova terceira: Y(u)=A*u²+B*u+r, A negativo/B positivo editáveis, C=r fixo. Sem potência. Demais fases com arco automático |
+| D28 | Salto reativo aprovado: altura/duração limitadas, um por cobrança e recuperação após pouso. Bola/mãos/corpo colidem por volume móvel alinhado à pose |
+| D29 | Colega pretende criar animações de espera/chute, deslocamento lateral e salto. Integração final pendente de formato, escala, eixos, origem e nomes de animação |
 
 ## 4. Perguntas e pendências para fechar o planejamento
 
@@ -97,7 +109,7 @@ As duas rodadas iniciais de perguntas definiram matemática, regras, fases, pers
 | P02 | Sincronização concluída na `main` do repositório público, conforme envio expressamente autorizado pelo usuário. O conector recusou escrita (403); Git do Windows autenticado realizou o push. CLI `gh` sem login é independente dessa autenticação | Concluído para este checkpoint; visibilidade não alterada |
 | P03 | Raiz Git definida em `CG_Reinicio`, ligada a `origin/main`; `AGENTS.md`, `src/`, scripts e documentação diretamente na raiz remota | Concluído; manter essa cópia ativa |
 | P04 | Sistema e versões instaladas no computador do colega | Colega, antes de considerar o ambiente validado nos dois PCs |
-| P05 | Avaliar diversão/dificuldade e calibrar os valores iniciais de `World` e catálogo documentados em `docs/MECANICA_V01.md`; definir dados das quatro fases | Dupla após experimentar a bancada; os valores atuais não são requisitos do professor |
+| P05 | Avaliar manualmente as cinco fases, especialmente a combinação A/B/mira na terceira e as janelas das patrulhas | Dupla; soluções reproduzíveis já verificadas |
 | P06 | Nomes/aparências dos três personagens, controles finais e interface | Dupla durante revisão; modelos próprios e igualdade de jogabilidade já aprovados |
 | P07 | Respostas atuais implementadas: contatos encerram a tentativa; gol conclui, três falhas causam derrota. Avaliar clareza das mensagens e experiência manual | Dupla ao experimentar a v0.3 |
 | P08 | Verificar template SBC e escolher edição LaTeX ou Word; material do template ainda não incluído | Dupla, iniciar cedo na documentação |
@@ -107,9 +119,9 @@ Escolha vertical resolvida: função lateral ajustável e arco automático. Expe
 
 ## 5. Regras, telas e controles
 
-Na v0.4, a campanha começa na fase frontal, com objetivo e contador 3/3. Um gol libera a lateral esquerda; R/botão “Próxima fase” avança depois da recuperação do goleiro. A segunda fase também começa com três tentativas; um gol nela conclui as duas fases disponíveis. Terceiro erro em qualquer uma causa derrota; R/botão reinicia pela primeira. Sem quarta tentativa, renovação por edição ou cancelamento em voo; resultado contado uma vez. São duas das quatro fases finais. Ver `docs/FASE_02_BARREIRA.md`.
+Na v0.7, a campanha segue frontal → lateral esquerda → cobrança ao ângulo → zigue-zague → percurso combinado. Três tentativas por fase; gol permite avançar após a recuperação do goleiro, vitória na quinta e derrota retorna à primeira. A recuperação da terceira inclui aterrissagem. Edição e espera não consomem tentativa; R não cancela voo nem renova contador. Relógio das patrulhas continua entre tentativas e zera ao trocar fase/reiniciar.
 
-Fluxo final ainda proposto: **menu → seleção de cobrador → preparação da fase → animação de cobrança → bola em voo → resultado**. Um gol leva à fase seguinte; gol na quarta fase leva à vitória. Erro com tentativas restantes volta à preparação da mesma fase; terceiro erro leva à derrota. Da derrota, reiniciar retorna à fase 1 com três tentativas, mantendo o cobrador selecionado (detalhe proposto). Menu permite trocar de cobrador antes de nova campanha.
+Fluxo final proposto: menu → seleção de cobrador → preparação → animação de cobrança → voo → resultado. Gol avança, quinta conclui; erro permite nova tentativa e terceiro erro causa derrota. Menu/seleção/modelos ainda pendentes. O colega pretende preparar espera/chute, deslocamento lateral e salto; formato e contrato de integração ainda precisam ser definidos.
 
 Implementado: consumir uma tentativa apenas quando um chute válido for disparado; escolha de função, edição dos parâmetros, ajuste da mira e prévia não consomem tentativas. Congelar função/parâmetros/mira durante a cobrança; contar resultado uma única vez. Gol, defesa, adversário, barreira, trave, chão antes do gol e saída/limite de tempo precisam de mensagens distintas.
 
@@ -146,23 +158,15 @@ Condições de partida: L(0)=0 e H(0)=0. A mira θ define a direção-base; L ad
 
 **Esta é a convenção técnica adotada e comunicada para o primeiro incremento:** o modelo anterior normalizava a distância horizontal percorrida. Aqui normalizamos o avanço em Z. A velocidade em Z fica constante e a velocidade total varia conforme os desvios e a altura. Isso simplifica o controle literal das funções, mas não deve ser anunciado como velocidade constante ao longo da curva. Não usar as antigas fórmulas `u_gol=1/cos(θ)` com esta proposta. Para velocidade constante ao longo do percurso seria necessário parametrizar pelo comprimento de arco, alternativa mais trabalhosa a discutir apenas se desejada. Não haverá controle de potência.
 
-### 6.3 Catálogo implementado e altura automática
+### 6.3 Funções e altura por fase
 
-Decidido: funções predefinidas com parâmetros; sem expressões livres. Catálogo inicial implementado, sujeito a calibração:
+Lateral: reta L=0, quadrática L=a*u² ou seno L=amplitude*sen(2*pi*frequência*u). Mira −20° a +20°, a lateral −8 a +8, amplitude −5 a +5, frequência 0,25 a 2,5. Funções disponíveis em todas as fases, sem regra que force uma família.
 
-| Tipo | L(u) candidata | Parâmetros / efeito |
-|---|---|---|
-| Sem desvio | 0 | Referência para aprender a mira |
-| Quadrática | a*u² | Coeficiente lateral a; não é automaticamente o coeficiente de altura |
-| Seno | amplitude*sin(2*pi*frequencia*u) | Amplitude: largura da oscilação; frequência: ciclos por unidade de progresso |
+Altura automática nas fases 1, 2, 4 e 5: Y=r+4*u*(1,2−u). Na terceira: **Y=r+A*u²+B*u**, A em [−12;−1], B em [1;12]. Valores válidos atualizam a prévia imediatamente; rascunhos mantêm a última curva e bloqueiam chute. A/B são verticais, distintos do coeficiente a lateral. Não são controles de potência; avanço Z permanece fixo.
 
-A frequência pode ser não inteira; a chegada depende dela, além da mira. Se os ciclos forem inteiros, o desvio do seno se anula em u=1. Isso não evita obstáculos nem garante gol. Restringir inicialmente amplitude/frequência para manter a curva legível e colisões verificáveis. Fase do seno não é necessária para a primeira versão candidata; se adicionada, subtrair seu valor inicial para manter L(0)=0.
+Pico em u=−B/(2A); pouso quando o centro volta a r, em u=−B/A. Ambos mudam com A/B. O pouso não fica fixo em 1,2 na terceira. Uma curva que cai antes do gol continua sendo entrada numérica válida e perde a tentativa ao tocar o chão. Prévia corta no contato fixo e, para arcos longos, limita o desenho a u=1,2 sem inventar contato no fim.
 
-A dupla escolheu H(u) automático no primeiro incremento. Foi implementado `H(u)=4*u*(1,2-u)`, com altura total `y=r+H(u)`. O jogador ajusta apenas a função lateral e a mira; não há controles de altura nesta versão. Ajuste vertical e movimento rolando são possibilidades futuras, não funcionalidades presentes.
-
-Se H(u) for quadrática, usar `H(u)=A_v*u²+B_v*u`, portanto altura total `y=A_v*u²+B_v*u+r`. C=r continua significando apoio inicial nessa fórmula. A_v<0 e B_v>0 produzem decolagem e arco; pico `u=-B_v/(2*A_v)` e novo contato em `u=-B_v/A_v`. O pico depende dos dois coeficientes. Não aplicar A_v<0 a coeficientes laterais por engano.
-
-O arco automático implementado pertence à família `H(u)=k*u*(q-u)`, com k=4 e q=1,2 nesta calibração. O chão seguinte ocorre depois do plano do gol, em u=q, e a altura nesse plano é k*(q-1). Evitar arco que aterrissa exatamente em u=1, pois a bola inteira ainda precisa atravessar a linha. Não ajustar a altura para tornar todo chute um gol: obstáculos, abertura e goleiro continuam sendo verificados. Este movimento é geométrico, não uma simulação de gravidade realista.
+Solução da terceira: a lateral=8, mira=−12,5°, A=−6, B=8. Pico Y≈2,8067 m em u≈0,6667, acima do travessão antes da chegada; esfera inteira cruza em u≈1,005833, X≈−3,2581 e Y≈2,11646, abaixo do travessão. Detalhes em `docs/FASE_03_ALTURA_V07.md`.
 
 ### 6.4 Exemplo ilustrativo da proposta, não configuração aprovada
 
@@ -186,20 +190,21 @@ Uma única avaliação de posição 3D atende prévia e voo. A IA recebe apenas 
 
 Simulação candidata com passo fixo e renderização independente. Evitar atravessar adversários nas oscilações: subdividir considerando curvatura e deslocamento; um segmento entre extremos de um ciclo inteiro pode esconder toda a oscilação. Usar o mesmo avaliador e geometria de colisão na prévia e no voo. Definir tolerâncias antes de verificar; candidata de erro de aproximação menor que 10% do raio. Limites de cena e tempo encerram trajetórias sem resultado. Funções e colisões desta bancada foram implementadas e testadas; resultados e limites em `docs/evidencias/VERIFICACAO_MECANICA_V01.md`.
 
-## 7. Quatro fases e progressão
+## 7. Cinco fases e progressão
 
-As quatro situações estão aprovadas; coordenadas e dificuldades abaixo são propostas para calibração. Usar o mesmo campo e carregar dados de fase, em vez de duplicar telas ou motores.
+Ordem aprovada após feedback; as antigas seis fases foram substituídas. Altura ajustável somente na terceira e patrulhas nas duas finais. Esquerda mantida para evitar repetir a simetria.
 
-| Fase | Situação aprovada | Proposta de dificuldade | Critério antes de concluir |
+| Fase | Desafio | Solução de referência | Goleiro |
 |---|---|---|---|
-| 1 | Frontal | Poucos adversários estáticos, goleiro com maior atraso; ensinar função e mira | Iniciante consegue compreender a curva e concluir |
-| 2 | Lateral esquerda | Adversários bloqueiam rota direta; exige combinar função lateral e mira | Exige ajuste além dos valores iniciais da fase 1 |
-| 3 | Lateral direita | Alterar arranjo dos adversários e reação do goleiro para não ser só espelho | Solução possível; desafio diferente da fase 2 |
-| 4 | Mais distante | Combinar percurso entre adversários e goleiro mais rápido, dentro de alcance justo | Solução possível sem defesa inevitável |
+| 1 | Introdução ao seno | amplitude 2,8; frequência 0,75; mira 0° | 2,6 m/s |
+| 2 | Lateral esquerda | a=8; mira −11,5° | 2,6 m/s |
+| 3 | Cobrança ao ângulo | a=8; mira −12,5°; A=−6; B=8 | 2,8 m/s e salto |
+| 4 | Zigue-zague, uma patrulha | amplitude 4; frequência 1,75; mira +2°; ciclo 1 s | 3,4 m/s |
+| 5 | Percurso combinado, três patrulhas | amplitude 4; frequência 2,25; mira −2°; ciclo 1 s | 4,2 m/s |
 
-Fase lateral esquerda implementada: origem X=-6, Z=24; defensores (-4,50;14,00), (-3,55;14,24), (-2,60;14,48), (-1,65;14,72). Solução verificada: quadrática a=8 e mira=-11,5°. A reta para o mesmo alvo é bloqueada; desenho e explicação em `docs/FASE_02_BARREIRA.md`. Dificuldade do goleiro mantida.
+Fases 1–2 e geometria das senoides preservadas. A terceira tem bola X=−6/Z=24, barreira em Z=14 com cinco jogadores X=−6,−5,−4,−3,−2 e cobertura externa em X=−6,9/Z=16. A solução contorna a barreira principal pela esquerda e supera a cobertura em altura. Qualquer gol válido conta; canto superior é uma solução favorecida, sem filtro de alvo ou tipo de função.
 
-Para cada fase: registrar posição inicial, orientação/mira inicial, família de função e parâmetros válidos, adversários estáticos e seus volumes, barreira se usada, parâmetros do goleiro e limites da cena. Aceite comum: pelo menos uma solução reproduzível chega ao gol, outra falha na barreira e outra falha por altura/direção; soluções de teste da IA usam estado e semente definidos. A dificuldade crescente deve ser confirmada por jogadores; distância sozinha não garante dificuldade com domínio normalizado.
+Nas fases 4–5, mesma curva em t=0 encontra patrulha e em t=1 marca; ciclo repete a cada 4 s. Dados em `initialCampaign()`. Exemplos/contrato atual em `docs/FASE_03_ALTURA_V07.md`; `docs/FASES_AVANCADAS_V06.md` permanece histórico da geometria anterior. Dificuldade/diversão precisam da avaliação da dupla.
 
 ## 8. Colisões, gol e IA propostos
 
@@ -227,7 +232,19 @@ Máquina de estados finitos, conforme ideia da aula 21 e comportamento aprovado 
 
 Configuração inicial: Z=0,7 m; percepção a 8 m à frente (bola em Z≤8,7 m); reação de 0,28 s; velocidade máxima 2,6 m/s; antecipação de 0,14 s. Usa uma AABB de 1,10×1,90×0,56 m. A colisão relativa considera bola e goleiro no mesmo intervalo, mantendo a tolerância conservadora de 0,001 m. Depois do resultado, volta ao centro a 1,7 m/s, com breve pausa de recuperação; não pode iniciar nova cobrança antes de ficar pronto. Alterar campos ou reiniciar a bola não teletransporta o goleiro nem reinicia o relógio da recuperação.
 
-Dificuldade futura por fase: percepção, reação, velocidade e antecipação. Não há defesa sorteada nem teletransporte. O modelo é provisório, sem saltos/mergulhos ou colisão anatômica detalhada. D exibe estados, alvo, posição, velocidade e volumes. Casos reais da cena inicial: seno com amplitude 2,8 e frequência 0,75 resulta em gol; com frequência 1,5, em defesa. Ambos com mira 0. Os testes da IA e da simulação passaram, incluindo taxas de atualização distintas. Documentação em `docs/GOLEIRO_IA.md` e evidências em `docs/evidencias/VERIFICACAO_GOLEIRO_V02.md`.
+Configuração v0.7: goleiro a 2,6 m/s nas fases 1–2, 2,8 na terceira, 3,4 na quarta e 4,2 na quinta. Percepção de 8 m, reação 0,28 s e antecipação 0,14 s. Salto habilitado somente na terceira. Nenhuma leitura de parâmetros/futuro da função; decisão por observação da bola.
+
+### 8.3 Patrulhas implementadas na v0.6
+
+`MovingOpponent` define centro X/Z, amplitude, período e fase. O movimento é lateral e senoidal no tempo da cena. `Flight.sceneTime()` avança em passos de 1/120 s também na preparação e resultados; nova tentativa preserva o relógio. Nova fase ou reinício começa em zero. Editar parâmetros não congela patrulhas; esperar não gasta tentativa.
+
+Render e colisão consultam `movingOpponentAt()` com o mesmo relógio. Colisão usa esfera/AABB no referencial relativo, subdivisão pela curvatura combinada e tolerância conservadora de 0,001 m. Compara contatos móveis com fixos, defesa e gol. Prévia não prevê patrulhas; HUD mostra laranja/trilhos/ciclo. Nas fases 4–5 a altura permanece automática.
+
+### 8.4 Salto implementado na v0.7
+
+Habilitado na terceira: elevação máxima 0,65 m, duração 0,85 s, gatilho até 3,2 m à frente. Após reação, usa altura e velocidade vertical observadas com antecipação de 0,14 s; não recebe A/B ou posição futura da função. Um salto por chute. Elevação normalizada 4*L*s*(1−s); movimento entre passos de 1/120 s é linear para a colisão relativa em X/Y.
+
+Corpo/luvas provisórios e AABB sobem juntos; braços se erguem. Após resultado, pousa e retorna ao centro antes de ficar pronto. Nova tentativa pode ser preparada durante recuperação, sem cancelar salto ou permitir chute antecipado. Modelos/animações finais do colega ainda não foram importados.
 
 ## 9. Arquitetura técnica proposta
 
@@ -249,7 +266,7 @@ C++17 com OpenGL compatível com as técnicas dos slides, FreeGLUT para janela/e
 | `docs/evidencias/` e `docs/relatorio/` | Registros de execução, capturas, fontes e relatório SBC |
 | `build/` | Saída de compilação, fora do histórico |
 
-Estruturas candidatas: `PhaseDefinition`, `CharacterDefinition`, `GameState`, `ShotParameters`, `ShotState`, `CollisionEvent` e `GoalkeeperState`. Campo/fase têm geometria única compartilhada entre render e colisões. Interface entrega parâmetros validados, simulação entrega estado para desenhar. Usar namespace `falta` e nomes como `ShotTrajectory`; evitar identificador global `Arc`, que já conflitou com a WinAPI. A estrutura detalhada é uma proposta para evolução. Na versão atual existem `src/main.cpp`, `src/mechanics.hpp/.cpp`, `src/goalkeeper.cpp`, `src/match.hpp/.cpp` e três suítes de testes. `PhaseDefinition` reúne cena, parâmetros iniciais e tentativas; `Match` controla resultados e campanha. O núcleo já é separado de OpenGL.
+Estruturas atuais: `PhaseDefinition`, `Match`, `Scene`, `MovingOpponent`, `ShotParameters`, `Flight` e `Goalkeeper`; seis suítes de testes. Dados em `src/match.cpp`; física em `src/mechanics.cpp`; IA em `src/goalkeeper.cpp`; interface/poses provisórias em `src/main.cpp`. `World.adjustableHeight` habilita A/B por fase, `ShotParameters.heightA/heightB` congelam no disparo e `heightArc()` compartilha fórmula entre prévia/colisões/voo. `Goalkeeper.lift()` posiciona corpo, luvas e volume em Y. Arquitetura em diretórios acima é proposta futura; núcleo separado de OpenGL e namespace `falta` preservados.
 
 ### 9.1 Cena, iluminação, sombreamento e texturas
 
@@ -289,31 +306,28 @@ Divisão sugerida pelo grupo: Lucas cuida da mecânica e o colega estuda/modela 
 
 ## 11. Etapas pequenas, dependências e critérios de aceite
 
-O primeiro incremento está implementado; a tabela abaixo mantém os critérios para as etapas completas. Situação real em 04/12: E1 verificada localmente, PC do colega pendente; E2 e E3 implementadas e verificadas; E4 implementada para uma cena com adversários estáticos; E6 tem recursos gráficos iniciais, com auditoria final pendente. E5 está implementada e verificada nesta cena Windows; dificuldade por fase e PC do colega pendentes. E7 está parcialmente implementada: fases 1 e 2 completas com progressão real; fases 3 e 4 pendentes. E8–E10 não estão concluídas. Documentação/evidências acompanham a bancada.
+Situação em 08/12: base v0.7 de cinco fases implementada e verificada. E2–E5 incluem altura ajustável, pouso por raiz da função, colisão móvel em X/Y, salto e patrulhas. E7 tem campanha completa; E8–E10, avaliação manual e segundo PC seguem pendentes.
 
-| Etapa | Situação na pausa | Entrega / comprovação | O que falta |
+| Etapa | Situação atual | Entrega / comprovação | O que falta |
 |---|---|---|---|
 | E0 | Definição técnica concluída; identificação pendente | Requisitos rastreados, modelo revisto, regras e decisões documentadas | Nomes completos, matrículas, título definitivo e disponibilidade da dupla |
 | E1 | Implementada e verificada neste Windows | Janela FreeGLUT/OpenGL, scripts e capturas reais | Repetir configuração/execução no PC do colega |
-| E2 | Concluída para a v0.4 | Núcleo independente de OpenGL, funções, domínio, origem por fase e testes matemáticos | Revalidar ao adicionar novos tipos de função ou alterar o modelo |
-| E3 | Concluída para a v0.4 | Reta/quadrática/seno, parâmetros, mira, prévia imediata e voo; sem potência | Avaliação manual dos controles e da diversão |
-| E4 | Concluída para as cenas atuais | Colisões estáticas, gol completo e eventos; contorno externo da barreira verificado | Revalidar os novos obstáculos das fases 3–4 |
-| E5 | Concluída para a configuração atual | IA reativa, atraso/velocidade, colisão móvel, recuperação e testes | Calibrar dificuldade por fase após concluir os desenhos |
+| E2 | Concluída para v0.7 | Funções laterais/verticais, domínio, raiz do chão e relógio | Revalidar se alterar funções/limites |
+| E3 | Concluída para v0.7 | Quatro campos na terceira, prévia imediata, mira, Tab, validação e voo | Avaliação manual dos novos controles |
+| E4 | Concluída para cenas atuais | Esfera/AABB, salto em X/Y, gol completo, chão e travessão | Revalidar volumes após integrar modelos |
+| E5 | Base implementada | IA reativa, um salto por chute, aterrissagem/recuperação e patrulhas | Avaliação manual da dificuldade e animações finais |
 | E6 | Implementada; auditoria final pendente | Iluminação, Gouraud, textura procedural, Z-buffer e evidências iniciais | Conferência visual sistemática e descrição definitiva no relatório |
-| E7 | Parcial: duas de quatro fases jogáveis | Frontal e lateral esquerda; três tentativas, avanço e reinício; campanha real testada | Projetar/implementar lateral direita e fase mais distante; calibrar progressão |
-| E8 | Não iniciada | Figuras provisórias permitem testar a mecânica | Seleção de três cobradores, modelos/poses, importação e contrato de recursos com o colega |
-| E9 | Parcial: validação local concluída | 253 verificações e cenários gráficos no Windows desta máquina | Campanha final completa, teclado/mouse físico, DPI/minimização e PC do colega |
+| E7 | Cinco fases implementadas/verificadas | Simetria redundante retirada; nova terceira; campanha completa | Avaliar diversão e equilíbrio |
+| E8 | Parcial: poses procedurais e guia de produção | `docs/GUIA_MODELAGEM.md`: Blender confirmado, primeira entrega estática, eixos/escala, ações e responsabilidades | Validar um modelo, implementar importação/reprodução, depois modelos/animações finais, menu e seleção |
+| E9 | Parcial: base validada localmente | 510 checagens e campanha gráfica Windows | Integração final, entrada física, DPI/minimização e segundo PC |
 | E10 | Planejada; não concluída | Documentação técnica e capturas já organizadas | Template SBC, autoria, PDF 2–6 páginas, revisão visual, ZIP limpo e entrega |
 
 
-Primeiro incremento realizado: janela/cena Windows, avaliador matemático, funções laterais com altura automática, interface/prévia, cobrança e colisões estáticas. Ver `docs/MECANICA_V01.md` para executar. Não construir todas as telas na primeira etapa. O calendário abaixo é uma proposta sujeita às horas disponíveis, não promessa de conclusão:
+Primeiro incremento realizado: janela/cena Windows, avaliador matemático, funções laterais com altura automática, interface/prévia, cobrança e colisões estáticas. Ver `docs/MECANICA_V01.md`. Cronograma revisto após a prorrogação, sujeito às horas disponíveis:
 
-- 04/12: fechar plano, autoria, acesso e preparação do relatório.
-- 05/12: E1–E3; obter uma cobrança verificável.
-- 06/12: E4–E6; garantir colisões, IA e técnicas obrigatórias.
-- 07/12: E7–E8, testes da campanha e redação com capturas reais.
-- 08/12: E9–E10, reserva para correções e envio antecipado ao limite de 23h59.
-- Antes de 09/12 e 14/12: ensaiar demonstração e explicação individual de matemática, IA e técnicas gráficas; comparecer às duas datas conforme orientação.
+- 08/12: cinco fases, altura/salto implementados; avaliar nova terceira e combinar formato/animações com o colega. Avançar no relatório com capturas reais.
+- Até 09/12 às 14h: finalizar testes Windows, relatório SBC e ZIP; reservar tempo para corrigir e testar uma extração limpa antes do envio.
+- Apresentações em 09/12 e 14/12: ensaiar demonstração e explicação individual de matemática, IA e técnicas gráficas; nenhuma alteração nessas datas foi informada.
 
 Se o calendário apertar, reduzir acabamento, animações complexas e efeitos extras primeiro. Quatro fases e três cobradores simples continuam no escopo da dupla; qualquer redução dessas escolhas deve ser discutida. Relatório e requisitos obrigatórios não podem virar tarefas opcionais de última hora.
 
@@ -321,7 +335,7 @@ Se o calendário apertar, reduzir acabamento, animações complexas e efeitos ex
 
 ### 12.1 Rastreabilidade do professor
 
-R01/R02 têm execução local demonstrada; R04/R05 têm implementação e testes da bancada; R07–R10 aparecem com evidências iniciais. A matriz lista o atendimento final previsto, que não deve ser considerado concluído antes da integração. R06/IA tem implementação e evidência local; duas fases têm fluxo completo e progressão real. Campanha de quatro fases, modelos finais, relatório e apresentação continuam pendentes. Fonte R01–R10: aula 21, página 1, slide 2; relatório/entrega: slides 3–4.
+R01/R02 têm execução Windows; R04/R05 têm funções e colisões contínuas fixas/móveis em X/Y; R06 tem goleiro reativo com salto e patrulhas. Cinco fases têm fluxo completo, vitória somente na quinta. R07–R10 têm evidências iniciais; auditoria, modelos/menu, relatório e apresentação continuam pendentes. Requisitos da aula 21 preservados; prazo prorrogado conforme relato da dupla.
 
 | ID | Exigência | Atendimento previsto | Etapa | Prova / seção do relatório |
 |---|---|---|---|---|
@@ -393,41 +407,34 @@ No PC sem dependências, registrar instalação necessária e instruções verif
 | Colisão T05 | Centro/quinas de AABB, tangência, adversário fino, ciclo completo entre amostras e goleiro móvel | Contato detectado no percurso curvo; ordem dos eventos e tolerâncias registradas |
 | Gol T06 | Centro cruza sem esfera inteira; tangência em poste/travessão; chute lateral/alto; cruzamento completo livre | Somente esfera inteira na abertura conta; resultado emitido uma vez |
 | IA T07 | Editar parâmetros antes de chutar; chute em lados opostos; bola fora do alcance | Sem reação antecipada; atraso/velocidade respeitados; defesa e gol possíveis |
-| Fluxo T08 | Três erros; gol após erro; completar quatro fases; reiniciar após derrota/vitória; troca de cobrador | Tentativas corretas; avanço único; reinício da campanha e seleção coerentes |
-| Fases T09 | Solução conhecida para cada uma; comparar fases 2 e 3 | Quatro solucionáveis; diferenças de dificuldade registradas |
+| Fluxo T08 | Completar cinco fases; gol na última tentativa; derrotas/reinícios; aguardar aterrissagem | Avanço único, contadores e bloqueios coerentes |
+| Fases T09 | A/B na terceira; curva lateral e arco; momentos distintos nas patrulhas 4–5 | Cinco soluções reproduzíveis; altura limitada à terceira |
 | Gráfico T10 | Luz e materiais; flat/smooth em diagnóstico; textura próxima/distante; objetos sobrepostos | Volume, normais, UV e oclusão corretos, sem depender da ordem de desenho |
 | Windows T11 | Build limpo e execução em ambos PCs; redimensionar, minimizar, foco, DPI e fechar janela | Sem erro de DLL, distorção de aspecto, salto indevido após pausa ou travamento |
 | Tempo T12 | Comparar taxas de renderização distintas e pausa longa | Duração/colisões equivalentes; política de pausa respeitada |
 | Pacote T13 | Extrair ZIP em outra pasta e recompilar; recursos ausentes em cópia de teste | Pacote completo; falha ausente explicada; relatório PDF acessível |
 
-Testar o núcleo com casos determinísticos pequenos; usar execução manual para aparência e interação GLUT. Linux não comprova o aceite Windows. Cada teste ganha estado “não executado”, “passou” ou “falhou”, com plataforma e evidência. Foram executadas 65 verificações da mecânica, 66 da IA, 66 da partida e 56 do layout/campanha real (253 no total). Há 201 direções retas amostradas contra a barreira em uma verificação agregada. Cenários OpenGL exercitam progressão real 1→2, reta bloqueada, configuração da quadrática pelos controles, vista XZ, gol lateral, defesa, recuperação, três erros/derrota, proibição de quarta tentativa e reinício pela primeira. As regressões isoladas de uma fase continuam nos testes. Campanha final, modelos, DPI, ensaio manual e segundo PC pendentes. Evidências em `docs/evidencias/VERIFICACAO_FASE02_V04.md`.
+Na v0.7 passaram 510 verificações: 65 mecânica + 66 IA + 66 partida + 59 barreira/introdutórias + 181 patrulhas/campanha + 73 altura/salto. As 201 retas amostradas integram uma checagem agregada. A queda no total em relação à v0.6 acompanha a retirada de conteúdo simétrico e da antiga fase 5; testes novos cobrem altura, chão, travessão, salto, recuperação e escopo por fase. Campanha completa a 30/60/144 atualizações/s e janela OpenGL Windows passaram. Evidências atuais em `docs/evidencias/VERIFICACAO_ALTURA_V07.md`; históricos preservados. Avaliação manual, integração dos modelos, segundo PC e DPI/minimização pendentes.
 
 ## 14. Estado atual e próximo passo
 
-- Implementado: duas fases jogáveis, funções laterais predefinidas, parâmetros, mira, altura automática, prévia em tempo real, colisões, goleiro reativo, três tentativas por fase, progressão e reinício. Na lateral, quadrática a=8 e mira=-11,5° contorna a barreira e marca; outras funções permanecem livres.
-- Verificado: última execução de código passou em 253 verificações (65 mecânica + 66 IA + 66 partida + 56 layout/campanha); amostragem agregada de 201 retas bloqueadas. Compilação sem avisos e campanha gráfica real 1→2 no Windows, com capturas inspecionadas. Não houve mudança no código após esses testes; este checkpoint altera documentação/controle de versão.
-- Documentado: `docs/FASE_02_BARREIRA.md`, `docs/evidencias/VERIFICACAO_FASE02_V04.md`, PNG/SVG e históricos. Requisitos e relatório estão rastreados neste plano.
-- Sincronização concluída: checkpoint de código `09bcd92` publicado na `main` de `Gustasssdev/Kick-Function`, com histórico inicial preservado. Fontes, testes, scripts, docs, manifesto e evidências incluídos; compilados e originais das aulas permanecem locais. Uma confirmação documental acompanha o checkpoint.
-- Pendente: fases 3–4, equilíbrio final, menu/seleção/modelos/animações dos cobradores, avaliação manual, PC do colega, relatório SBC, pacote e apresentação. Dados de autoria e formato de integração dos modelos ainda precisam ser fornecidos.
+- Implementado: cinco fases, altura A/B na terceira, raio fixo, pouso por raiz e prévia/colisão/voo compartilhados; salto reativo com corpo/volume em Y. Fases 4–5 mantêm senoides e patrulhas da base anterior.
+- Verificado: 510 checagens, campanha completa a 30/60/144 atualizações/s e janela OpenGL Windows. Capturas da curva, vista lateral, salto, redimensionamento e vitória. Ver `docs/evidencias/VERIFICACAO_ALTURA_V07.md`.
+- Documentado: decisões de escopo, exemplos, estados do salto e limites. Histórico das seis fases preservado com aviso de substituição.
+- Sincronização: último checkpoint remoto `63aab02` (v0.4); incrementos posteriores somente locais. Nenhum envio novo, compilados/originais fora do Git.
+- Pendente: avaliação manual da terceira e do equilíbrio; arquivos do colega, animações/menu/seleção; segundo PC; relatório SBC, identificação da dupla e pacote. Prazo informado 09/12/2026 às 14h.
 
-## 15. Pausa e roteiro de retomada
+## 15. Próximos incrementos
 
-**Pausa solicitada em 04/12/2026.** Encerrar o trabalho de desenvolvimento após salvar este estado e sincronizar o checkpoint autorizado. Não iniciar outra fase, refazer design ou produzir modelos durante a pausa. Retomar somente quando o usuário pedir.
+1. **Concluído:** campanha reduzida/reordenada para cinco, com uma lateral e os dois desafios de seno preservados.
+2. **Concluído:** terceira ao ângulo, campos A/B, chão real da função e salto reativo; poses provisórias e testes Windows.
+3. **Avaliar com a dupla:** sensação da altura, leitura dos quatro campos, salto/alcance e dificuldade. Demais fases continuam com altura automática; expansão depende de nova decisão.
+4. **Integrar modelos/animações:** iniciar pelo [guia da dupla](docs/GUIA_MODELAGEM.md), preparado após confirmação de que o colega começará no Blender. Primeira entrega: um `.blend` e OBJ/MTL estático para validar escala/eixos. Sequências OBJ são a proposta inicial alinhada às aulas; importador e reprodução ainda não existem. Validar um movimento antes de produzir todos. Sincronizar pé/bola e manter lateral/salto sob controle da simulação; depois três cobradores e menu.
+5. **Validar integração nos dois Windows:** entrada física, DPI/minimização, campanha, tempo, recursos relativos e build limpo.
+6. **Relatório/entrega até 09/12 às 14h:** template SBC, nomes/matrículas, PDF 2–6 páginas, métodos implementados, capturas, referências, inspeção de páginas e ZIP recompilado após extração limpa. Ensaiar apresentação individual.
 
-Estado de referência: **v0.4, duas fases jogáveis**, scripts `build.ps1`/`run.ps1`, dados em `src/match.cpp`, matemática em `src/mechanics.cpp`, IA em `src/goalkeeper.cpp` e regras em `src/match.cpp`. `World.startX` precisa continuar sendo considerado na bola, prévia, cobrador e câmera. O projeto foi escrito do zero.
+Rodar na raiz `./build.ps1 -Test -Smoke` ou `./run.ps1`; da pasta externa, `./CG_Reinicio/run.ps1`. Colega precisa configurar MSYS2 UCRT64/FreeGLUT.
 
-Na retomada, seguir incrementos pequenos:
+### Histórico de sincronização
 
-1. **Conferir a cópia local/remota e experimentar a fase 2.** Validar controles e a sensação de contorno externo; registrar ajustes desejados. Não sobrescrever mudanças do colega.
-2. **Desenhar a fase 3, lateral direita.** Definir bola, barreira/adversários e uma solução reproduzível; criar diferença de desafio, além de espelhar posições. Reutilizar `PhaseDefinition`/`Match` e testar avanço 2→3 e reinício.
-3. **Desenhar a fase 4, mais distante.** Verificar domínio normalizado, câmera, arco automático, colisões e pelo menos uma solução possível. Testar campanha completa e vitória somente depois da quarta.
-4. **Calibrar dificuldade entre as quatro fases.** Ajustar percepção/reação/velocidade/antecipação do goleiro e geometria, mantendo possibilidade de gol e sem controles de potência.
-5. **Integrar interface e personagens.** Menu e seleção de pelo menos três cobradores; combinar com o colega formato, escala, eixos, origem nos pés, materiais e animações. Integrar primeiro um modelo simples. Diferenças de personagens apenas visuais.
-6. **Validar o jogo final nos dois PCs Windows.** Build limpo, fluxo completo, teclado/mouse, DPI/minimização, tempo, recursos relativos e cenas gráficas. Registrar plataforma e evidência.
-7. **Concluir relatório SBC e entrega.** Nomes/matrículas, template oficial, PDF de 2–6 páginas, métodos realmente implementados, capturas e referências. Inspecionar todas as páginas e testar ZIP extraído em pasta limpa. Preservar datas do enunciado da seção 2 e preparar explicação individual da dupla.
-
-Para executar dentro da raiz do projeto: `./build.ps1 -Test` e `./run.ps1`. Na pasta externa atual, o atalho é `./CG_Reinicio/run.ps1`. O colega deve configurar MSYS2 UCRT64/FreeGLUT no próprio Windows; GitHub compartilha arquivos, não instala bibliotecas.
-
-### Confirmação do salvamento da pausa
-
-O Git confirmou o push `959e06d..09bcd92` e a branch remota foi consultada após o envio. `main` local acompanha `origin/main`. Código não alterado nesta etapa; os 253 testes/verificações anteriores continuam sendo a última validação de execução. A confirmação documental é salva em um commit posterior ao checkpoint de código, sem desenvolvimento novo. O repositório permanece público; os materiais originais das aulas e os compilados não foram publicados.
+Checkpoint publicado em 04/12: código `09bcd92` e confirmação `63aab02`, histórico preservado e repositório público. Em 08/12 foi conferida a base antes da retomada. v0.5–v0.7 ainda locais; publicação nova depende de autorização aplicável. Originais das aulas e compilados não foram publicados.
