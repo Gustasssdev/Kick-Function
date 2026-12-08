@@ -1,6 +1,6 @@
 # Verificação do painel esportivo e da faixa de gol — v0.9
 
-08/12/2026, Fortaleza. Windows local, PowerShell, MSYS2 UCRT64 e FreeGLUT existentes. Incremento local; sem publicação no GitHub nesta etapa.
+08/12/2026, Fortaleza. Windows local, PowerShell, MSYS2 UCRT64 e FreeGLUT existentes. Publicação solicitada após a implementação: checkpoint `2316e64ec8e57bd511a31f010a1518f9b05aae0a` enviado à `main`, com SHA remota conferida. Esta confirmação documental acompanha em commit posterior. As oito suítes/622 checagens foram reconfirmadas antes do envio; o registro gráfico abaixo é da implementação final, sem nova alteração de código nesta publicação.
 
 ## Compilação e testes automatizados
 

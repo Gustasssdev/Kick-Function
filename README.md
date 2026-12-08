@@ -1,8 +1,8 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-Base **v0.9 local em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
-[Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). Última publicação no GitHub continua sendo a v0.8; este incremento ainda é local.
+[Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). **Publicada na `main` em 08/12/2026:** [checkpoint 2316e64](https://github.com/Gustasssdev/Kick-Function/commit/2316e64ec8e57bd511a31f010a1518f9b05aae0a), com código, testes, documentação e seis capturas. Push e SHA remota confirmados; esta confirmação documental acompanha em commit posterior. Oito suítes/622 checagens reconfirmadas antes do envio.
 
 | Fase | Conteúdo |
 |---|---|

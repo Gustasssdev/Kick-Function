@@ -1,8 +1,8 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 08/12/2026, Fortaleza. Versão 13: v0.9 local, painel esportivo e comemoração de gol; v0.8 continua sendo a última publicação.
+Atualização: 08/12/2026, Fortaleza. Versão 14: v0.9 publicada, com painel esportivo, comemoração de gol e confirmação remota do checkpoint.
 
-**Estado: v0.9 implementada localmente. Painel inferior grafite/verde-lima, HUD superior, abas, deslizantes e mira digitável; fórmulas fora da tela principal e histórico sob consulta. GOOOOOOOL!!! após gol real, por cerca de dois segundos, antes do resultado/continuidade e da vitória final. Cinco fases, dificuldade, prévia gradual, rastro, altura/salto e regras preservados. Passaram 622 verificações automatizadas e campanha gráfica Windows com cinco comemorações. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Último checkpoint publicado: v0.8 em 83fbae6, com confirmação documental posterior. Prazo informado: 09/12/2026 às 14h.**
+**Estado: v0.9 implementada e publicada. Painel inferior grafite/verde-lima, HUD superior, abas, deslizantes e mira digitável; fórmulas fora da tela principal e histórico sob consulta. GOOOOOOOL!!! após gol real, por cerca de dois segundos, antes do resultado/continuidade e da vitória final. Cinco fases, dificuldade, prévia gradual, rastro, altura/salto e regras preservados. Passaram 622 verificações automatizadas e campanha gráfica Windows com cinco comemorações. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Último checkpoint publicado: v0.9 em 2316e64, com confirmação documental posterior. Prazo informado: 09/12/2026 às 14h.**
 
 ## 1. Identificação, pasta e ambiente conferido
 
@@ -112,7 +112,7 @@ As duas rodadas iniciais de perguntas definiram matemática, regras, fases, pers
 | ID | Informação ou decisão restante | Responsável / momento |
 |---|---|---|
 | P01 | Nomes completos, matrículas, nome do jogo, disponibilidade e divisão efetiva de trabalho | Dupla, antes da identificação final e cronograma firme |
-| P02 | Sincronização v0.8 concluída em 08/12 na `main` pública, conforme pedido explícito. Git Windows realizou o push; SHA remota `83fbae6` conferida | Concluído para esta publicação; visibilidade preservada |
+| P02 | Sincronização v0.9 concluída em 08/12 na `main` pública, conforme pedido explícito. Git Windows realizou o push; SHA remota `2316e64` conferida | Concluído para esta publicação; visibilidade preservada |
 | P03 | Raiz Git definida em `CG_Reinicio`, ligada a `origin/main`; `AGENTS.md`, `src/`, scripts e documentação diretamente na raiz remota | Concluído; manter essa cópia ativa |
 | P04 | Sistema e versões instaladas no computador do colega | Colega, antes de considerar o ambiente validado nos dois PCs |
 | P05 | Avaliar redução da prévia, leitura do azul/amarelo, dificuldade da quinta irregular e janelas das patrulhas | Dupla; referências e alternativa de solução verificadas |
@@ -432,17 +432,17 @@ Na v0.8 passaram 566 checagens: 65 mecânica + 66 IA + 66 partida + 59 barreira 
 
 ## 14. Estado atual e próximo passo
 
-- Implementado: v0.9 local, painel esportivo inferior, abas, deslizantes, mira digitável, ficha sob consulta e faixa de gol. A base v0.8 foi preservada: cinco fases, prévia gradual, rastro, altura/salto, regras/IA/fórmulas.
+- Implementado e publicado: v0.9, painel esportivo inferior, abas, deslizantes, mira digitável, ficha sob consulta e faixa de gol. A base v0.8 foi preservada: cinco fases, prévia gradual, rastro, altura/salto, regras/IA/fórmulas.
 - Verificado: 622 checagens (566 anteriores + 56 apresentação); campanha gráfica Windows, com uma comemoração por gol nas cinco fases, bloqueio de continuidade durante a faixa e reinício limpo. Capturas/registros v0.9 em `docs/evidencias/VERIFICACAO_PAINEL_V09.md`; histórico v0.8 preservado.
 - Documentado: `docs/PAINEL_E_COMEMORACAO_V09.md`, `docs/PREVIA_E_RASTRO_V08.md`, guia da terceira e guia de modelagem. Referências das skills e mapa da integração com OpenGL registrados no guia v0.9.
-- Sincronização: v0.8 publicada em `83fbae6`, após pedido explícito, sem divergência remota antes do envio. Push/SHA conferidos e confirmação documental posterior. Histórico preservado; compilados/originais fora do Git.
+- Sincronização: v0.9 publicada em `2316e64`, após novo pedido explícito, sem divergência remota antes do envio. Push/SHA conferidos e confirmação documental posterior. Histórico preservado; compilados/originais fora do Git.
 - Pendente: avaliação manual dos limites/opacidade e dificuldade da quinta; importação/animações/menu/seleção; segundo PC, relatório SBC, autoria e pacote. Prazo informado 09/12 às 14h.
 
 ## 15. Próximos incrementos
 
 1. **Concluído:** campanha de cinco, altura/salto e guia de modelagem na base v0.7.
 2. **Concluído:** prévia gradual 1–5, registro real da última cobrança e quinta irregular na v0.8. Quarta preservada.
-3. **Concluído localmente:** painel esportivo e faixa de gol v0.9, aprovados após estudo visual com orientações `game-ui-ux`/`create-game-assets`. Avaliar com a dupla leitura, deslizantes, teclado, ficha e duração da comemoração; manter matemática, dificuldade e cinco fases.
+3. **Concluído e publicado:** painel esportivo e faixa de gol v0.9, aprovados após estudo visual com orientações `game-ui-ux`/`create-game-assets`. Avaliar com a dupla leitura, deslizantes, teclado, ficha e duração da comemoração; manter matemática, dificuldade e cinco fases.
 4. **Integrar primeiro modelo:** seguir `docs/GUIA_MODELAGEM.md`, validar Blender/OBJ estático antes de todos os movimentos. Importador/reprodução ainda pendentes; sincronizar pé/bola e corpo/volume do salto.
 5. **Validar integração final nos dois Windows:** controles físicos, DPI/minimização, campanha, recursos relativos, tempo e desempenho.
 6. **Relatório/entrega até 09/12 às 14h:** template SBC, nomes/matrículas, PDF 2–6 páginas, capturas atuais e métodos reais, referências, inspeção de páginas e ZIP recompilado após extração. Ensaiar apresentação individual.
@@ -452,3 +452,5 @@ Rodar na raiz `./build.ps1 -Test -Smoke` ou `./run.ps1`; da pasta externa, `./CG
 ### Histórico de sincronização
 
 Checkpoint de 04/12: `09bcd92`/`63aab02`. Em 08/12, v0.7/guia em `821231b`/`d4c7ddc`, com 510 checagens então aprovadas. Novo pedido de envio da versão atual concluído: v0.8 em `83fbae6`, sete suítes/566 checagens revalidadas e SHA remota conferida. Recompilação isolada em `build/publicacao-v08/` evitou sobrescrever o executável principal que retornou acesso negado. Esta confirmação documental acompanha em commit posterior. Histórico/visibilidade pública preservados; originais/compilados fora do Git. Exportações OBJ em `assets/models/` permitidas. Publicações futuras dependem de autorização aplicável.
+
+Publicação v0.9 solicitada em seguida e concluída em 08/12: `2316e64ec8e57bd511a31f010a1518f9b05aae0a`, com painel esportivo, faixa de gol, testes, documentação e seis capturas. Oito suítes/622 checagens reconfirmadas, push e SHA remota conferidos. Nenhuma mudança de código foi necessária nesta publicação. Esta confirmação documental acompanha em commit posterior; histórico, visibilidade e exclusões de compilados/originais preservados.
