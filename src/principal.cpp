@@ -17,6 +17,7 @@
     #include <GL/glu.h>
 #endif
 
+#include "game_models.hpp"
 #include "partida.hpp"
 #include "apresentacao.hpp"
 #include "desenho_interface.hpp"
@@ -58,6 +59,9 @@ bool goleiroCapturadoNoTeste = false;
 bool saltoCapturadoNoTeste = false;
 int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
+// Relogios dos modelos do Blender: relogioAnimacao anima respiracao/corrida/torcida;
+// relogioChute conta desde a saida da bola (< 0 = cobrador parado).
+double relogioAnimacao = 0.0, relogioChute = -1.0;
 void tratarTeclado(unsigned char tecla, int, int);
 void tratarMouse(int botaoMouse, int estado, int px, int py);
 void tratarArraste(int px, int py);
@@ -420,19 +424,27 @@ void desenharMundo() {
     glLightfv(GL_LIGHT0, GL_POSITION, luzSolar);
     glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
     desenharCampo(); desenharGol();
-    for (auto adversario : cenarioAtual().adversarios) desenharJogador(adversario.x, adversario.z);
+    models::drawStands(faixaGol.ativa() ? 1.0 : 0.0, relogioAnimacao);
+    for (auto adversario : cenarioAtual().adversarios)
+        if (!models::drawOpponent(adversario.x, adversario.z, relogioAnimacao)) desenharJogador(adversario.x, adversario.z);
     for (const auto& patrulha : cenarioAtual().adversariosMoveis) {
         auto adversario = posicaoAdversarioMovel(patrulha, cobranca.tempoCenario());
-        desenharJogador(adversario.x, adversario.z, false, false, true);
+        double sentido = posicaoAdversarioMovel(patrulha, cobranca.tempoCenario() + 0.02).x - adversario.x;
+        if (!models::drawPatrol(adversario.x, adversario.z, sentido, relogioAnimacao))
+            desenharJogador(adversario.x, adversario.z, false, false, true);
         glDisable(GL_LIGHTING); definirCor3D(0.98f, 0.65f, 0.28f); glLineWidth(2.0f);
         glBegin(GL_LINES);
         glVertex3d(patrulha.centro.x - patrulha.amplitude, 0.035, patrulha.centro.z);
         glVertex3d(patrulha.centro.x + patrulha.amplitude, 0.035, patrulha.centro.z);
         glEnd(); glEnable(GL_LIGHTING);
     }
-    if (cenarioAtual().goleiro.habilitado)
+    if (cenarioAtual().goleiro.habilitado &&
+        !models::drawKeeper(cobranca.goleiro().x(), cenarioAtual().goleiro.z, cobranca.goleiro().elevacao(), relogioAnimacao))
         desenharJogador(cobranca.goleiro().x(), cenarioAtual().goleiro.z, false, true, false, cobranca.goleiro().elevacao());
-    desenharJogador(cenarioAtual().mundo.xInicial - 0.7, cenarioAtual().mundo.distancia + 1.0, true);
+    // O modelo animado fica mais perto da bola para o pe alcanca-la no chute.
+    if (!models::drawShooter(cenarioAtual().mundo.xInicial - 0.25, cenarioAtual().mundo.distancia + 0.75,
+                             relogioAnimacao, relogioChute))
+        desenharJogador(cenarioAtual().mundo.xInicial - 0.7, cenarioAtual().mundo.distancia + 1.0, true);
     desenharTrajetoria(); desenharBola();
     if (mostrarVolumes) {
         glDisable(GL_LIGHTING); definirCor3D(0.95f, 0.36f, 0.40f); glLineWidth(1.4f);
@@ -949,6 +961,10 @@ void atualizarTempo(int) {
     double passo = testeGrafico ? 1.0 / 60.0 : std::min(tempoDecorrido, 0.05);
     auto antes = partida.estado();
     partida.avancar(passo);
+    relogioAnimacao += passo;
+    if (cobranca.emVoo()) relogioChute = relogioChute < 0 ? 0.0 : relogioChute + passo;
+    else if (cobranca.encerrada() && relogioChute >= 0) relogioChute += passo;
+    else relogioChute = -1.0;
     faixaGol.atualizar(testeGrafico ? passo : tempoDecorrido, antes, partida);
     // A verificacao tambem pode usar uma janela oculta, sem depender de eventos
     // de exposicao do Windows para renderizar/ler o framebuffer real.
@@ -980,7 +996,7 @@ int main(int quantidadeArgumentos, char** argumentos) {
     std::cout << "GL_VENDOR=" << glGetString(GL_VENDOR) << '\n'
               << "GL_RENDERER=" << glGetString(GL_RENDERER) << '\n'
               << "GL_VERSION=" << glGetString(GL_VERSION) << std::endl;
-    prepararTextura(); tela::prepararFonte(); atualizarPrevia();
+    prepararTextura(); tela::prepararFonte(); models::loadGameModels(); atualizarPrevia();
     glutDisplayFunc(testeGrafico ? +[] {} : exibir); glutReshapeFunc(redimensionar);
     glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
     glutTimerFunc(16, atualizarTempo, 0);
