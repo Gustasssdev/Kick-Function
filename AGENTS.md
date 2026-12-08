@@ -60,6 +60,6 @@ Em 08/12, usuário pediu publicação de todo o progresso e guia de modelagem. C
 
 ## Sincronização e prazo
 
-Último checkpoint remoto v0.4: código `09bcd92`, confirmação `63aab02`. Incrementos v0.5–v0.7 somente locais; publicação nova depende de autorização aplicável. Push anterior pelo Git Windows; conector de escrita retornou 403. Originais/compilados fora do Git.
+Publicação de 08/12 expressamente solicitada pelo usuário concluída: checkpoint v0.7 e `docs/GUIA_MODELAGEM.md` em `origin/main`, commit `821231b8025e7ebfb2c011c0274805382aff4ff7`. GitHub confirmou a mesma SHA após push pelo Git do Windows, histórico anterior preservado e sem mudanças remotas antes do envio. Uma confirmação documental acompanha em commit posterior. Seis suítes recompiladas e 510 verificações passaram nesta publicação; não houve mudança na mecânica nesta etapa. Originais/compilados fora do Git; modelos Wavefront em `assets/models/` permitidos. Publicações futuras exigem autorização aplicável; este pedido não autoriza enviar alterações indefinidamente.
 
 Prazo informado pelo usuário após prorrogação: **09/12/2026 às 14h**, Fortaleza. Original 08/12 às 23h59 somente histórico. Relatório SBC 2–6 páginas, nomes/matrículas, pacote e apresentação pendentes. Consultar `PLANEJAMENTO.md` para etapas.

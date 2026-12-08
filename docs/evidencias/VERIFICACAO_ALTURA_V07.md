@@ -60,3 +60,7 @@ Capturas reais de framebuffer convertidas para PNG; vistas, controles e salto in
 ## Limites
 
 Avaliação manual de diversão/dificuldade ainda pendente. Modelos e poses procedurais; arquivos/animações finais do colega não importados. Corpo/luvas usam volume único aproximado. Altura ajustável e salto somente na terceira. Menu/seleção de cobradores, segundo Windows, DPI/minimização, entrada física, relatório SBC e pacote final pendentes. Nenhum envio novo ao GitHub.
+
+## Publicação posterior em 08/12
+
+Após o registro de implementação acima, a dupla solicitou envio ao GitHub e guia para o colega começando no Blender. Seis suítes recompiladas por `./build.ps1 -Test`, novamente com 510 checagens aprovadas. Mecânica não alterada nesta etapa; guia, links e regra de modelos OBJ acrescentados. Checkpoint `821231b8025e7ebfb2c011c0274805382aff4ff7` publicado na `main`, SHA remota conferida. Ver [guia de modelagem](../GUIA_MODELAGEM.md). Esta confirmação documental acompanha em commit posterior; originais e compilados continuam fora do Git.

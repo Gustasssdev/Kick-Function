@@ -2,7 +2,7 @@
 
 Atualização: 08/12/2026, horário de Fortaleza. Versão 11: v0.7, cinco fases, altura ajustável na terceira e salto reativo do goleiro.
 
-**Estado: v0.7 local com cinco fases: seno introdutório, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado. A terceira combina função lateral, quadrática vertical A/B e goleiro com salto. Demais fases mantêm altura automática. Passaram 510 verificações e campanha gráfica Windows. Três tentativas por fase, vitória somente na quinta e derrota reinicia pela primeira. Modelos finais/menu, avaliação manual e entrega permanecem pendentes. Prazo informado: 09/12/2026 às 14h.** Código próprio, sem reaproveitar protótipos.
+**Estado: v0.7 publicada com cinco fases: seno introdutório, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado. A terceira combina função lateral, quadrática vertical A/B e goleiro com salto. Demais fases mantêm altura automática. Passaram 510 verificações e campanha gráfica Windows. Três tentativas por fase, vitória somente na quinta e derrota reinicia pela primeira. Guia de modelagem entregue; modelos finais/menu, avaliação manual e entrega acadêmica permanecem pendentes. Prazo informado: 09/12/2026 às 14h.** Código próprio, sem reaproveitar protótipos.
 
 ## 1. Identificação, pasta e ambiente conferido
 
@@ -17,7 +17,7 @@ Atualização: 08/12/2026, horário de Fortaleza. Versão 11: v0.7, cinco fases,
 | Acesso utilizado | Leitura dos materiais e escrita local autorizada; comandos no Windows, via PowerShell |
 | Git | `git version 2.45.1.windows.1`; raiz efetiva inicializada na branch `main`, com `origin` apontando para o repositório da dupla; histórico inicial preservado |
 | Remoto indicado pela dupla | [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function); leitura pelo conector GitHub confirmada; conexão informa permissões de leitura e escrita |
-| Estado remoto conferido em 08/12 | `main` pública em `63aab02`; cópia equivalente antes da retomada. Incrementos v0.5–v0.7 somente locais; nenhum envio novo |
+| Estado remoto conferido em 08/12 | `main` pública; checkpoint v0.7 com guia publicado em `821231b8025e7ebfb2c011c0274805382aff4ff7`, SHA remota confirmada após push. Confirmação documental em commit posterior |
 | Compilador encontrado | `C:\msys64\ucrt64\bin\g++.exe`; versão 16.2.0, Rev4 MSYS2; alvo `x86_64-w64-mingw32` |
 | FreeGLUT encontrado | Cabeçalho `ucrt64/include/GL/freeglut.h`, biblioteca `ucrt64/lib/libfreeglut.dll.a` e DLL `ucrt64/bin/libfreeglut.dll` |
 | Registro local dos pacotes | GCC `16.2.0-4`, FreeGLUT `3.8.0-1`, segundo os arquivos `desc` do banco local do pacman |
@@ -106,7 +106,7 @@ As duas rodadas iniciais de perguntas definiram matemática, regras, fases, pers
 | ID | Informação ou decisão restante | Responsável / momento |
 |---|---|---|
 | P01 | Nomes completos, matrículas, nome do jogo, disponibilidade e divisão efetiva de trabalho | Dupla, antes da identificação final e cronograma firme |
-| P02 | Sincronização concluída na `main` do repositório público, conforme envio expressamente autorizado pelo usuário. O conector recusou escrita (403); Git do Windows autenticado realizou o push. CLI `gh` sem login é independente dessa autenticação | Concluído para este checkpoint; visibilidade não alterada |
+| P02 | Sincronização v0.7 e guia concluída em 08/12 na `main` pública, conforme pedido explícito. Git Windows realizou o push; SHA remota `821231b` conferida | Concluído para esta publicação; visibilidade preservada |
 | P03 | Raiz Git definida em `CG_Reinicio`, ligada a `origin/main`; `AGENTS.md`, `src/`, scripts e documentação diretamente na raiz remota | Concluído; manter essa cópia ativa |
 | P04 | Sistema e versões instaladas no computador do colega | Colega, antes de considerar o ambiente validado nos dois PCs |
 | P05 | Avaliar manualmente as cinco fases, especialmente a combinação A/B/mira na terceira e as janelas das patrulhas | Dupla; soluções reproduzíveis já verificadas |
@@ -421,7 +421,7 @@ Na v0.7 passaram 510 verificações: 65 mecânica + 66 IA + 66 partida + 59 barr
 - Implementado: cinco fases, altura A/B na terceira, raio fixo, pouso por raiz e prévia/colisão/voo compartilhados; salto reativo com corpo/volume em Y. Fases 4–5 mantêm senoides e patrulhas da base anterior.
 - Verificado: 510 checagens, campanha completa a 30/60/144 atualizações/s e janela OpenGL Windows. Capturas da curva, vista lateral, salto, redimensionamento e vitória. Ver `docs/evidencias/VERIFICACAO_ALTURA_V07.md`.
 - Documentado: decisões de escopo, exemplos, estados do salto e limites. Histórico das seis fases preservado com aviso de substituição.
-- Sincronização: último checkpoint remoto `63aab02` (v0.4); incrementos posteriores somente locais. Nenhum envio novo, compilados/originais fora do Git.
+- Sincronização: v0.7, testes, evidências e guia publicados em `821231b` na `main`, após confirmar ausência de divergência remota. Histórico preservado; compilados/originais fora do Git. Esta confirmação documental acompanha em commit posterior.
 - Pendente: avaliação manual da terceira e do equilíbrio; arquivos do colega, animações/menu/seleção; segundo PC; relatório SBC, identificação da dupla e pacote. Prazo informado 09/12/2026 às 14h.
 
 ## 15. Próximos incrementos
@@ -437,4 +437,4 @@ Rodar na raiz `./build.ps1 -Test -Smoke` ou `./run.ps1`; da pasta externa, `./CG
 
 ### Histórico de sincronização
 
-Checkpoint publicado em 04/12: código `09bcd92` e confirmação `63aab02`, histórico preservado e repositório público. Em 08/12 foi conferida a base antes da retomada. v0.5–v0.7 ainda locais; publicação nova depende de autorização aplicável. Originais das aulas e compilados não foram publicados.
+Checkpoint de 04/12: código `09bcd92` e confirmação `63aab02`. Em 08/12, usuário solicitou novo envio e guia para o colega começando no Blender; publicado `821231b`, reunindo o progresso até v0.7, seis suítes, capturas e `docs/GUIA_MODELAGEM.md`. Push e SHA remota confirmados. Recompilação nativa e 510 verificações passaram antes da publicação. `.gitignore` agora permite modelos OBJ em `assets/models/`, mantendo objetos compilados ignorados. Histórico e visibilidade pública preservados; originais das aulas e compilados não publicados. Publicação futura depende de autorização aplicável.

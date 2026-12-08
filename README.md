@@ -53,7 +53,7 @@ Nas fases 4–5, jogadores laranja patrulham continuamente; relógio não reinic
 
 [Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Modelos procedurais; integração das animações do colega ainda pendente.
 
-Último checkpoint publicado: v0.4 em [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), `main`, código `09bcd92` e confirmação `63aab02`. v0.5–v0.7 somente locais, sem novo envio. Repositório público, visibilidade preservada. Originais das aulas e compilados fora do Git; manifesto e evidências versionáveis.
+Checkpoint **v0.7 publicado em 08/12/2026** na `main` de [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), com código, testes, planejamento, capturas e [guia de modelagem](docs/GUIA_MODELAGEM.md): [commit 821231b](https://github.com/Gustasssdev/Kick-Function/commit/821231b8025e7ebfb2c011c0274805382aff4ff7). Push confirmado por consulta à branch remota; histórico anterior preservado. Esta confirmação documental acompanha o checkpoint em commit posterior. Repositório público, visibilidade preservada. Originais das aulas, compilados e temporários fora do Git.
 
 Prazo informado pela dupla após prorrogação com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, autoria e pacote ainda pendentes.
 
