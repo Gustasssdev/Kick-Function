@@ -56,6 +56,16 @@ Verificado v0.8: 566 checagens (65 mecânica + 66 IA + 66 partida + 59 barreira 
 
 Colega começará no Blender. `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MTL estático, validar importação antes de todos os movimentos. Importador/reprodução ainda pendentes. Convenções/metas são propostas de integração. Modelos OBJ em `assets/models/` são permitidos pelo Git; não confundir com objetos compilados ignorados.
 
+## Painel esportivo e faixa de gol v0.9 — estado local atual
+
+Dupla aprovou a prévia grafite/verde-lima e autorizou implementação. Não acrescentar fases. Interface agora inferior/recolhível, campo na largura completa, HUD superior, abas Trajetória/Altura (terceira apenas), deslizantes/valores/mira digitável e ficha Última tentativa sob consulta. Fórmulas fora da tela principal, matemática documentada. H/legenda/ficha alternam desenho sem apagar histórico; V e D preservados. T troca abas fora dos campos. Tab percorre apenas valores visíveis; cima/baixo no campo incrementa; Esc fecha ficha, sai da edição ou encerra, conforme o contexto.
+
+`presentation.hpp/.cpp`: layout lógico/pixel compartilhado e `GoalBanner`. `ui_draw.hpp/.cpp`/`hud.cpp`: atlas de texto gerado em memória com Helvetica FreeGLUT, acentos, formas 2D e desenho do HUD. Não há HTML/navegador em execução, novas fontes ou motor externo. Fontes de orientação e integração: `docs/PAINEL_E_COMEMORACAO_V09.md`.
+
+Faixa GOOOOOOOL!!! por dois segundos após transição real Flying→PhaseComplete/Victory com Outcome::Goal; nunca por prévia ou erro. Durante faixa, R/botões não avançam nem reiniciam; recuperação do goleiro continua. Depois resultado/continuidade explícita; quinto gol antecede vitória. UI lê resultado de Match e não conta gols/tentativas. Reinício limpa faixa. Não reintroduzir resultado sobreposto à comemoração ou disparos/avanços durante ela.
+
+Oito suítes, **622 checagens** (566 anteriores + 56 apresentação) passaram, assim como campanha OpenGL Windows com os cinco gols/celebrações. `--smoke-test` renderiza explicitamente no timer para permitir janela nativa oculta; execução comum continua pelo callback de exibição GLUT. Evidências em `docs/evidencias/VERIFICACAO_PAINEL_V09.md`. Matemática, colisão, IA e layout de adversários não foram alterados. Novo incremento local; publicação no GitHub não solicitada nesta etapa. Revisão manual/DPI/segundo PC, modelos/menu e entrega acadêmica continuam pendentes.
+
 ## Sincronização e prazo
 
 Publicação v0.8 solicitada expressamente pelo usuário concluída em 08/12: código/testes/docs/capturas em `83fbae6570b84c4a64914baaa0e1428ac877df64`, na `main`, SHA remota confirmada. Sete suítes e 566 checagens revalidadas; a recompilação usou saída isolada em `build/publicacao-v08/` após falha ao sobrescrever o executável principal. Mecânica não alterada nesta publicação. Esta confirmação documental acompanha em commit posterior. Histórico/visibilidade pública preservados; v0.7 anterior em `821231b`/`d4c7ddc`. Publicações futuras dependem de autorização aplicável; pedidos anteriores não valem indefinidamente. Originais/compilados fora do Git.

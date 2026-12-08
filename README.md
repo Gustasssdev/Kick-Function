@@ -1,6 +1,8 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-Base **v0.8 em C++17/OpenGL/FreeGLUT, com cinco fases**. Escolha função, parâmetros e mira; a prévia diminui gradualmente após os tutoriais, e um rastro azul registra a última cobrança. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+Base **v0.9 local em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+
+[Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). Última publicação no GitHub continua sendo a v0.8; este incremento ainda é local.
 
 | Fase | Conteúdo |
 |---|---|
@@ -30,17 +32,20 @@ Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam
 | Ação | Controle |
 |---|---|
 | Escolher reta/quadrática/seno | Botões ou 1/2/3 fora dos campos |
-| Editar parâmetro | Clique e digite; ponto/vírgula; botões +/− |
+| Trajetória / altura | Abas ou T fora dos campos; altura ajustável na terceira |
+| Editar parâmetro ou mira | Clique e digite; ponto/vírgula; deslizantes, +/− ou setas cima/baixo no campo |
+| Recolher/reabrir painel | Botão; automático durante voo/resultado |
 | Percorrer campos / sair da edição | Tab / Enter; prévia atualiza antes do Enter |
 | Mira horizontal | Setas fora dos campos ou botões |
 | Cobrar | Espaço ou botão |
 | Próxima tentativa/fase ou reinício | R ou botão contextual |
 | Vista 3D / XZ / YZ | V |
 | Volumes e diagnóstico | D fora dos campos |
-| Mostrar/ocultar rastro real | H fora dos campos ou botão azul da legenda |
-| Fechar | Esc |
+| Consultar última cobrança | Botão Última tentativa; ficha com resultado/parâmetros e ciclo quando pertinente |
+| Mostrar/ocultar rastro real | H fora dos campos, legenda azul ou botão na ficha |
+| Fechar ficha / sair da edição / fechar jogo | Esc, conforme o contexto |
 
-Três tentativas por fase, consumidas somente no disparo válido. Gol permite avançar, quinta encerra; terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
+Três tentativas por fase, consumidas somente no disparo válido. Gol confirmado comemora por cerca de dois segundos e então permite avançar por R/botão; na quinta, antecede a vitória. Terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
 
 Na terceira: `Y(u)=A*u²+B*u+r`, A entre −12 e −1, B entre 1 e 12, raio fixo 0,14 m. Campos A/B verticais são distintos do pequeno a lateral. Nas demais fases, altura automática. Rascunhos mantêm a última prévia e bloqueiam chute.
 
@@ -58,7 +63,7 @@ Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia
 
 ## Verificação e continuidade
 
-`./build.ps1 -Test -Smoke` executa sete suítes e campanha na janela real. **566 checagens passaram**: 65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto + 56 feedback. Campanha 1→5 a 30/60/144 atualizações/s; rastro sem futuro, ciclo/controles/limpeza, quinta irregular e alternativa verificados. Janela Intel UHD Graphics/OpenGL 4.6, H/botão e redimensionamento passaram. [Registro e capturas v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
+`./build.ps1 -Test -Smoke` executa oito suítes e campanha gráfica nativa. **622 checagens passaram**: as 566 anteriores e 56 de apresentação, com layout e temporização/precedência do gol. A campanha completa passou em OpenGL Intel UHD Graphics 4.6 no Windows, incluindo as cinco comemorações. [Registro v0.9](docs/evidencias/VERIFICACAO_PAINEL_V09.md); [histórico v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
 
 [Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Modelos procedurais; integração das animações do colega ainda pendente.
 

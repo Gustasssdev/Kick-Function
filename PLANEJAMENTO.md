@@ -1,8 +1,8 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 08/12/2026, Fortaleza. Versão 12: v0.8 publicada, prévia gradual, última cobrança registrada e quinta irregular.
+Atualização: 08/12/2026, Fortaleza. Versão 13: v0.9 local, painel esportivo e comemoração de gol; v0.8 continua sendo a última publicação.
 
-**Estado: v0.8 publicada com cinco fases. Prévia completa nas duas introdutórias, parcial/decrescente nas três seguintes; rastro azul e ficha da última cobrança, com H/botão para ocultar. Quinta redesenhada com 24 fixos dispersos, quarta preservada. Altura/salto somente na terceira; regras, matemática e IA preservadas. Passaram 566 verificações e campanha gráfica Windows. Checkpoint atual: 83fbae6, com confirmação documental posterior. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Prazo informado: 09/12/2026 às 14h.**
+**Estado: v0.9 implementada localmente. Painel inferior grafite/verde-lima, HUD superior, abas, deslizantes e mira digitável; fórmulas fora da tela principal e histórico sob consulta. GOOOOOOOL!!! após gol real, por cerca de dois segundos, antes do resultado/continuidade e da vitória final. Cinco fases, dificuldade, prévia gradual, rastro, altura/salto e regras preservados. Passaram 622 verificações automatizadas e campanha gráfica Windows com cinco comemorações. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Último checkpoint publicado: v0.8 em 83fbae6, com confirmação documental posterior. Prazo informado: 09/12/2026 às 14h.**
 
 ## 1. Identificação, pasta e ambiente conferido
 
@@ -101,6 +101,9 @@ São decisões da dupla: cobrança de faltas, cinco fases, funções e parâmetr
 | D30 | Prévia completa nas fases 1–2; desaparecimento antes do gol na terceira, menor na quarta e mais curto na quinta. Mesma regra em todas as câmeras/elementos; trecho mostrado exato |
 | D31 | Azul registra só a última cobrança percorrida, com resultado/parâmetros e instante do ciclo nas patrulhas. Persiste durante edição; novo disparo substitui; fase/reinício limpa; H/botão oculta sem apagar |
 | D32 | Somente quinta recebe jogadores dispersos em arranjo irregular fixo, sem aleatoriedade entre tentativas. Quarta mantém corredores para transferir aprendizado à quinta |
+| D33 | Não acrescentar fases neste incremento: a dificuldade atual foi considerada suficiente pela dupla. O colega continua responsável pelos modelos; concentrar o novo trabalho no painel |
+| D34 | Prévia esportiva aprovada e implementação autorizada: faixa inferior completa/recolhível, grafite e verde-lima, abas de trajetória/altura, descrição do efeito dos parâmetros sem equações prontas na tela principal, valores editáveis/deslizantes e histórico sob consulta |
+| D35 | Comemoração em português aprovada: faixa central GOOOOOOOL!!!, entrada/impacto/saída, cerca de dois segundos após gol confirmado. Depois, resultado e continuidade explícita por R/botão; no quinto gol, antecede vitória. Sem alterar contagem ou antecipar gol |
 
 ## 4. Perguntas e pendências para fechar o planejamento
 
@@ -429,9 +432,9 @@ Na v0.8 passaram 566 checagens: 65 mecânica + 66 IA + 66 partida + 59 barreira 
 
 ## 14. Estado atual e próximo passo
 
-- Implementado: v0.8, prévia gradual, rastro azul com ficha/H/botão e quinta irregular; cinco fases, altura/salto na terceira, regras/IA/fórmulas preservadas.
-- Verificado: 566 checagens e campanha gráfica Windows; parâmetros anteriores preservados enquanto se ajusta novo amarelo, ocultação sem perda, nenhum marcador futuro, limpeza ao avançar/reiniciar e quinta viável. Capturas em `docs/evidencias/VERIFICACAO_FEEDBACK_V08.md`.
-- Documentado: `docs/PREVIA_E_RASTRO_V08.md`, guia da terceira e guia de modelagem atualizado quanto à distribuição/custo de personagens.
+- Implementado: v0.9 local, painel esportivo inferior, abas, deslizantes, mira digitável, ficha sob consulta e faixa de gol. A base v0.8 foi preservada: cinco fases, prévia gradual, rastro, altura/salto, regras/IA/fórmulas.
+- Verificado: 622 checagens (566 anteriores + 56 apresentação); campanha gráfica Windows, com uma comemoração por gol nas cinco fases, bloqueio de continuidade durante a faixa e reinício limpo. Capturas/registros v0.9 em `docs/evidencias/VERIFICACAO_PAINEL_V09.md`; histórico v0.8 preservado.
+- Documentado: `docs/PAINEL_E_COMEMORACAO_V09.md`, `docs/PREVIA_E_RASTRO_V08.md`, guia da terceira e guia de modelagem. Referências das skills e mapa da integração com OpenGL registrados no guia v0.9.
 - Sincronização: v0.8 publicada em `83fbae6`, após pedido explícito, sem divergência remota antes do envio. Push/SHA conferidos e confirmação documental posterior. Histórico preservado; compilados/originais fora do Git.
 - Pendente: avaliação manual dos limites/opacidade e dificuldade da quinta; importação/animações/menu/seleção; segundo PC, relatório SBC, autoria e pacote. Prazo informado 09/12 às 14h.
 
@@ -439,7 +442,7 @@ Na v0.8 passaram 566 checagens: 65 mecânica + 66 IA + 66 partida + 59 barreira 
 
 1. **Concluído:** campanha de cinco, altura/salto e guia de modelagem na base v0.7.
 2. **Concluído:** prévia gradual 1–5, registro real da última cobrança e quinta irregular na v0.8. Quarta preservada.
-3. **Avaliar com a dupla:** leitura de amarelo/azul, intensidade/alcance, uso do histórico, janelas e dificuldade. Ajustar calibração com feedback; manter decisões de altura por fase.
+3. **Concluído localmente:** painel esportivo e faixa de gol v0.9, aprovados após estudo visual com orientações `game-ui-ux`/`create-game-assets`. Avaliar com a dupla leitura, deslizantes, teclado, ficha e duração da comemoração; manter matemática, dificuldade e cinco fases.
 4. **Integrar primeiro modelo:** seguir `docs/GUIA_MODELAGEM.md`, validar Blender/OBJ estático antes de todos os movimentos. Importador/reprodução ainda pendentes; sincronizar pé/bola e corpo/volume do salto.
 5. **Validar integração final nos dois Windows:** controles físicos, DPI/minimização, campanha, recursos relativos, tempo e desempenho.
 6. **Relatório/entrega até 09/12 às 14h:** template SBC, nomes/matrículas, PDF 2–6 páginas, capturas atuais e métodos reais, referências, inspeção de páginas e ZIP recompilado após extração. Ensaiar apresentação individual.

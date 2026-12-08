@@ -3,6 +3,8 @@
 #include <GL/glu.h>
 
 #include "match.hpp"
+#include "presentation.hpp"
+#include "ui_draw.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,15 +19,19 @@
 
 namespace {
 using namespace falta;
+using Rect = ui::Rect;
 Match match;
 ShotParameters parameters = match.phase().initialParameters;
 const Flight& flight = match.flight();
 const Scene& currentScene() { return match.phase().scene; }
 bool adjustableHeight() { return currentScene().world.adjustableHeight; }
-std::array<std::string, 4> input{"2.8", "0.75", "-4", "4.8"};
+std::array<std::string, 5> input{"2.8", "0.75", "-4", "4.8", "0.0"};
 bool inputValid = true, selectAll = false, debugBoxes = false;
 bool showTrail = true;
-int focus = -1, camera = 0, width = 1280, height = 820, sceneWidth = 940;
+bool heightTab = false, controlsCollapsed = false, historyOpen = false;
+int dragging = -1, invalidField = -1;
+ui::GoalBanner goalBanner;
+int focus = -1, camera = 0, width = 1280, height = 820;
 double uiScale = 1.0;
 GLuint grass = 0;
 Event previewEnd;
@@ -35,17 +41,16 @@ int smokeFrame = 0, smokeExit = 0;
 int smokeStage = 0;
 bool smokeKeeperCaptured = false;
 bool smokeJumpCaptured = false;
+int smokeBannerPhase = -1, smokeBannerCount = 0;
 auto previousTime = std::chrono::steady_clock::now();
 void keyboard(unsigned char key, int, int);
 void mouse(int buttonId, int state, int px, int py);
+void motion(int px, int py);
 void special(int key, int, int);
 
-struct Rect {
-    double x, y, w, h;
-    bool contains(double px, double py) const {
-        return px >= x && px <= x + w && py >= y && py <= y + h;
-    }
-};
+bool dockCollapsed() { return controlsCollapsed || !match.canEdit(); }
+ui::Layout layout() { return {width, height, dockCollapsed()}; }
+bool canContinue() { return goalBanner.canContinue(match); }
 
 std::string number(double value, int precision = 2) {
     std::ostringstream out;
@@ -53,33 +58,47 @@ std::string number(double value, int precision = 2) {
     return out.str();
 }
 
-double panelX() { return sceneWidth / uiScale; }
-Rect functionButton(int i) { return {panelX() + 18.0 + i * 102.0, 110, 96, 36}; }
-Rect field(int i) {
-    const std::array<double, 4> compactY{208, 284, 471, 533};
-    return {panelX() + 18, adjustableHeight() ? compactY[i] : 222.0 + i * 84,
-            162, adjustableHeight() ? 34.0 : 38.0};
+Rect functionButton(int i) { return layout().function(i); }
+Rect cameraButton() { return layout().camera(); }
+Rect trailToggleButton() { return layout().trail(); }
+Rect shootButton() { return layout().primary(); }
+Rect nextButton() { return shootButton(); }
+
+std::vector<int> visibleFields() {
+    if (heightTab && adjustableHeight()) return {2, 3, 4};
+    if (parameters.curve == Curve::Sine) return {0, 1, 4};
+    if (parameters.curve == Curve::Quadratic) return {0, 4};
+    return {4};
 }
-Rect decrement(int i) { auto r = field(i); return {panelX() + 190, r.y, 50, r.h}; }
-Rect increment(int i) { auto r = field(i); return {panelX() + 250, r.y, 50, r.h}; }
-Rect aimLeft() { return {panelX() + 18, adjustableHeight() ? 364.0 : 410.0, 52, 38}; }
-Rect aimRight() { auto r = aimLeft(); r.x = panelX() + 248; return r; }
-Rect shootButton() { return {panelX() + 18, adjustableHeight() ? 602.0 : 554.0, 300, 42}; }
-Rect nextButton() { return {panelX() + 18, adjustableHeight() ? 651.0 : 612.0, 300, 34}; }
-Rect cameraButton() { return {panelX() + 18, adjustableHeight() ? 762.0 : 742.0, 300, 34}; }
-Rect trailToggleButton() { return {panelX() - 310, 48, 286, 24}; }
+
+int fieldSlot(int index) {
+    const auto fields = visibleFields();
+    auto found = std::find(fields.begin(), fields.end(), index);
+    return found == fields.end() ? -1 : static_cast<int>(found - fields.begin());
+}
+Rect field(int i) {
+    int slot = fieldSlot(i);
+    if (slot < 0) return {-2000, -2000, 0, 0};
+    return layout().value(slot, static_cast<int>(visibleFields().size()));
+}
+Rect increment(int i) { auto r = field(i); return {r.x + r.w - 24, r.y, 24, r.h / 2}; }
+Rect decrement(int i) { auto r = increment(i); r.y += r.h; return r; }
+Rect slider(int i) {
+    int slot = fieldSlot(i);
+    if (slot < 0) return {-2000, -2000, 0, 0};
+    return layout().slider(slot, static_cast<int>(visibleFields().size()));
+}
 
 bool fieldEnabled(int i) {
+    if (i == 4) return true;
     if (i >= 2) return adjustableHeight();
     return parameters.curve != Curve::Straight && (i == 0 || parameters.curve == Curve::Sine);
 }
 
 int nextField(int current) {
-    for (int step = 1; step <= 4; ++step) {
-        int next = (current + step) % 4;
-        if (fieldEnabled(next)) return next;
-    }
-    return -1;
+    const auto fields = visibleFields();
+    auto found = std::find(fields.begin(), fields.end(), current);
+    return found == fields.end() || ++found == fields.end() ? fields.front() : *found;
 }
 
 void refreshPreview() {
@@ -87,22 +106,26 @@ void refreshPreview() {
 }
 
 void validateInput() {
+    invalidField = -1;
     ShotParameters candidate = parameters;
     auto first = parseNumber(input[0]), frequency = parseNumber(input[1]);
     if (fieldEnabled(0)) {
-        if (!first) { inputValid = false; return; }
+        if (!first) { inputValid = false; invalidField = 0; return; }
         candidate.first = *first;
     }
     if (fieldEnabled(1)) {
-        if (!frequency) { inputValid = false; return; }
+        if (!frequency) { inputValid = false; invalidField = 1; return; }
         candidate.frequency = *frequency;
     }
     if (adjustableHeight()) {
         auto a = parseNumber(input[2]), b = parseNumber(input[3]);
-        if (!a || !b) { inputValid = false; return; }
+        if (!a || !b) { inputValid = false; invalidField = !a ? 2 : 3; return; }
         candidate.heightA = *a;
         candidate.heightB = *b;
     }
+    auto aim = parseNumber(input[4]);
+    if (!aim) { inputValid = false; invalidField = 4; return; }
+    candidate.aimDegrees = *aim;
     inputValid = validParameters(candidate);
     if (inputValid) {
         parameters = candidate;
@@ -116,19 +139,19 @@ void chooseFunction(Curve curve) {
     parameters.first = curve == Curve::Quadratic ? -3.0 : 2.8;
     parameters.frequency = 0.75;
     input[0] = number(parameters.first); input[1] = number(parameters.frequency);
-    focus = -1;
+    focus = -1; heightTab = false; controlsCollapsed = false;
     validateInput();
 }
 
 void changeParameter(int i, double direction) {
     if (!match.canEdit() || !fieldEnabled(i)) return;
     auto parsed = parseNumber(input[i]);
-    const std::array<double, 4> values{parameters.first, parameters.frequency, parameters.heightA, parameters.heightB};
+    const std::array<double, 5> values{parameters.first, parameters.frequency, parameters.heightA, parameters.heightB, parameters.aimDegrees};
     double current = parsed.value_or(values[i]);
     double limit = parameters.curve == Curve::Sine ? 5.0 : 8.0;
-    double low = i == 0 ? -limit : i == 1 ? 0.25 : i == 2 ? -12 : 1;
-    double high = i == 0 ? limit : i == 1 ? 2.5 : i == 2 ? -1 : 12;
-    double next = std::clamp(current + direction * 0.25, low, high);
+    double low = i == 0 ? -limit : i == 1 ? 0.25 : i == 2 ? -12 : i == 3 ? 1 : -20;
+    double high = i == 0 ? limit : i == 1 ? 2.5 : i == 2 ? -1 : i == 3 ? 12 : 20;
+    double next = std::clamp(current + direction * (i == 4 ? .5 : .25), low, high);
     input[i] = number(next);
     validateInput();
 }
@@ -136,25 +159,28 @@ void changeParameter(int i, double direction) {
 void changeAim(double delta) {
     if (!match.canEdit()) return;
     parameters.aimDegrees = std::clamp(parameters.aimDegrees + delta, -20.0, 20.0);
+    input[4] = number(parameters.aimDegrees);
     validateInput();
 }
 
 void shoot() {
     if (!inputValid || !match.canShoot()) return;
-    focus = -1;
+    focus = -1; dragging = -1; historyOpen = false;
     if (match.launch(parameters)) previousTime = std::chrono::steady_clock::now();
 }
 
 void nextAction() {
+    if (goalBanner.active()) return;
     if (match.state() == MatchState::AttemptComplete) {
-        if (match.nextAttempt()) { focus = -1; validateInput(); }
+        if (match.nextAttempt()) { focus = -1; controlsCollapsed = false; validateInput(); }
         return;
     }
     bool changed = match.state() == MatchState::PhaseComplete ? match.nextPhase() : match.restartCampaign();
     if (changed) {
         parameters = match.phase().initialParameters;
-        input = {number(parameters.first), number(parameters.frequency), number(parameters.heightA), number(parameters.heightB)};
-        focus = -1;
+        input = {number(parameters.first), number(parameters.frequency), number(parameters.heightA), number(parameters.heightB), number(parameters.aimDegrees)};
+        focus = -1; dragging = -1; controlsCollapsed = false; historyOpen = false;
+        heightTab = adjustableHeight(); goalBanner.reset();
         validateInput();
     }
 }
@@ -164,16 +190,10 @@ bool endScreen() {
            match.state() == MatchState::PhaseComplete;
 }
 
-const char* nextActionLabel() {
-    if (match.state() == MatchState::Defeat) return "Reiniciar campanha [R]";
-    if (match.state() == MatchState::Victory) return "Jogar novamente [R]";
-    if (match.state() == MatchState::PhaseComplete) return "Proxima fase [R]";
-    return "Proxima tentativa [R]";
-}
-
 Rect resultCard() {
-    double cardWidth = std::min(490.0, panelX() - 36.0);
-    return {(panelX() - cardWidth) / 2, height / uiScale / 2 - 108, cardWidth, 216};
+    auto arena = layout().arena();
+    double cardWidth = std::min(540.0, arena.w - 48);
+    return {(arena.w - cardWidth) / 2, arena.y + arena.h / 2 - 108, cardWidth, 216};
 }
 
 Rect resultButton() {
@@ -182,29 +202,6 @@ Rect resultButton() {
 }
 
 void color(float r, float g, float b) { glColor3f(r, g, b); }
-
-void rectangle(Rect r, float red, float green, float blue) {
-    color(red, green, blue);
-    glBegin(GL_QUADS);
-    glVertex2d(r.x, r.y); glVertex2d(r.x + r.w, r.y);
-    glVertex2d(r.x + r.w, r.y + r.h); glVertex2d(r.x, r.y + r.h);
-    glEnd();
-}
-
-void text(double x, double y, const std::string& message, double size = 14) {
-    glPushMatrix();
-    glTranslated(x, y, 0);
-    glScaled(size / 100.0, -size / 100.0, 1);
-    glLineWidth(1.25f);
-    for (unsigned char c : message) glutStrokeCharacter(GLUT_STROKE_ROMAN, c);
-    glPopMatrix();
-}
-
-void button(Rect r, const std::string& label, bool active = false, bool enabled = true) {
-    rectangle(r, active ? 0.12f : 0.12f, active ? 0.48f : 0.20f, active ? 0.43f : 0.25f);
-    color(enabled ? 0.95f : 0.45f, enabled ? 0.97f : 0.51f, enabled ? 0.96f : 0.54f);
-    text(r.x + 12, r.y + r.h / 2 + 5, label);
-}
 
 void box(Vec3 center, Vec3 size, float red, float green, float blue) {
     color(red, green, blue);
@@ -377,48 +374,6 @@ void drawTrajectory() {
     glEnable(GL_LIGHTING);
 }
 
-const char* shortOutcome(Outcome outcome) {
-    switch (outcome) {
-    case Outcome::Goal: return "Gol";
-    case Outcome::Opponent: return "Bloqueio";
-    case Outcome::Frame: return "Trave";
-    case Outcome::Ground: return "Chao";
-    case Outcome::Wide: return "Fora";
-    case Outcome::Saved: return "Defesa";
-    default: return "Em voo";
-    }
-}
-
-void drawTrailLegend() {
-    const bool live = flight.flying();
-    const auto& last = match.lastShot();
-    const bool recorded = live || last.has_value();
-    const double left = panelX() - 322;
-    double cardHeight = !recorded ? 91 : adjustableHeight() ? 150 : 132;
-    rectangle({left, 18, 310, cardHeight}, .055f, .10f, .14f);
-    color(.98f, .80f, .25f);
-    text(left + 12, 39, match.phase().preview.fadeStart < match.phase().preview.end ?
-         "Amarelo: previa parcial" : "Amarelo: previa completa", 12);
-    auto r = trailToggleButton(); rectangle(r, .10f, .17f, .23f);
-    color(.24f, .68f, 1.0f);
-    text(r.x + 8, r.y + 17, showTrail ? "Azul: rastro visivel [H]" : "Azul: rastro oculto [H]", 12);
-    color(.72f, .81f, .85f);
-    if (!recorded) { text(left + 12, 94, "Sem cobranca registrada nesta fase", 11); return; }
-    const auto& p = live ? flight.parameters() : last->parameters;
-    int attempt = live ? match.attemptsUsed() : last->attempt;
-    double time = live ? flight.launchTime() : last->launchTime;
-    std::string title = live ? "Atual #" : "Ultima #";
-    text(left + 12, 94, title + std::to_string(attempt) + ": " +
-         shortOutcome(live ? Outcome::None : last->result.outcome), 12);
-    std::string curve = p.curve == Curve::Straight ? "Reta" : p.curve == Curve::Quadratic ?
-        "Quadratica a=" + number(p.first) : "Seno amp=" + number(p.first) + " f=" + number(p.frequency);
-    text(left + 12, 115, curve, 11);
-    std::string aim = "Mira=" + number(p.aimDegrees, 1) + " graus";
-    if (!currentScene().movingOpponents.empty()) aim += " | ciclo=" + number(std::fmod(time, 4.0)) + "s";
-    text(left + 12, 136, aim, 11);
-    if (adjustableHeight()) text(left + 12, 157, "A=" + number(p.heightA) + " B=" + number(p.heightB), 11);
-}
-
 void drawBall() {
     const auto& p = flight.flying() || flight.finished() ? flight.parameters() : parameters;
     Vec3 center = position(p, currentScene().world, flight.progress());
@@ -432,19 +387,20 @@ void drawBall() {
 }
 
 void drawWorld() {
-    glViewport(0, 0, sceneWidth, height);
+    const auto hud = layout();
+    glViewport(0, hud.viewportBottom, width, hud.viewportHeight);
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
-    double aspect = static_cast<double>(sceneWidth) / height;
+    double aspect = static_cast<double>(width) / hud.viewportHeight;
     if (camera == 0) gluPerspective(47, aspect, 0.1, 120);
     else {
-        double halfHeight = camera == 1 ? 17.5 : 16.5;
+        double halfHeight = camera == 1 ? 17.5 : std::max(5.0, 17.0 / aspect);
         glOrtho(-halfHeight * aspect, halfHeight * aspect, -halfHeight, halfHeight, 0.1, 120);
     }
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
     if (camera == 0) gluLookAt(currentScene().world.startX * 0.65, 16, 40,
                               currentScene().world.startX * 0.18, 0.8, 11, 0, 1, 0);
     else if (camera == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
-    else gluLookAt(42, 1, 12, 0, 1, 12, 0, 1, 0);
+    else gluLookAt(42, 4, 12, 0, 4, 12, 0, 1, 0);
     GLfloat sunlight[] = {-8, 18, 16, 0};
     glLightfv(GL_LIGHT0, GL_POSITION, sunlight);
     glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
@@ -489,111 +445,9 @@ void drawInterface() {
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     glOrtho(0, width / uiScale, height / uiScale, 0, -1, 1);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
-    const double x = panelX() + 18;
-    rectangle({panelX(), 0, 340, height / uiScale}, 0.055f, 0.10f, 0.14f);
-    color(0.94f, 0.97f, 0.92f); text(x, 36, "KICK FUNCTION", 22);
-    color(0.48f, 0.73f, 0.69f); text(x, 62, "Fase " + std::to_string(match.phaseIndex() + 1) + ": " + match.phase().title, 12);
-    color(0.97f, 0.84f, 0.43f);
-    text(x, 82, "Tentativas restantes: " + std::to_string(match.attemptsRemaining()) + " / " + std::to_string(match.phase().attempts), 12);
-    color(0.78f, 0.85f, 0.85f);
-    text(x, 101, "Objetivo: 1 gol em ate " + std::to_string(match.phase().attempts) + " tentativas", 11);
-    button(functionButton(0), "Reta [1]", parameters.curve == Curve::Straight, match.canEdit());
-    button(functionButton(1), "Quad. [2]", parameters.curve == Curve::Quadratic, match.canEdit());
-    button(functionButton(2), "Seno [3]", parameters.curve == Curve::Sine, match.canEdit());
-    color(0.95f, 0.80f, 0.40f);
-    std::string expression = parameters.curve == Curve::Straight ? "L(u) = 0" :
-        parameters.curve == Curve::Quadratic ? "L(u) = a * u^2" : "L(u) = amp * sen(2*pi*f*u)";
-    text(x, 175, expression, 14);
-    bool editingAllowed = match.canEdit();
-    for (int i = 0; i < (adjustableHeight() ? 4 : 2); ++i) {
-        bool enabled = fieldEnabled(i) && editingAllowed;
-        color(enabled ? 0.83f : 0.41f, enabled ? 0.89f : 0.47f, enabled ? 0.90f : 0.51f);
-        std::string label = i == 0 ? (parameters.curve == Curve::Quadratic ? "Coeficiente a lateral" : "Amplitude (metros)") :
-                            i == 1 ? "Frequencia (ciclos)" :
-                            i == 2 ? "A vertical: -12 a -1" : "B vertical: 1 a 12";
-        Rect r = field(i);
-        text(x, r.y - 11, label, 13);
-        rectangle(r, focus == i ? 0.17f : 0.09f, focus == i ? 0.34f : 0.16f, 0.23f);
-        color(enabled ? 0.96f : 0.40f, enabled ? 0.96f : 0.47f, enabled ? 0.91f : 0.50f);
-        text(r.x + 10, r.y + 26, fieldEnabled(i) ? input[i] : "--", 18);
-        button(decrement(i), "-", false, enabled);
-        button(increment(i), "+", false, enabled);
-        color(0.47f, 0.62f, 0.66f);
-        std::string range = i == 0 ? (parameters.curve == Curve::Quadratic ? "Faixa: -8 a 8" : "Faixa: -5 a 5")
-                                   : "Faixa: 0.25 a 2.5";
-        if (i < 2) text(x, r.y + r.h + 16, range, 11);
-    }
-    color(0.83f, 0.89f, 0.90f); text(x, aimLeft().y - 15, "2. Ajuste a mira horizontal");
-    button(aimLeft(), "<", false, editingAllowed);
-    color(0.94f, 0.96f, 0.91f); text(x + 75, aimLeft().y + 26, number(parameters.aimDegrees, 1) + " graus", 16);
-    button(aimRight(), ">", false, editingAllowed);
-    color(0.51f, 0.70f, 0.71f);
-    text(x, adjustableHeight() ? 422 : 473,
-         adjustableHeight() ? "3. Ajuste a altura | sem potencia" : "Altura automatica | sem potencia", 12);
-    text(x, adjustableHeight() ? 444 : 498,
-         adjustableHeight() ? "Y(u) = A*u^2 + B*u + r" : "H(u) = 4 * u * (1.2 - u)", 13);
-    text(x, adjustableHeight() ? 587 : 524, "C fixo: raio da bola = 0.14 m", 12);
-    const char* action = flight.flying() ? "BOLA EM MOVIMENTO" :
-        !match.canEdit() ? "COBRANCA ENCERRADA" :
-        !flight.goalkeeper().ready() ? "GOLEIRO VOLTANDO..." : "COBRAR [Espaco]";
-    button(shootButton(), action, true, inputValid && match.canShoot());
-    button(nextButton(), nextActionLabel(), false, match.canContinue());
-    color(inputValid ? 0.81f : 1.0f, inputValid ? 0.89f : 0.56f, inputValid ? 0.86f : 0.36f);
-    if (!inputValid) {
-        text(x, adjustableHeight() ? 704 : 680, "Entrada incompleta ou fora da faixa", 12);
-        text(x, adjustableHeight() ? 726 : 703, "Ultima previa valida; chute bloqueado", 11);
-    } else {
-        text(x, adjustableHeight() ? 704 : 680, flight.flying() ? "Percorrendo a funcao..." :
-             match.canEdit() ? match.phase().hint : outcomeText(flight.result().outcome), 13);
-        text(x, adjustableHeight() ? 726 : 703, std::string("Goleiro: ") +
-             (flight.goalkeeper().airborne() ? "saltando" : keeperStateText(flight.goalkeeper().state())), 12);
-    }
-    color(0.48f, 0.65f, 0.68f);
-    text(x, adjustableHeight() ? 747 : 724, currentScene().movingOpponents.empty() ? "Previa sem antecipar a defesa" :
-         "Previa nao antecipa jogadores moveis", 11);
-    const char* view = camera == 0 ? "Perspectiva 3D" : camera == 1 ? "De cima - plano XZ" : "De lado - plano YZ";
-    const char* viewButton = camera == 0 ? "Vista: 3D [V]" : camera == 1 ? "Vista: cima XZ [V]" : "Vista: lado YZ [V]";
-    button(cameraButton(), viewButton);
-    color(0.48f, 0.65f, 0.68f); text(x, 806, "Tab: campos | H: rastro | Esc: sair", 11);
-    rectangle({18, 18, 345, 65}, 0.055f, 0.10f, 0.14f);
-    color(0.97f, 0.84f, 0.43f); text(32, 43, view, 17);
-    color(0.73f, 0.85f, 0.82f); text(32, 67, "X: lados   Y: altura   Z: avanco", 12);
-    if (!currentScene().movingOpponents.empty()) {
-        double labelY = height / uiScale - 68;
-        rectangle({18, labelY, 345, 54}, 0.055f, 0.10f, 0.14f);
-        color(0.98f, 0.73f, 0.40f);
-        text(32, labelY + 23, "Laranja: adversarios em patrulha", 13);
-        text(32, labelY + 43, "Ciclo: " + number(std::fmod(flight.sceneTime(), 4.0), 1) + " / 4 s", 12);
-    }
-    if (debugBoxes && currentScene().goalkeeper.enabled) {
-        rectangle({18, 95, 345, 112}, 0.055f, 0.10f, 0.14f);
-        color(0.4f, 0.94f, 0.88f);
-        text(32, 118, std::string("IA: ") + keeperStateText(flight.goalkeeper().state()), 15);
-        text(32, 143, "X=" + number(flight.goalkeeper().x()) + "  alvo=" + number(flight.goalkeeper().target()), 12);
-        text(32, 166, "Vx=" + number(flight.goalkeeper().velocity()) +
-             " | Salto=" + number(flight.goalkeeper().lift()) + " m", 12);
-        text(32, 190, "Reacao: " + number(currentScene().goalkeeper.reactionTime) +
-             "s | Percepcao: " + number(currentScene().goalkeeper.perceptionDistance, 0) + "m", 12);
-    }
-    drawTrailLegend();
-    if (endScreen()) {
-        Rect card = resultCard();
-        rectangle(card, 0.055f, 0.10f, 0.14f);
-        bool lost = match.state() == MatchState::Defeat;
-        color(lost ? 1.0f : 0.45f, lost ? 0.58f : 0.95f, lost ? 0.38f : 0.75f);
-        const char* title = lost ? "FIM DAS TENTATIVAS" :
-            (match.phaseCount() > 1 && match.state() == MatchState::Victory) ? "CAMPANHA CONCLUIDA!" : "FASE CONCLUIDA!";
-        text(card.x + 24, card.y + 41, title, 22);
-        color(0.88f, 0.94f, 0.91f);
-        std::string description = lost ? "Voce usou as " + std::to_string(match.phase().attempts) + " tentativas." :
-            "Gol na tentativa " + std::to_string(match.attemptsUsed()) + " de " + std::to_string(match.phase().attempts) + ".";
-        text(card.x + 24, card.y + 77, description, 15);
-        text(card.x + 24, card.y + 107,
-             match.state() == MatchState::PhaseComplete ? "Um gol permite avancar para a proxima fase." : "Jogar novamente comeca pela primeira fase.", 12);
-        text(card.x + 24, card.y + 132,
-             match.canContinue() ? "Pressione R ou use o botao abaixo." : "Aguarde o goleiro retornar ao centro.", 12);
-        button(resultButton(), nextActionLabel(), true, match.canContinue());
-    }
+    const ui::HudState state{input, heightTab, dockCollapsed(), historyOpen, showTrail,
+                             inputValid, selectAll, debugBoxes, focus, invalidField, camera};
+    ui::drawHud(layout(), match, parameters, state, goalBanner);
 }
 
 bool capture(const std::string& path) {
@@ -615,21 +469,49 @@ void smokeCheck(bool condition, const char* message) {
 
 void clickSmokeRect(Rect inputBox) {
     mouse(GLUT_LEFT_BUTTON, GLUT_DOWN,
-          static_cast<int>((inputBox.x + 20) * uiScale),
-          static_cast<int>((inputBox.y + 20) * uiScale));
+          static_cast<int>((inputBox.x + inputBox.w / 2) * uiScale),
+          static_cast<int>((inputBox.y + inputBox.h / 2) * uiScale));
+    mouse(GLUT_LEFT_BUTTON, GLUT_UP, 0, 0);
 }
 
 void editSmokeField(int index, const std::string& value) {
+    if (index < 4) clickSmokeRect(layout().tab(index >= 2 ? 1 : 0));
     clickSmokeRect(field(index));
     for (unsigned char c : value) keyboard(c, 0, 0);
 }
 
 void smokeStep() {
     smokeCheck(glGetError() == GL_NO_ERROR, "erro OpenGL");
+    if (goalBanner.active() && goalBanner.progress() > .2 && goalBanner.progress() < .7 &&
+        smokeBannerPhase != static_cast<int>(match.phaseIndex())) {
+        smokeBannerPhase = static_cast<int>(match.phaseIndex()); ++smokeBannerCount;
+        smokeCheck(capture("build/smoke-goal-banner-phase" + std::to_string(match.phaseIndex() + 1) + ".ppm"), "captura faixa de gol");
+        auto phase = match.phaseIndex(); auto attempts = match.attemptsUsed();
+        keyboard('r', 0, 0); clickSmokeRect(resultButton()); clickSmokeRect(shootButton());
+        smokeCheck(match.phaseIndex() == phase && match.attemptsUsed() == attempts,
+                   "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
+    }
     if (smokeFrame < 3) {
         const std::array<std::string, 3> names{"3d", "xz", "yz"};
         smokeCheck(capture("build/smoke-" + names[smokeFrame] + ".ppm"), "captura inicial");
         camera = (smokeFrame + 1) % 3;
+        if (smokeFrame == 2) {
+            auto track = slider(1);
+            mouse(GLUT_LEFT_BUTTON, GLUT_DOWN, static_cast<int>(track.x * uiScale), static_cast<int>((track.y + 12) * uiScale));
+            motion(static_cast<int>((track.x + track.w) * uiScale), 0);
+            mouse(GLUT_LEFT_BUTTON, GLUT_UP, 0, 0);
+            smokeCheck(parameters.frequency == 2.5 && dragging == -1, "arrastar deslizante usa faixa e soltar encerra arraste");
+            editSmokeField(1, "0.75"); keyboard('\r', 0, 0);
+            editSmokeField(4, "-1,5"); keyboard('\r', 0, 0);
+            smokeCheck(inputValid && parameters.aimDegrees == -1.5, "mira editavel aceita virgula e atualiza previa");
+            for (int i = 0; i < 3; ++i) special(GLUT_KEY_RIGHT, 0, 0);
+            int oldHeight = layout().viewportHeight;
+            clickSmokeRect(layout().collapse());
+            smokeCheck(dockCollapsed() && layout().viewportHeight > oldHeight, "recolher libera campo");
+            clickSmokeRect(layout().collapse());
+            smokeCheck(!dockCollapsed() && parameters.aimDegrees == 0 && parameters.frequency == .75,
+                       "reabrir preserva calibracao e atalhos");
+        }
     } else if (smokeFrame == 3) {
         keyboard('r', 0, 0);
         smokeCheck(match.attemptsRemaining() == 3, "R durante preparacao");
@@ -647,7 +529,7 @@ void smokeStep() {
         }
         std::cout << "SMOKE_PHASE1_COMPLETE=PASS\n";
         smokeStage = 20;
-    } else if (smokeStage == 20 && match.canContinue()) {
+    } else if (smokeStage == 20 && canContinue()) {
         clickSmokeRect(resultButton());
         smokeCheck(match.phaseIndex() == 1 && match.attemptsRemaining() == 3 &&
                    currentScene().world.startX == -6.0 && parameters.curve == Curve::Straight,
@@ -683,7 +565,7 @@ void smokeStep() {
         smokeCheck(capture("build/smoke-phase2-goal.ppm"), "captura gol da segunda fase");
         std::cout << "SMOKE_PHASE2_WALL=PASS\nSMOKE_PHASE2_QUADRATIC_GOAL=PASS\n";
         smokeStage = 30;
-    } else if (smokeStage == 30 && match.canContinue()) {
+    } else if (smokeStage == 30 && canContinue()) {
         clickSmokeRect(resultButton());
         smokeCheck(match.phaseIndex() == 2 && match.phaseCount() == 5 && match.attemptsRemaining() == 3 &&
                    adjustableHeight() && currentScene().goalkeeper.jumpEnabled && parameters.curve == Curve::Straight,
@@ -732,6 +614,17 @@ void smokeStep() {
         smokeStage = 134;
     } else if (smokeStage == 134) {
         smokeCheck(capture("build/smoke-history-top.ppm"), "captura mesma previa limitada em XZ");
+        clickSmokeRect(layout().history());
+        smokeCheck(historyOpen, "historico abre sob consulta");
+        smokeStage = 135;
+    } else if (smokeStage == 135) {
+        smokeCheck(capture("build/smoke-history-panel.ppm"), "captura ficha de historico");
+        clickSmokeRect(layout().historyTrail());
+        smokeCheck(!showTrail && match.lastShot() && match.lastShot()->attempt == 1,
+                   "ficha oculta rastro sem apagar cobranca");
+        clickSmokeRect(layout().historyTrail());
+        keyboard(27, 0, 0);
+        smokeCheck(!historyOpen && showTrail, "Esc fecha ficha sem sair do jogo");
         camera = 2;
         glutReshapeWindow(1050, 650);
         smokeStage = 34;
@@ -780,7 +673,7 @@ void smokeStep() {
         smokeCheck(capture("build/smoke-corner-goal.ppm"), "captura gol no canto superior");
         std::cout << "SMOKE_HEIGHT_INPUT=PASS\nSMOKE_KEEPER_JUMP=PASS\nSMOKE_CORNER_GOAL=PASS\n";
         smokeStage = 40;
-    } else if (smokeStage == 40 && match.canContinue()) {
+    } else if (smokeStage == 40 && canContinue()) {
         clickSmokeRect(resultButton());
         auto index = match.phaseIndex();
         smokeCheck(index >= 3 && index <= 4 && match.attemptsRemaining() == 3 &&
@@ -820,7 +713,7 @@ void smokeStep() {
         std::cout << "SMOKE_PHASE" << index + 1 << "_TIMED_GOAL=PASS\n";
         if (index == 4) std::cout << "SMOKE_PHASE5_IRREGULAR=PASS\n";
         smokeStage = index == 4 ? 1 : 40;
-    } else if (smokeStage == 1 && match.canContinue()) {
+    } else if (smokeStage == 1 && canContinue()) {
         clickSmokeRect(resultButton());
         smokeCheck(match.canEdit() && match.attemptsRemaining() == 3, "reiniciar vitoria");
         editSmokeField(0, "-");
@@ -902,6 +795,9 @@ void smokeStep() {
         smokeCheck(!match.lastShot() && flight.path().empty(), "reinicio limpa historico");
         smokeCheck(capture("build/smoke-phase-restart.ppm"), "captura reinicio");
         smokeCheck(smokeKeeperCaptured, "goleiro defendeu durante teste");
+        smokeCheck(smokeBannerCount == 5 && !goalBanner.active(), "cinco gols celebrados uma vez; reinicio limpa faixa");
+        std::cout << "SMOKE_GOAL_CELEBRATION=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
+        std::cout << "SMOKE_SPORTS_PANEL=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_CAMPAIGN_RESTART=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_INPUT_AND_RESIZE=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_PREVIEW_AND_HISTORY=" << (smokeExit == 0 ? "PASS" : "FAIL") << '\n';
@@ -915,7 +811,7 @@ void smokeStep() {
 }
 
 void display() {
-    glClearColor(0.075f, 0.15f, 0.19f, 1);
+    glClearColor(0.063f, 0.106f, 0.125f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     drawWorld(); drawInterface();
     if (smoke) smokeStep();
@@ -924,12 +820,16 @@ void display() {
 
 void reshape(int w, int h) {
     width = std::max(w, 1); height = std::max(h, 1);
-    uiScale = std::max(0.1, std::min(height / 820.0, width / 1050.0));
-    sceneWidth = std::max(1, width - static_cast<int>(std::lround(340 * uiScale)));
+    uiScale = layout().scale;
 }
 
 void keyboard(unsigned char key, int, int) {
-    if (key == 27) { glutLeaveMainLoop(); return; }
+    if (key == 27) {
+        if (historyOpen) historyOpen = false;
+        else if (focus >= 0) focus = -1;
+        else glutLeaveMainLoop();
+        glutPostRedisplay(); return;
+    }
     if (focus >= 0 && match.canEdit()) {
         if (key == '\t' || key == '\r') {
             focus = key == '\r' ? -1 : nextField(focus);
@@ -954,39 +854,73 @@ void keyboard(unsigned char key, int, int) {
     if (key == 'v' || key == 'V') camera = (camera + 1) % 3;
     if (key == 'd' || key == 'D') debugBoxes = !debugBoxes;
     if (key == 'h' || key == 'H') showTrail = !showTrail;
-    if (key == '\t' && match.canEdit()) { focus = nextField(-1); selectAll = true; }
+    if ((key == 't' || key == 'T') && match.canEdit() && adjustableHeight()) {
+        heightTab = !heightTab; controlsCollapsed = false; focus = -1;
+    }
+    if (key == '\t' && match.canEdit()) { controlsCollapsed = false; focus = nextField(-1); selectAll = true; }
     glutPostRedisplay();
 }
 
 void special(int key, int, int) {
-    if (focus >= 0) return;
+    if (focus >= 0) {
+        if (key == GLUT_KEY_UP) changeParameter(focus, 1);
+        if (key == GLUT_KEY_DOWN) changeParameter(focus, -1);
+        glutPostRedisplay(); return;
+    }
     if (key == GLUT_KEY_LEFT) changeAim(-0.5);
     if (key == GLUT_KEY_RIGHT) changeAim(0.5);
     glutPostRedisplay();
 }
 
+void dragParameter(int index, double x) {
+    if (!match.canEdit() || !fieldEnabled(index)) return;
+    auto r = slider(index);
+    double limit = parameters.curve == Curve::Sine ? 5 : 8;
+    const std::array<double, 5> low{-limit, .25, -12, 1, -20}, high{limit, 2.5, -1, 12, 20};
+    double step = index == 4 ? .5 : .25;
+    double value = low[index] + std::clamp((x - r.x) / r.w, 0.0, 1.0) * (high[index] - low[index]);
+    value = std::clamp(low[index] + std::round((value - low[index]) / step) * step, low[index], high[index]);
+    input[index] = number(value); validateInput();
+}
+
+void motion(int px, int) {
+    if (dragging >= 0) { dragParameter(dragging, px / uiScale); glutPostRedisplay(); }
+}
+
 void mouse(int buttonId, int state, int px, int py) {
-    if (buttonId != GLUT_LEFT_BUTTON || state != GLUT_DOWN) return;
+    if (buttonId != GLUT_LEFT_BUTTON) return;
+    if (state == GLUT_UP) { dragging = -1; return; }
     double x = px / uiScale, y = py / uiScale;
-    if (trailToggleButton().contains(x, y)) { showTrail = !showTrail; focus = -1; }
+    const auto hud = layout();
+    if (historyOpen && hud.historyCard().contains(x, y)) {
+        if (hud.historyTrail().contains(x, y)) showTrail = !showTrail;
+        glutPostRedisplay(); return;
+    }
+    if (hud.history().contains(x, y) && (flight.flying() || match.lastShot())) {
+        historyOpen = !historyOpen; focus = -1;
+    } else if (trailToggleButton().contains(x, y)) { showTrail = !showTrail; focus = -1; }
     else if (cameraButton().contains(x, y)) { camera = (camera + 1) % 3; focus = -1; }
-    else if (endScreen() && resultButton().contains(x, y)) nextAction();
-    else if (!flight.flying()) {
-        bool selected = false;
-        for (int i = 0; i < (adjustableHeight() ? 4 : 2); ++i) {
-            if (match.canEdit() && fieldEnabled(i) && field(i).contains(x, y)) {
-                focus = i; selectAll = true; selected = true;
+    else if (endScreen() && !goalBanner.active() && resultButton().contains(x, y)) nextAction();
+    else if (shootButton().contains(x, y)) {
+        focus = -1; if (match.canEdit()) shoot(); else nextAction();
+    } else if (match.canEdit()) {
+        if (hud.collapse().contains(x, y)) { controlsCollapsed = !controlsCollapsed; focus = -1; }
+        else if (!dockCollapsed()) {
+            bool selected = false;
+            if (hud.tab(0).contains(x, y)) { heightTab = false; focus = -1; selected = true; }
+            else if (hud.tab(1).contains(x, y) && adjustableHeight()) { heightTab = true; focus = -1; selected = true; }
+            else {
+                if (!heightTab) for (int i = 0; i < 3; ++i)
+                    if (functionButton(i).contains(x, y)) { chooseFunction(static_cast<Curve>(i)); selected = true; }
+                for (int i : visibleFields()) {
+                    if (increment(i).contains(x, y)) { changeParameter(i, 1); selected = true; }
+                    else if (decrement(i).contains(x, y)) { changeParameter(i, -1); selected = true; }
+                    else if (field(i).contains(x, y)) { focus = i; selectAll = true; selected = true; }
+                    else if (slider(i).contains(x, y)) { dragging = i; focus = -1; dragParameter(i, x); selected = true; }
+                }
             }
-            if (decrement(i).contains(x, y)) changeParameter(i, -1);
-            if (increment(i).contains(x, y)) changeParameter(i, 1);
+            if (!selected) focus = -1;
         }
-        if (!selected) focus = -1;
-        for (int i = 0; i < 3; ++i)
-            if (functionButton(i).contains(x, y)) chooseFunction(static_cast<Curve>(i));
-        if (aimLeft().contains(x, y)) changeAim(-0.5);
-        if (aimRight().contains(x, y)) changeAim(0.5);
-        if (shootButton().contains(x, y)) shoot();
-        if (nextButton().contains(x, y)) nextAction();
     }
     glutPostRedisplay();
 }
@@ -996,8 +930,13 @@ void timer(int) {
     double elapsed = std::chrono::duration<double>(now - previousTime).count();
     previousTime = now;
     // Pausas longas nao fazem a bola saltar: descarta-se tempo acima de 50 ms.
-    match.advance(smoke ? 1.0 / 60.0 : std::min(elapsed, 0.05));
-    glutPostRedisplay();
+    double step = smoke ? 1.0 / 60.0 : std::min(elapsed, 0.05);
+    auto before = match.state();
+    match.advance(step);
+    goalBanner.update(smoke ? step : elapsed, before, match);
+    // A verificacao tambem pode usar uma janela oculta, sem depender de eventos
+    // de exposicao do Windows para renderizar/ler o framebuffer real.
+    if (smoke) display(); else glutPostRedisplay();
     glutTimerFunc(16, timer, 0);
 }
 } // namespace
@@ -1008,7 +947,7 @@ int main(int argc, char** argv) {
     glutInit(&glutArgc, argv);
     glutInitDisplayMode(GLUT_RGBA | GLUT_DOUBLE | GLUT_DEPTH);
     glutInitWindowSize(width, height);
-    glutCreateWindow("Kick Function - mecanica de trajetorias");
+    glutCreateWindow("Kick Function");
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
     glEnable(GL_DEPTH_TEST); glEnable(GL_NORMALIZE);
     glEnable(GL_LIGHTING); glEnable(GL_LIGHT0); glEnable(GL_COLOR_MATERIAL);
@@ -1025,9 +964,9 @@ int main(int argc, char** argv) {
     std::cout << "GL_VENDOR=" << glGetString(GL_VENDOR) << '\n'
               << "GL_RENDERER=" << glGetString(GL_RENDERER) << '\n'
               << "GL_VERSION=" << glGetString(GL_VERSION) << std::endl;
-    setupTexture(); refreshPreview();
-    glutDisplayFunc(display); glutReshapeFunc(reshape);
-    glutKeyboardFunc(keyboard); glutSpecialFunc(special); glutMouseFunc(mouse);
+    setupTexture(); ui::setupFont(); refreshPreview();
+    glutDisplayFunc(smoke ? +[] {} : display); glutReshapeFunc(reshape);
+    glutKeyboardFunc(keyboard); glutSpecialFunc(special); glutMouseFunc(mouse); glutMotionFunc(motion);
     glutTimerFunc(16, timer, 0);
     glutMainLoop();
     return smokeExit;
