@@ -1,6 +1,4 @@
-// Bibliotecas graficas conforme o sistema operacional.
-// O jogo usa funcoes exclusivas do FreeGLUT (glutLeaveMainLoop, glutSetOption),
-// entao o FreeGLUT e necessario nos tres sistemas.
+// Cabecalhos por sistema; o FreeGLUT e obrigatorio (glutLeaveMainLoop, glutSetOption).
 #if defined(_WIN32)
     // Windows: MSYS2 UCRT64 (g++ ... -lfreeglut -lopengl32 -lglu32)
     #define NOMINMAX   // evita que min/max do windows.h quebrem std::min/std::max
@@ -136,7 +134,7 @@ void desenharBotaoTopo(Retangulo r, const std::string& rotulo, const std::string
 
 void desenharFaixaGol(const DisposicaoInterface& l, const FaixaGol& faixaGol) {
     auto a = l.areaCampo();
-    // Faixa no terco superior e fundo pouco escurecido: a comemoracao aparece no centro.
+    // Faixa no alto: a comemoracao aparece no centro.
     preencher(a, fundo, .12);
     double p = faixaGol.progresso(), entradaFaixa = std::clamp(p / .10, 0.0, 1.0);
     double saidaFaixa = std::clamp((p - .86) / .14, 0.0, 1.0);

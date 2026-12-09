@@ -1,8 +1,5 @@
 #pragma once
-// Carregador minimo de Wavefront OBJ/MTL para OpenGL legado (display lists).
-// Le v/vn/f, usemtl e a cor difusa (Kd) do .mtl. Faces com mais de tres
-// vertices sao trianguladas em leque. A cor vai por glColor, aproveitando o
-// GL_COLOR_MATERIAL ja ativado no jogo.
+// Carregador minimo de OBJ/MTL (v, vn, f, usemtl, Kd) em display lists.
 
 // Mesmos cabecalhos por sistema operacional usados em principal.cpp.
 #if defined(_WIN32)
@@ -36,13 +33,10 @@ bool fileExists(const std::string& path);
 GLuint compileObj(const std::string& objPath, const ColorOverrides& overrides = {});
 
 using Point3 = std::array<double, 3>;
-// Le <pasta>/trajeto.txt: linhas "quadro x y z" com a posicao do quadril em cada
-// quadro (OpenGL, metros, relativa a origem do modelo). Indice 0 = quadro 1.
-// Linhas com # sao comentarios. Retorna vazio se o arquivo nao abrir.
+// trajeto.txt: "quadro x y z" do quadril por quadro; indice 0 = quadro 1.
 std::vector<Point3> loadTrajectory(const std::string& path);
 
-// Sequencia de quadros exportada pelo Blender: <pasta>/<prefixo>0001.obj ...
-// e, se existir, o trajeto.txt da mesma pasta.
+// Sequencia <prefixo>0001.obj... e o trajeto.txt da pasta.
 class Animation {
 public:
     bool load(const std::string& folder, const std::string& prefix,

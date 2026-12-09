@@ -14,9 +14,7 @@ struct Retangulo {
     }
 };
 
-// Uma mesma geometria para desenhar e testar cliques, em coordenadas logicas.
-// O viewport OpenGL usa pixels e origem inferior; os controles usam origem superior.
-// A escala toma 1280 x 720 como referencia: a area logica nunca e menor que isso.
+// Geometria compartilhada por desenho e cliques, em coordenadas logicas (referencia 1280 x 720).
 double escalaInterface(int larguraPixels, int alturaPixels);
 
 // Chips da barra superior: menuFuncao abre o seletor de funcao; 0..4 sao os campos
@@ -56,7 +54,7 @@ struct DisposicaoInterface {
     }
     // Rodape: resumo da funcao, barra de teclas e o trecho clicavel "ESPACO Chutar".
     Retangulo barraTeclas() const { return {largura / 2 - 265, altura - 40, 530, 28}; }
-    // Indicador de som no canto inferior direito (clicar ou M alterna o mudo).
+    // Indicador de som (clique ou M alterna o mudo).
     Retangulo som() const { return {largura - 168, altura - 42, 150, 30}; }
     Retangulo botaoCobrar() const { auto b = barraTeclas(); return {b.x + b.largura - 132, b.y, 132, b.altura}; }
     Retangulo cartaoTentativa() const { return {largura / 2 - 200, altura - 158, 400, 104}; }
@@ -90,10 +88,8 @@ struct DisposicaoTelaInicial {
     Retangulo voltarComoJogar() const { auto c = cartaoComoJogar(); return {c.x + c.largura / 2 - 120, c.y + c.altura - 64, 240, 44}; }
 };
 
-// Apresentacao: nao altera tentativas, resultado, fisica ou recuperacao do goleiro.
-// O evento e uma transicao real do voo para gol; uma previa nunca aciona a faixa.
-// A duracao padrao e 2 s; com a comemoracao animada, a faixa dura o tempo dela
-// (`duracaoComemoracao`, nunca menos que o padrao), definido no gol.
+// Faixa de gol: so apresentacao, disparada pela transicao real do voo para gol.
+// Dura o tempo da comemoracao (minimo de 2 s).
 class FaixaGol {
 public:
     static constexpr double duracaoPadrao = 2.0;

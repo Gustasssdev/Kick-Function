@@ -1,6 +1,4 @@
-// Bibliotecas graficas conforme o sistema operacional.
-// O jogo usa funcoes exclusivas do FreeGLUT (glutLeaveMainLoop, glutSetOption),
-// entao o FreeGLUT e necessario nos tres sistemas.
+// Cabecalhos por sistema; o FreeGLUT e obrigatorio (glutLeaveMainLoop, glutSetOption).
 #if defined(_WIN32)
     // Windows: MSYS2 UCRT64 (g++ ... -lfreeglut -lopengl32 -lglu32)
     #define NOMINMAX   // evita que min/max do windows.h quebrem std::min/std::max

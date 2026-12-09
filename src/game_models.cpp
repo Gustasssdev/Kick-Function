@@ -18,9 +18,9 @@ const double pi = std::acos(-1.0);
 
 struct Assets {
     bool loaded = false;
-    // Cobrador (verde): todas as animacoes do atacante, na ordem de cena::Animacao.
+    // Cobrador (verde), na ordem de cena::Animacao.
     std::array<Animation, cena::quantidadeAnimacoes> shooter;
-    Animation opponentIdle, patrolRun;   // adversario parado (vermelho) e patrulha (laranja)
+    Animation opponentIdle, patrolRun; // vermelho e laranja
     std::array<Animation, cena::quantidadeAnimacoesGoleiro> keeper;
     GLuint standsFrame = 0, standsCrowd = 0;
 } assets;

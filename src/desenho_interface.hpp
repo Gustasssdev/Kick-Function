@@ -53,7 +53,7 @@ void contornarPoligono(const std::vector<Ponto2D>& pontos, Cor cor, float espess
 // Tecla desenhada (ENTER, ESC, F...); "<>" desenha as setas esquerda/direita.
 void desenharTecla(Retangulo retangulo, const std::string& rotulo, bool destaque = false);
 void desenharSetaBaixo(double cx, double cy, double tamanho, Cor cor, bool paraCima = false);
-// Alto-falante com ondas (som ligado) ou com X (mudo/sem dispositivo) e o texto do estado.
+// Alto-falante com ondas (ligado) ou X (mudo / sem dispositivo).
 void desenharIndicadorSom(Retangulo retangulo, bool disponivel, bool mudo);
 
 struct EstadoPainel {
@@ -63,10 +63,8 @@ struct EstadoPainel {
     int foco, campoInvalido, camera;
     // Posicao da bola projetada na tela (coordenadas logicas) para o circulo de mira.
     bool bolaVisivel; double bolaX, bolaY, raioBola;
-    // Corrida do cobrador antes do contato: a partida ainda esta em preparacao,
-    // mas a edicao e o novo chute ficam bloqueados.
+    // Corrida antes do contato: edicao bloqueada.
     bool corridaChute = false;
-    // Som: dispositivo aberto e mudo (tecla M).
     bool somDisponivel = false, somMudo = false;
 };
 void desenharPainel(const DisposicaoInterface& disposicao, const Partida& partida, const ParametrosCobranca& parametros,

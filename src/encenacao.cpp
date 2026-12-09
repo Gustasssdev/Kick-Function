@@ -83,8 +83,7 @@ Animacao sortearComemoracao(double u) {
 double guinadaComemoracao(double x) { return x < 0 ? -135.0 : 135.0; }
 
 PontoCena olhoComemoracao(PontoCena quadril, double guinadaGraus, bool atras) {
-    // Gira 45 graus da frente para o lado da lateral (guinada < 0 = esquerda),
-    // para a arquibancada oposta ficar ao fundo.
+    // 45 graus para o lado da lateral: arquibancada oposta ao fundo.
     const double lado = guinadaGraus < 0 ? 45.0 : -45.0;
     const double a = (guinadaGraus + lado) * std::acos(-1.0) / 180.0, sentido = atras ? -1.0 : 1.0;
     return {quadril.x + sentido * distanciaCameraComemoracao * std::sin(a), alturaCameraComemoracao,
@@ -97,8 +96,7 @@ Animacao sortearDerrota(double u, bool derrotaCampanha) {
 }
 
 PontoCena olhoDerrota(double x, double z, bool deitado) {
-    // Frente do cobrador = -Z; gira 40 graus para o lado do proprio x, olhando
-    // para o lado oposto do campo (arquibancada ao fundo).
+    // Frente do cobrador (-Z), 40 graus para o lado do proprio x.
     const double a = (180.0 + (x < 0 ? 40.0 : -40.0)) * std::acos(-1.0) / 180.0;
     return {x + distanciaCameraDerrota * std::sin(a), deitado ? alturaCameraDeitado : alturaCameraDerrota,
             z + distanciaCameraDerrota * std::cos(a)};

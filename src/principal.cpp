@@ -1,6 +1,4 @@
-// Bibliotecas graficas conforme o sistema operacional.
-// O jogo usa funcoes exclusivas do FreeGLUT (glutLeaveMainLoop, glutSetOption),
-// entao o FreeGLUT e necessario nos tres sistemas.
+// Cabecalhos por sistema; o FreeGLUT e obrigatorio (glutLeaveMainLoop, glutSetOption).
 #if defined(_WIN32)
     // Windows: MSYS2 UCRT64 (g++ ... -lfreeglut -lopengl32 -lglu32)
     #define NOMINMAX   // evita que min/max do windows.h quebrem std::min/std::max
@@ -60,7 +58,7 @@ TelaJogo telaAtual = TelaJogo::Inicial;
 bool comoJogarAberto = false;
 int etapaTelaInicialTeste = 0;
 bool testeGraficoConcluido = false;
-// Os modelos carregam depois do primeiro quadro, com "Carregando..." no lugar do JOGAR.
+// Modelos carregam apos o primeiro quadro ("Carregando...").
 bool modelosProntos = false, telaCarregandoExibida = false;
 int foco = -1, camera = 0, largura = 1280, altura = 820;
 double escalaInterface = 1.0;
@@ -71,8 +69,7 @@ bool testeGrafico = false;
 int quadroTesteGrafico = 0, codigoSaidaTesteGrafico = 0;
 int etapaTesteGrafico = 0;
 bool goleiroCapturadoNoTeste = false;
-// Corrida do chute no teste: verificacoes que dependem da bola ter saido rodam
-// no contato (quadro 31), sem mudar suas condicoes.
+// Verificacoes adiadas ate a bola sair (quadro 31).
 std::function<void()> verificacaoNoContato;
 bool corridaVerificadaNoTeste = false;
 int corridasVerificadasNoTeste = 0;
@@ -83,12 +80,11 @@ int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
 // Relogio dos modelos do Blender (respiracao, corrida das patrulhas, torcida).
 double relogioAnimacao = 0.0;
-// Animacao do chute: a corrida comeca no Espaco e a bola so sai no quadro 31.
+// A bola so sai no quadro 31 do chute.
 cena::CorridaChute corrida;
-// Animacao do goleiro: so le noAr()/velocidade() da IA, nada decide.
+// So le o estado do goleiro; nao decide nada.
 cena::AnimadorGoleiro animadorGoleiro;
-// Comemoracao do gol (e derrota): animacao do cobrador depois do chute, com
-// camera automatica que segue o quadril; a camera escolhida volta no fim.
+// Comemoracao ou derrota, com camera automatica.
 cena::Encenacao encenacao;
 constexpr int cameraEncenacao = 4;
 Vetor3 olhoEncenacao{}, alvoEncenacao{};
@@ -98,8 +94,7 @@ std::mt19937 sorteador{std::random_device{}()};
 int sorteiosComemoracao = 0, sorteiosDerrota = 0;
 // Sons: hino, torcida de fundo, chute, vinheta do gol e vaia (assets/sons).
 std::string somHino, somTorcida, somChute, somVinheta, somVaia;
-// Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
-// ate o contato e depois segue a bola em voo, com suavizacao.
+// Vista do cobrador (camera 3): segue a corrida e depois a bola.
 constexpr int quantidadeCameras = 4;
 Vetor3 olhoPerseguicao{}, alvoPerseguicao{};
 bool perseguicaoPronta = false;
@@ -110,14 +105,13 @@ Vetor3 posicaoCobrador() {
     return {p.x, 0.0, p.z};
 }
 
-// Sorteio em [0; 1). No teste grafico a sequencia e fixa e cobre as cinco
-// comemoracoes, uma por gol da campanha.
+// No teste grafico a sequencia e fixa e cobre as cinco comemoracoes.
 double sortearComemoracaoU() {
     if (testeGrafico) return std::array<double, 5>{0.20, 0.47, 0.62, 0.77, 0.92}[sorteiosComemoracao++ % 5];
     return std::uniform_real_distribution<double>(0.0, 1.0)(sorteador);
 }
 
-// Quadril do ultimo quadro do chute, no chao: dali parte a comemoracao.
+// Quadril do ultimo quadro do chute, no chao.
 Vetor3 fimDoChute() {
     const Vetor3 s = posicaoCobrador();
     const auto q = cena::paraMundo(s.x, s.z, 180, models::shooterHip(cena::Animacao::Chute, cena::duracao(cena::Animacao::Chute)));
@@ -130,8 +124,7 @@ void iniciarComemoracao() {
     cameraEncenacaoPronta = false;
 }
 
-// Erro sem gol: agachado/cabisbaixo onde o chute terminou, olhando o gol;
-// derrota da campanha: deitado. No teste, alterna agachado e cabisbaixo.
+// No teste grafico, alterna agachado e cabisbaixo.
 void iniciarDerrota(bool derrotaCampanha) {
     const double u = testeGrafico ? (derrotaCampanha ? 0.0 : (sorteiosDerrota++ % 2 == 0 ? 0.25 : 0.75))
                                   : std::uniform_real_distribution<double>(0.0, 1.0)(sorteador);
@@ -140,18 +133,16 @@ void iniciarDerrota(bool derrotaCampanha) {
     cameraEncenacaoPronta = false;
 }
 
-// A camera automatica vale enquanto dura a faixa do gol (o tempo da comemoracao)
-// ou enquanto a animacao de derrota toca; depois volta a vista escolhida.
+// Camera automatica durante a faixa do gol ou a animacao de derrota.
 bool cameraEncenacaoAtiva() {
     return encenacao.ativa() && (encenacao.comemoracao() ? faixaGol.ativa() : encenacao.tocando());
 }
 
 void atualizarCameraEncenacao(double passo) {
     if (!encenacao.ativa()) { cameraEncenacaoPronta = false; return; }
-    if (!encenacao.comemoracao()) { // derrota: camera fixa
+    if (!encenacao.comemoracao()) { // derrota
         const bool deitado = encenacao.animacao() == cena::Animacao::DerrotaDeitado;
         const auto olho = cena::olhoDerrota(encenacao.origemX(), encenacao.origemZ(), deitado);
-        // Queda do quadril no trajeto do deitado: 0,88 m em pe ate 0,13 m no chao.
         const double queda = (0.88 - models::shooterHip(encenacao.animacao(), encenacao.tempo()).y) / 0.75;
         const auto alvo = cena::alvoDerrota(encenacao.origemX(), encenacao.origemZ(), deitado, queda);
         olhoEncenacao = {std::clamp(olho.x, -14.2, 14.2), olho.y, std::clamp(olho.z, -7.0, 31.0)};
@@ -161,19 +152,16 @@ void atualizarCameraEncenacao(double passo) {
     }
     const auto quadril = cena::paraMundo(encenacao.origemX(), encenacao.origemZ(), encenacao.guinada(),
                                          models::shooterHip(encenacao.animacao(), encenacao.tempo()));
-    // Suaviza so o quadril; o olho fica a distancia fixa dele, sem ficar para tras.
     const Vetor3 alvoDesejado{quadril.x, quadril.y, quadril.z};
     if (!cameraEncenacaoPronta) alvoEncenacao = alvoDesejado;
     else alvoEncenacao = alvoEncenacao + (alvoDesejado - alvoEncenacao) * std::min(1.0, passo * 8.0);
     cameraEncenacaoPronta = true;
     auto olho = cena::olhoComemoracao({alvoEncenacao.x, alvoEncenacao.y, alvoEncenacao.z}, encenacao.guinada(),
                                       cena::cameraAtrasNaComemoracao(encenacao.animacao()));
-    // Nao entra nas arquibancadas laterais (x = +-15) nem atras do gol.
     olhoEncenacao = {std::clamp(olho.x, -14.2, 14.2), olho.y, std::clamp(olho.z, -7.0, 31.0)};
 }
 
-// Na camera automatica, adversarios entre o olho e o quadril nao sao desenhados
-// (so o desenho; colisoes e regras nao mudam), para nao taparem a encenacao.
+// Esconde (so no desenho) adversarios entre a camera automatica e o jogador.
 bool tapaEncenacao(int cameraAtiva, double x, double z) {
     if (cameraAtiva != cameraEncenacao) return false;
     const double dx = alvoEncenacao.x - olhoEncenacao.x, dz = alvoEncenacao.z - olhoEncenacao.z;
@@ -190,7 +178,7 @@ bool tapaEncenacao(int cameraAtiva, double x, double z) {
 cena::Animacao animacaoCobrador() { return corrida.ativa() ? cena::Animacao::Chute : cena::Animacao::Parado; }
 double tempoCobrador() { return corrida.ativa() ? corrida.tempo() : relogioAnimacao; }
 
-// Quadril do cobrador no chao (trajeto.txt levado ao mundo): a camera o acompanha na corrida.
+// Quadril do cobrador no chao, em coordenadas do mundo.
 Vetor3 quadrilCobrador() {
     const Vetor3 s = posicaoCobrador();
     const auto q = cena::paraMundo(s.x, s.z, 180, models::shooterHip(animacaoCobrador(), tempoCobrador()));
@@ -242,7 +230,6 @@ void tratarArraste(int px, int py);
 void tratarTeclaEspecial(int tecla, int, int);
 
 tela::DisposicaoInterface disposicao() { return {largura, altura}; }
-// Durante a corrida do chute a bola ainda nao saiu, mas nada pode ser editado.
 bool edicaoLiberada() { return partida.podeEditar() && !corrida.emCorrida(); }
 bool podeContinuar() { return faixaGol.podeContinuar(partida); }
 
@@ -367,11 +354,11 @@ void alterarMira(double delta) {
     validarEntrada();
 }
 
-// Espaco/botao: comeca a corrida do cobrador; a bola sai no contato (atualizarTempo).
+// Comeca a corrida; a bola sai no contato (atualizarTempo).
 void cobrar() {
     if (!entradaValida || !partida.podeCobrar() || corrida.emCorrida()) return;
     fecharMenu(); historicoAberto = false;
-    corrida.encerrar(); // o chute anterior pode ainda segurar o ultimo quadro
+    corrida.encerrar();
     if (corrida.iniciar()) instanteAnterior = std::chrono::steady_clock::now();
 }
 
@@ -728,15 +715,14 @@ void editarCampoNoTeste(int indice, const std::string& valor) {
     for (unsigned char c : valor) tratarTeclado(c, 0, 0);
 }
 
-// Chamado logo apos Espaco/cobrar(): a corrida comeca, a bola fica parada e nenhuma
-// tentativa e consumida; `verificacao` roda quando a bola sai.
+// `verificacao` roda quando a bola sai.
 void aguardarContatoNoTeste(std::function<void()> verificacao) {
     verificarTesteGrafico(corrida.emCorrida() && corrida.tempo() == 0 && partida.estado() == EstadoPartida::Preparacao &&
                    !cobranca.emVoo(), "chute inicia a corrida sem lancar a bola");
     verificacaoNoContato = std::move(verificacao);
 }
 
-// Uma vez por corrida: edicao, Tab, funcao e novo chute ficam bloqueados ate o contato.
+// Uma vez por corrida: tudo bloqueado ate o contato.
 void verificarCorridaNoTeste() {
     if (corridaVerificadaNoTeste || corrida.tempo() < 0.5) return;
     corridaVerificadaNoTeste = true; ++corridasVerificadasNoTeste;
@@ -1074,7 +1060,7 @@ void executarEtapaTesteGrafico() {
         camera = 0;
         etapaTesteGrafico = 42;
     } else if (etapaTesteGrafico == 42) {
-        // O Espaco vem 1,25 s antes para a bola sair no mesmo ponto do ciclo (1,0 s) das patrulhas.
+        // Espaco 1,25 s antes, para a bola sair no ciclo 1,0 s das patrulhas.
         const double ciclo = std::fmod(cobranca.tempoCenario(), 4.0), cicloEspaco = 1.0 - cena::instanteContatoChute + 4.0;
         if (ciclo >= cicloEspaco - 1e-9 && ciclo < cicloEspaco + 0.025 && partida.podeCobrar()) {
             verificarTesteGrafico(capturarTela("build/smoke-phase" + std::to_string(partida.indiceFase() + 1) + "-curve.ppm"),
@@ -1375,7 +1361,7 @@ void atualizarTempo(int) {
     }
     auto antes = partida.estado();
     double resto = passo;
-    // O passo e dividido no contato: a bola sai exatamente no quadro 31 do chute.
+    // Divide o passo no contato para a bola sair exatamente no quadro 31.
     if (corrida.emCorrida() && corrida.ateContato() <= resto + 1e-9) {
         const double ateContato = std::max(0.0, corrida.ateContato());
         partida.avancar(ateContato); corrida.avancar(ateContato);
@@ -1384,7 +1370,7 @@ void atualizarTempo(int) {
         resto -= ateContato;
     }
     partida.avancar(resto); corrida.avancar(resto);
-    // Bola de volta a preparacao (proxima tentativa, fase ou reinicio): cobrador parado.
+    // De volta a preparacao: cobrador parado.
     if (corrida.lancada() && !cobranca.emVoo() && !cobranca.encerrada()) corrida.encerrar();
     if (encenacao.ativa() && !cobranca.emVoo() && !cobranca.encerrada()) encenacao.encerrar();
     relogioAnimacao += passo;
@@ -1444,7 +1430,7 @@ int main(int quantidadeArgumentos, char** argumentos) {
     if (!testeGrafico) {
         glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
     }
-    // Som: desligado no --smoke-test (o dispositivo nem e aberto). Falhas so avisam.
+    // Sem som no --smoke-test.
     if (testeGrafico) std::cout << "Audio: desligado no --smoke-test\n";
     else if (audio::init()) {
         somHino = audio::findSound("hino_inicio.mp3");
