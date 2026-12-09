@@ -11,6 +11,9 @@ int verificacoes = 0;
 void verificar(bool condicao, const char* mensagem) {
     ++verificacoes; if (!condicao) throw std::runtime_error(mensagem);
 }
+bool separados(tela::Retangulo a, tela::Retangulo b) {
+    return a.x + a.largura <= b.x || b.x + b.largura <= a.x || a.y + a.altura <= b.y || b.y + b.altura <= a.y;
+}
 bool dentro(tela::Retangulo interno, tela::Retangulo externo) {
     return interno.largura > 0 && interno.altura > 0 && interno.x >= externo.x - 1e-8 && interno.y >= externo.y - 1e-8 &&
         interno.x + interno.largura <= externo.x + externo.largura + 1e-8 && interno.y + interno.altura <= externo.y + externo.altura + 1e-8;
@@ -45,6 +48,26 @@ int main() {
                 }
                 verificar(cabe, "campos e deslizantes visiveis nao se sobrepoem nem invadem rodape");
             }
+        }
+        // Tela inicial: tudo dentro da janela, botoes empilhados sem sobreposicao.
+        for (auto tamanho : {std::pair<int, int>{1280, 820}, {1280, 720}, {1050, 650}, {800, 600}, {1920, 1080}, {2560, 1080}, {900, 1200}}) {
+            tela::DisposicaoTelaInicial t(tamanho.first, tamanho.second);
+            tela::Retangulo janela{0, 0, t.largura, t.altura};
+            verificar(dentro(t.painelTitulo(), janela) && t.painelTitulo().y == 0, "titulo preso ao topo e dentro da janela");
+            verificar(dentro(t.placarFases(), janela) && dentro(t.placarTentativas(), janela) &&
+                  separados(t.placarFases(), t.placarTentativas()) && t.placarFases().y >= t.painelTitulo().altura,
+                  "faixas de placar abaixo do titulo e separadas");
+            verificar(dentro(t.numeroFases(), t.placarFases()) && dentro(t.numeroTentativas(), t.placarTentativas()),
+                  "numeros dentro das faixas de placar");
+            verificar(t.campo().y >= t.placarFases().y + t.placarFases().altura && t.campo().y + t.campo().altura + 17 <= t.jogar().y,
+                  "campo entre placar e botoes");
+            verificar(dentro(t.jogar(), janela) && dentro(t.comoJogar(), janela) && dentro(t.sair(), janela) &&
+                  t.jogar().y + t.jogar().altura < t.comoJogar().y && t.comoJogar().y + t.comoJogar().altura < t.sair().y,
+                  "JOGAR, COMO JOGAR e SAIR empilhados dentro da janela");
+            verificar(dentro(t.teclaEnter(), janela) && dentro(t.teclaEsc(), janela) && t.teclaEnter().y > t.sair().y + t.sair().altura &&
+                  separados(t.teclaEnter(), t.teclaEsc()), "rodape abaixo dos botoes");
+            verificar(dentro(t.cartaoComoJogar(), janela) && dentro(t.voltarComoJogar(), t.cartaoComoJogar()),
+                  "painel como jogar e botao voltar cabem na janela");
         }
         tela::FaixaGol faixaGol;
         Partida tutorial;

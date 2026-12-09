@@ -14,6 +14,11 @@ DisposicaoInterface::DisposicaoInterface(int larguraPixels, int alturaPixels, bo
     alturaViewport = std::max(1, alturaPixels - baseViewport - static_cast<int>(std::lround(cabecalho * escala)));
 }
 
+DisposicaoTelaInicial::DisposicaoTelaInicial(int larguraPixels, int alturaPixels) {
+    DisposicaoInterface base(larguraPixels, alturaPixels, true);
+    escala = base.escala; largura = base.largura; altura = base.altura;
+}
+
 Retangulo DisposicaoInterface::aba(int indice) const { return {24.0 + indice * 164, topoPainel() + 8, 150, 40}; }
 Retangulo DisposicaoInterface::funcao(int indice) const { return {154.0 + indice * 136, topoPainel() + 61, 126, 34}; }
 Retangulo DisposicaoInterface::parametro(int posicaoCampo, int quantidade) const {

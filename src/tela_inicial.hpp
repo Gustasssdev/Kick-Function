@@ -1,0 +1,17 @@
+#pragma once
+
+#include "desenho_interface.hpp"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace falta::tela {
+
+// Linhas da janela "Como jogar": tecla ou gesto e o efeito correspondente.
+const std::vector<std::pair<std::string, std::string>>& linhasComoJogar();
+
+// Desenha a tela inicial sobre a cena 3D ja renderizada (vista aberta, camera 0).
+void desenharTelaInicial(const DisposicaoTelaInicial& disposicao, bool comoJogarAberto);
+
+} // namespace falta::tela

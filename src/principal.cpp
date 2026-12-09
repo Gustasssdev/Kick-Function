@@ -21,6 +21,7 @@
 #include "partida.hpp"
 #include "apresentacao.hpp"
 #include "desenho_interface.hpp"
+#include "tela_inicial.hpp"
 
 #include <algorithm>
 #include <array>
@@ -47,6 +48,11 @@ bool mostrarRastro = true;
 bool abaAltura = false, controlesRecolhidos = false, historicoAberto = false;
 int campoArrastado = -1, campoInvalido = -1;
 tela::FaixaGol faixaGol;
+// O jogo abre na tela inicial; a campanha comeca por ENTER ou pelo botao JOGAR.
+enum class TelaJogo { Inicial, Jogo };
+TelaJogo telaAtual = TelaJogo::Inicial;
+bool comoJogarAberto = false;
+int etapaTelaInicialTeste = 0;
 int foco = -1, camera = 0, largura = 1280, altura = 820;
 double escalaInterface = 1.0;
 GLuint grama = 0;
@@ -455,26 +461,26 @@ void desenharBola() {
     glEnable(GL_LIGHTING);
 }
 
-void desenharMundo() {
-    const auto painel = disposicao();
-    glViewport(0, painel.baseViewport, largura, painel.alturaViewport);
+// Desenha a cena no trecho de janela indicado; a tela inicial usa a janela toda e a camera 0.
+void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
+    glViewport(0, baseViewport, largura, alturaViewport);
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
-    double proporcaoTela = static_cast<double>(largura) / painel.alturaViewport;
-    if (camera == 0) gluPerspective(47, proporcaoTela, 0.1, 120);
-    else if (camera == 3) gluPerspective(55, proporcaoTela, 0.05, 120);
+    double proporcaoTela = static_cast<double>(largura) / alturaViewport;
+    if (cameraAtiva == 0) gluPerspective(47, proporcaoTela, 0.1, 120);
+    else if (cameraAtiva == 3) gluPerspective(55, proporcaoTela, 0.05, 120);
     else {
-        double meiaAltura = camera == 1 ? 17.5 : std::max(5.0, 17.0 / proporcaoTela);
+        double meiaAltura = cameraAtiva == 1 ? 17.5 : std::max(5.0, 17.0 / proporcaoTela);
         glOrtho(-meiaAltura * proporcaoTela, meiaAltura * proporcaoTela, -meiaAltura, meiaAltura, 0.1, 120);
     }
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
-    if (camera == 0) gluLookAt(cenarioAtual().mundo.xInicial * 0.65, 16, 40,
+    if (cameraAtiva == 0) gluLookAt(cenarioAtual().mundo.xInicial * 0.65, 16, 40,
                               cenarioAtual().mundo.xInicial * 0.18, 0.8, 11, 0, 1, 0);
-    else if (camera == 3) {
+    else if (cameraAtiva == 3) {
         if (!perseguicaoPronta) atualizarPerseguicao(0.0);
         gluLookAt(olhoPerseguicao.x, olhoPerseguicao.y, olhoPerseguicao.z,
                   alvoPerseguicao.x, alvoPerseguicao.y, alvoPerseguicao.z, 0, 1, 0);
     }
-    else if (camera == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
+    else if (cameraAtiva == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
     else gluLookAt(42, 4, 12, 0, 4, 12, 0, 1, 0);
     GLfloat luzSolar[] = {-8, 18, 16, 0};
     glLightfv(GL_LIGHT0, GL_POSITION, luzSolar);
@@ -522,12 +528,19 @@ void desenharMundo() {
     }
 }
 
-void desenharInterface() {
+void prepararDesenho2D() {
     glViewport(0, 0, largura, altura);
     glDisable(GL_LIGHTING); glDisable(GL_DEPTH_TEST); glDisable(GL_TEXTURE_2D);
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     glOrtho(0, largura / escalaInterface, altura / escalaInterface, 0, -1, 1);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    tela::definirEscalaTela(escalaInterface);
+}
+
+tela::DisposicaoTelaInicial disposicaoTelaInicial() { return {largura, altura}; }
+
+void desenharInterface() {
+    prepararDesenho2D();
     const tela::EstadoPainel estado{entrada, abaAltura, painelRecolhido(), historicoAberto, mostrarRastro,
                              entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera};
     tela::desenharPainel(disposicao(), partida, parametros, estado, faixaGol);
@@ -563,8 +576,40 @@ void editarCampoNoTeste(int indice, const std::string& valor) {
     for (unsigned char c : valor) tratarTeclado(c, 0, 0);
 }
 
+void iniciarCampanha() {
+    if (telaAtual != TelaJogo::Inicial) return;
+    telaAtual = TelaJogo::Jogo; comoJogarAberto = false;
+    instanteAnterior = std::chrono::steady_clock::now();
+}
+
+// Etapas da tela inicial: capturas, janela Como jogar, teclas ignoradas e inicio por ENTER.
+void executarEtapaTelaInicialTeste() {
+    const auto l = disposicaoTelaInicial();
+    if (etapaTelaInicialTeste == 0) {
+        verificarTesteGrafico(capturarTela("build/smoke-title.ppm"), "captura tela inicial");
+        tratarTeclado(' ', 0, 0); tratarTeclado('1', 0, 0); tratarTeclado('r', 0, 0);
+        verificarTesteGrafico(telaAtual == TelaJogo::Inicial && partida.estado() == EstadoPartida::Preparacao &&
+                   partida.indiceFase() == 0 && partida.tentativasRestantes() == 3 && !cobranca.emVoo() &&
+                   parametros.curva == TipoCurva::Seno, "tela inicial nao chuta, nao edita e nao consome tentativa");
+        clicarNoTeste(l.comoJogar());
+        verificarTesteGrafico(comoJogarAberto && telaAtual == TelaJogo::Inicial, "COMO JOGAR abre painel de controles");
+        etapaTelaInicialTeste = 1;
+    } else if (etapaTelaInicialTeste == 1) {
+        verificarTesteGrafico(capturarTela("build/smoke-title-help.ppm"), "captura painel como jogar");
+        clicarNoTeste(l.jogar());
+        verificarTesteGrafico(comoJogarAberto && telaAtual == TelaJogo::Inicial, "painel aberto bloqueia botoes de baixo");
+        tratarTeclado(27, 0, 0);
+        verificarTesteGrafico(!comoJogarAberto && telaAtual == TelaJogo::Inicial, "Esc fecha como jogar sem fechar o jogo");
+        tratarTeclado('\r', 0, 0);
+        verificarTesteGrafico(telaAtual == TelaJogo::Jogo && partida.estado() == EstadoPartida::Preparacao &&
+                   partida.tentativasRestantes() == 3, "ENTER inicia a campanha na primeira fase");
+        std::cout << "SMOKE_TITLE_SCREEN=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+    }
+}
+
 void executarEtapaTesteGrafico() {
     verificarTesteGrafico(glGetError() == GL_NO_ERROR, "erro OpenGL");
+    if (telaAtual == TelaJogo::Inicial) { executarEtapaTelaInicialTeste(); return; }
     if (faixaGol.ativa() && faixaGol.progresso() > .2 && faixaGol.progresso() < .7 &&
         faseFaixaCapturada != static_cast<int>(partida.indiceFase())) {
         faseFaixaCapturada = static_cast<int>(partida.indiceFase()); ++quantidadeFaixasCapturadas;
@@ -896,7 +941,15 @@ void executarEtapaTesteGrafico() {
 void exibir() {
     glClearColor(0.063f, 0.106f, 0.125f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    desenharMundo(); desenharInterface();
+    if (telaAtual == TelaJogo::Inicial) {
+        desenharMundo(0, altura, 0);
+        prepararDesenho2D();
+        tela::desenharTelaInicial(disposicaoTelaInicial(), comoJogarAberto);
+    } else {
+        const auto painel = disposicao();
+        desenharMundo(painel.baseViewport, painel.alturaViewport, camera);
+        desenharInterface();
+    }
     if (testeGrafico) executarEtapaTesteGrafico();
     glutSwapBuffers();
 }
@@ -906,7 +959,26 @@ void redimensionar(int w, int h) {
     escalaInterface = disposicao().escala;
 }
 
+void tratarTecladoTelaInicial(unsigned char tecla) {
+    if (tecla == 27) {
+        if (comoJogarAberto) comoJogarAberto = false;
+        else glutLeaveMainLoop();
+    } else if (tecla == '\r' || tecla == '\n') iniciarCampanha();
+    glutPostRedisplay();
+}
+
+void tratarMouseTelaInicial(double x, double y) {
+    const auto l = disposicaoTelaInicial();
+    if (comoJogarAberto) {
+        if (l.voltarComoJogar().contem(x, y) || !l.cartaoComoJogar().contem(x, y)) comoJogarAberto = false;
+    } else if (l.jogar().contem(x, y)) iniciarCampanha();
+    else if (l.comoJogar().contem(x, y)) comoJogarAberto = true;
+    else if (l.sair().contem(x, y)) glutLeaveMainLoop();
+    glutPostRedisplay();
+}
+
 void tratarTeclado(unsigned char tecla, int, int) {
+    if (telaAtual == TelaJogo::Inicial) { tratarTecladoTelaInicial(tecla); return; }
     if (tecla == 27) {
         if (historicoAberto) historicoAberto = false;
         else if (foco >= 0) foco = -1;
@@ -945,6 +1017,7 @@ void tratarTeclado(unsigned char tecla, int, int) {
 }
 
 void tratarTeclaEspecial(int tecla, int, int) {
+    if (telaAtual == TelaJogo::Inicial) return;
     if (foco >= 0) {
         if (tecla == GLUT_KEY_UP) alterarParametro(foco, 1);
         if (tecla == GLUT_KEY_DOWN) alterarParametro(foco, -1);
@@ -974,6 +1047,7 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
     if (botaoMouse != GLUT_LEFT_BUTTON) return;
     if (estado == GLUT_UP) { campoArrastado = -1; return; }
     double x = px / escalaInterface, y = py / escalaInterface;
+    if (telaAtual == TelaJogo::Inicial) { tratarMouseTelaInicial(x, y); return; }
     const auto painel = disposicao();
     if (historicoAberto && painel.cartaoHistorico().contem(x, y)) {
         if (painel.rastroHistorico().contem(x, y)) mostrarRastro = !mostrarRastro;

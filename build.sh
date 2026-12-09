@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 mkdir -p build
 COMUNS=(-std=c++17 -O2 -Wall -Wextra -Wpedantic)
 NUCLEO=(src/mecanica.cpp src/goleiro.cpp src/partida.cpp src/apresentacao.cpp)
-g++ "${COMUNS[@]}" src/principal.cpp src/desenho_interface.cpp src/painel.cpp \
+g++ "${COMUNS[@]}" src/principal.cpp src/desenho_interface.cpp src/painel.cpp src/tela_inicial.cpp \
     src/obj_model.cpp src/game_models.cpp "${NUCLEO[@]}" -lglut -lGLU -lGL -o build/kick-function
 echo "Compilacao OK: build/kick-function"
 for opcao in "$@"; do
@@ -26,7 +26,9 @@ for opcao in "$@"; do
         fi
         echo "Testes ${suite}: OK (${saida##*$'\n'})"
       done ;;
-    --smoke) ./build/kick-function --smoke-test ;;
+    # vblank_mode=0 (Mesa) e __GL_SYNC_TO_VBLANK=0 (NVIDIA): se a janela do teste ficar
+    # encoberta ou em outra area de trabalho, a troca de quadros espera o vsync e trava.
+    --smoke) vblank_mode=0 __GL_SYNC_TO_VBLANK=0 ./build/kick-function --smoke-test ;;
     --run) ./build/kick-function ;;
     *) echo "Opcao desconhecida: $opcao" >&2; exit 2 ;;
   esac
