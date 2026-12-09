@@ -20,7 +20,7 @@ Na terceira fase, **Y(u)=A*u²+B*u+r**, com o mesmo progresso `u=8*t/24` da traj
 
 A<0 determina concavidade para baixo; B>0 dá inclinação inicial ascendente. Os dois afetam pico e altura de chegada. Pico em `u=−B/(2A)`; contato com chão quando o centro retorna ao raio, em `u=−B/A`. Uma entrada numérica válida pode tocar o chão antes do gol ou sair acima dele; isso é resultado da tentativa, não erro de digitação. Não há potência.
 
-Prévia, bola e colisões usam `heightArc()` e a mesma posição 3D. Arcos longos têm prévia limitada ao trecho até u=1,2, sem marcar chão artificial no limite. Nas demais fases, permanece Y=r+4*u*(1,2−u), independentemente dos valores verticais armazenados nos parâmetros.
+Prévia, bola e colisões usam `obterArcoAltura()` e a mesma posição 3D. Arcos longos têm prévia limitada ao trecho até u=1,2, sem marcar chão artificial no limite. Nas demais fases, permanece Y=r+4*u*(1,2−u), independentemente dos valores verticais armazenados nos parâmetros.
 
 ## Desenho e solução
 
@@ -47,7 +47,7 @@ Exemplos de aprendizado mantendo os demais parâmetros:
 
 Salto somente na terceira. O goleiro continua recebendo apenas posição/velocidade observadas da bola após o disparo e percepção. Mantém reação 0,28 s, antecipação 0,14 s e alcance de percepção 8 m. Depois de reagir, considera um salto quando a bola está até 3,2 m à frente e a altura observada com antecipação supera o alcance em pé.
 
-Um salto por cobrança, elevação máxima 0,65 m e duração 0,85 s. Elevação em `4*L*s*(1−s)`, s de zero a um no salto. Simulação em 1/120 s, com movimento linear entre estados para a colisão relativa em X/Y. Corpo, cabeça e luvas sobem com `Goalkeeper.lift()`; os braços se erguem na pose provisória. O volume acompanha o corpo inteiro, inclusive a base elevada.
+Um salto por cobrança, elevação máxima 0,65 m e duração 0,85 s. Elevação em `4*L*s*(1−s)`, s de zero a um no salto. Simulação em 1/120 s, com movimento linear entre estados para a colisão relativa em X/Y. Corpo, cabeça e luvas sobem com `Goleiro.lift()`; os braços se erguem na pose provisória. O volume acompanha o corpo inteiro, inclusive a base elevada.
 
 Após o resultado, o salto termina e o goleiro retorna ao centro antes de ficar pronto. Preparar outra bola não cancela o salto e não permite cobrar durante a recuperação. A IA não consulta A/B nem o futuro da trajetória. Modelos/animações do colega ainda serão integrados; formato, escala, eixos, origem e nomes de movimentos precisam ser combinados.
 

@@ -6,7 +6,7 @@ Em 08/12/2026, a dupla confirmou que já havia revisado a fase 2 e pediu a fase 
 
 ## Geometria e matemática
 
-A fase é refletida no plano YZ: `X → −X`. Altura Y e avanço Z permanecem iguais. `initialCampaign()` copia a definição da lateral esquerda e inverte a origem lateral, as posições X dos adversários e a mira inicial. Distância, três tentativas, arco vertical e parâmetros da IA são preservados.
+A fase é refletida no plano YZ: `X → −X`. Altura Y e avanço Z permanecem iguais. `criarCampanhaInicial()` copia a definição da lateral esquerda e inverte a origem lateral, as posições X dos adversários e a mira inicial. Distância, três tentativas, arco vertical e parâmetros da IA são preservados.
 
 | Elemento | Fase 2: X / Z | Fase 3: X / Z |
 |---|---|---|

@@ -22,7 +22,7 @@ Presentation tests: 56 checks passed
 
 **622 checagens**: 566 regressões e 56 novas de apresentação. A nova suíte verifica regiões/campos sem sobreposição, viewport fora do HUD/dock, expansão do campo ao recolher, gatilho por gol real, ausência de comemoração na preparação/prévia/bloqueio, duração, resultado contado uma vez, manutenção da fase/tentativas, quinto gol, recuperação do goleiro, tempo inválido e reinício. Layouts: 1280×820, 1050×650, 800×600, 1920×1080 e 2560×1080.
 
-Uma asserção inicial da nova suíte supunha que `preview()` retornasse gol. Foi corrigida: a prévia consulta eventos fixos sem pontuar; `firstEvent(..., scoreGoals=true)` foi usado somente como previsão de teste, sem alterar a partida ou acionar a faixa. A física não foi modificada. No Windows, o atlas usa a constante OpenGL 1.1 `GL_CLAMP`, disponível nos cabeçalhos existentes.
+Uma asserção inicial da nova suíte supunha que `gerarPrevia()` retornasse gol. Foi corrigida: a prévia consulta eventos fixos sem pontuar; `primeiroEvento(..., contabilizarGols=true)` foi usado somente como previsão de teste, sem alterar a partida ou acionar a faixa. A física não foi modificada. No Windows, o atlas usa a constante OpenGL 1.1 `GL_CLAMP`, disponível nos cabeçalhos existentes.
 
 ## Execução gráfica nativa
 

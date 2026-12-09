@@ -1,5 +1,7 @@
 # Kick Function — trabalho final de Computação Gráfica
 
+**Branch de código em português: `refatoracao/codigo-portugues`.** A jogabilidade continua sendo a v0.9; a `main` foi preservada. Classes, funções, variáveis e arquivos próprios foram traduzidos para facilitar a apresentação. Veja o [mapa dos nomes e arquivos](docs/REFATORACAO_PORTUGUES.md) e o [registro da verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
+
 Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
 [Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). **Publicada na `main` em 08/12/2026:** [checkpoint 2316e64](https://github.com/Gustasssdev/Kick-Function/commit/2316e64ec8e57bd511a31f010a1518f9b05aae0a), com código, testes, documentação e seis capturas. Push e SHA remota confirmados; esta confirmação documental acompanha em commit posterior. Oito suítes/622 checagens reconfirmadas antes do envio.
@@ -18,14 +20,14 @@ A lateral direita simétrica e o antigo contorno com duas patrulhas saíram da c
 
 ## Começar no Windows
 
-Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/run.ps1`. Na raiz `CG_Reinicio`:
+Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/executar.ps1`. Na raiz `CG_Reinicio`:
 
 ```powershell
-.\build.ps1 -Test
-.\run.ps1
+.\compilar.ps1 -Testar
+.\executar.ps1
 ```
 
-Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-MsysRoot`. PATH configurado somente no processo, compilação em `build/`. Colega ainda precisa validar seu próprio Windows.
+Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-RaizMsys`. Os atalhos `build.ps1`/`run.ps1` e opções antigas continuam compatíveis. PATH configurado somente no processo, compilação em `build/`. Colega ainda precisa validar seu próprio Windows.
 
 ## Controles e regras
 
@@ -92,6 +94,6 @@ Os PDFs e demais materiais foram copiados sem alterar seu conteúdo. O texto ext
 
 ## Código e saídas
 
-`src/` contém interface/renderização e núcleo matemático separados. `tests/` contém os testes do núcleo. `build.ps1` e `run.ps1` são os pontos de entrada; `build/` é saída gerada e está no `.gitignore`. As texturas do jogo são procedurais nesta versão; não há modelos externos necessários para executar.
+`src/` contém interface/renderização e núcleo matemático separados. `testes/` contém os testes do núcleo. `compilar.ps1` e `executar.ps1` são os pontos de entrada em português; `build.ps1`/`run.ps1` continuam como atalhos. `build/` é saída gerada e está no `.gitignore`. As texturas do jogo são procedurais nesta versão; não há modelos externos necessários para executar.
 
 A documentação SBC deve usar capturas da implementação e registrar o que efetivamente foi entregue. Os materiais originais em `docs/materiais/` foram preservados.

@@ -29,15 +29,15 @@ São exemplos da calibração atual, não garantias para outras posições/fases
 
 ## Percepção, decisão e ação
 
-O algoritmo é uma máquina de estados finitos reativa, compatível com o exemplo da aula 21. A classe `Goalkeeper` recebe apenas uma observação da **posição atual e velocidade medida da bola**. Não recebe família da função, coeficientes, parâmetros da mira nem pontos da prévia; não consulta posições futuras da trajetória.
+O algoritmo é uma máquina de estados finitos reativa, compatível com o exemplo da aula 21. A classe `Goleiro` recebe apenas uma observação da **posição atual e velocidade medida da bola**. Não recebe família da função, coeficientes, parâmetros da mira nem pontos da prévia; não consulta posições futuras da trajetória.
 
 | Estado | Comportamento / transição |
 |---|---|
-| Esperando (`Waiting`) | No centro, pronto. Edição dos parâmetros não altera seu estado ou posição |
-| Observando (`Observing`) | Começa após o disparo; espera a bola entrar na distância de percepção |
-| Reagindo (`Reacting`) | Conta o tempo de reação, mantendo posição; depois passa a defender |
-| Defendendo (`Defending`) | Atualiza alvo com antecipação curta e desloca lateralmente com velocidade limitada |
-| Recuperando (`Recovering`) | Após qualquer resultado, volta ao centro com velocidade limitada; fica pronto após uma breve pausa |
+| Esperando (`Pronto`) | No centro, pronto. Edição dos parâmetros não altera seu estado ou posição |
+| Observando (`Observando`) | Começa após o disparo; espera a bola entrar na distância de percepção |
+| Reagindo (`Reagindo`) | Conta o tempo de reação, mantendo posição; depois passa a defender |
+| Defendendo (`Defendendo`) | Atualiza alvo com antecipação curta e desloca lateralmente com velocidade limitada |
+| Recuperando (`Recuperando`) | Após qualquer resultado, volta ao centro com velocidade limitada; fica pronto após uma breve pausa |
 
 A cada passo fixo de 1/120 s, a simulação observa a posição da bola e mede a velocidade pela diferença entre duas posições já ocorridas. A estimativa lateral é:
 
@@ -51,7 +51,7 @@ A estimativa muda quando a bola inverte a direção. Isso permite erro de posici
 
 ## Configuração inicial
 
-Valores em `GoalkeeperSettings`, no arquivo `src/mechanics.hpp`; são calibração de jogabilidade:
+Valores em `ConfiguracaoGoleiro`, no arquivo `src/mecanica.hpp`; são calibração de jogabilidade:
 
 | Parâmetro | Valor inicial | Finalidade |
 |---|---|---|
@@ -70,17 +70,17 @@ Após a percepção, o movimento só começa depois do atraso, no limite de um p
 
 O goleiro usa uma AABB que acompanha sua posição lateral. Para cada trecho de avanço da bola, subtrai-se o deslocamento do goleiro das posições da esfera e faz-se o teste contínuo no referencial da caixa. Assim, um goleiro que cruza o caminho entre dois quadros também pode defender, sem depender de sobreposição apenas nos extremos.
 
-A subdivisão por curvatura e a tolerância conservadora de 0,001 m usadas nos obstáculos estáticos também se aplicam ao contato com o goleiro. A primeira colisão encerra a tentativa como `Saved` (“Defesa do goleiro!”). Colisões e passagem do gol são comparadas pelo instante: um bloqueio anterior por adversário não vira defesa; uma defesa anterior ao gol impede a pontuação. A posição do goleiro é interpolada até o instante do contato antes da recuperação.
+A subdivisão por curvatura e a tolerância conservadora de 0,001 m usadas nos obstáculos estáticos também se aplicam ao contato com o goleiro. A primeira colisão encerra a tentativa como `Defesa` (“Defesa do goleiro!”). Colisões e passagem do gol são comparadas pelo instante: um bloqueio anterior por adversário não vira defesa; uma defesa anterior ao gol impede a pontuação. A posição do goleiro é interpolada até o instante do contato antes da recuperação.
 
 Durante a recuperação, a bola pode ser reiniciada e os parâmetros podem ser editados, mas o goleiro não é teletransportado. Nova cobrança só começa quando ele está pronto. O relógio da recuperação continua mesmo que o jogador edite campos ou reinicie repetidamente a bola.
 
 ## Código e verificação
 
-- `src/goalkeeper.cpp`: estados, percepção, decisão, movimento, volume e contato móvel.
-- `src/mechanics.hpp`: configurações e interfaces de observação, estado e eventos.
-- `src/mechanics.cpp`: liga a IA ao passo fixo de voo, observa a bola e resolve o primeiro evento.
-- `src/main.cpp`: figura provisória amarela, estado na interface e diagnóstico com D.
-- `tests/goalkeeper_tests.cpp`: testes de comportamento, limites, colisão móvel, recuperação e equilíbrio.
+- `src/goleiro.cpp`: estados, percepção, decisão, movimento, volume e contato móvel.
+- `src/mecanica.hpp`: configurações e interfaces de observação, estado e eventos.
+- `src/mecanica.cpp`: liga a IA ao passo fixo de voo, observa a bola e resolve o primeiro evento.
+- `src/principal.cpp`: figura provisória amarela, estado na interface e diagnóstico com D.
+- `testes/testes_goleiro.cpp`: testes de comportamento, limites, colisão móvel, recuperação e equilíbrio.
 
 O requisito R06 tem implementação e evidências nesta bancada, junto com o contato móvel de R05. Para o relatório SBC, explicar percepção → estimativa → ação, apresentar a tabela de estados e incluir uma captura de defesa e outra de gol. Ver [registro de verificação v0.2](evidencias/VERIFICACAO_GOLEIRO_V02.md).
 

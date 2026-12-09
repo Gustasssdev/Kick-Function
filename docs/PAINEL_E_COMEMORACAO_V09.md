@@ -16,21 +16,21 @@ Implementação autorizada pela dupla após aprovação da prévia visual neste 
 
 ## Faixa de gol
 
-Uma transição real de `Flying` para `PhaseComplete`/`Victory`, com `Outcome::Goal`, inicia **GOOOOOOOL!!!**. A faixa horizontal entra no centro do campo, tem pequeno impacto de escala, permanece e sai em aproximadamente dois segundos. Campo e jogadores continuam visíveis ao redor.
+Uma transição real de `BolaEmVoo` para `FaseConcluida`/`Vitoria`, com `ResultadoCobranca::Gol`, inicia **GOOOOOOOL!!!**. A faixa horizontal entra no centro do campo, tem pequeno impacto de escala, permanece e sai em aproximadamente dois segundos. Campo e jogadores continuam visíveis ao redor.
 
 Durante esse intervalo, R e os botões de continuidade não mudam a fase nem reiniciam a campanha. O goleiro continua sua recuperação real. Depois da faixa aparece o resultado habitual, com botão/R para continuar; a última fase mostra a vitória. A passagem de fase continua explícita, como na base anterior.
 
-Prévia, chute em voo, defesa, bloqueio, trave e erro não iniciam a comemoração. O resultado/contador permanece sob responsabilidade de `Match`; a camada de apresentação não marca gols nem concede tentativas. Atualizar/desenhar o mesmo gol não repete a faixa. Reinício/troca de fase limpa a apresentação antiga.
+Prévia, chute em voo, defesa, bloqueio, trave e erro não iniciam a comemoração. O resultado/contador permanece sob responsabilidade de `Partida`; a camada de apresentação não marca gols nem concede tentativas. Atualizar/desenhar o mesmo gol não repete a faixa. Reinício/troca de fase limpa a apresentação antiga.
 
 ## Integração técnica
 
 | Parte | Integração real |
 |---|---|
-| `presentation.hpp/.cpp` | Layout compartilhado entre desenho/cliques, transformação lógico/pixel, temporizador e bloqueio visual de continuidade |
-| `ui_draw.hpp/.cpp` | Primitivas 2D e atlas de texto em memória gerado a partir da fonte Helvetica do FreeGLUT; suporta acentos portugueses sem distribuir fontes externas |
-| `hud.cpp` | Desenha HUD, abas, campos/deslizantes, ficha, resultado e faixa; lê `Match`, parâmetros e estado da interface |
-| `main.cpp` | Callbacks de teclado/mouse/arraste, validação existente, avanço real da partida e notificação da transição de gol |
-| `build.ps1` | Compila a apresentação; acrescenta suíte pura `presentation` às sete existentes |
+| `apresentacao.hpp/.cpp` | Disposição compartilhada entre desenho/cliques, transformação lógico/pixel, temporizador e bloqueio visual de continuidade |
+| `desenho_interface.hpp/.cpp` | Primitivas 2D e atlas de texto em memória gerado a partir da fonte Helvetica do FreeGLUT; suporta acentos portugueses sem distribuir fontes externas |
+| `painel.cpp` | Desenha HUD, abas, campos/deslizantes, ficha, resultado e faixa; lê `Partida`, parâmetros e estado da interface |
+| `principal.cpp` | Callbacks de teclado/mouse/arraste, validação existente, avanço real da partida e notificação da transição de gol |
+| `compilar.ps1` | Compila a apresentação; executa a suíte pura `apresentacao` junto às sete anteriores; `build.ps1` permanece como atalho |
 
 O viewport 3D fica entre HUD e faixa inferior, sem lateral reservada. A geometria lógica usa a mesma escala nos desenhos e cliques. Recolher aumenta o viewport, sem alterar câmeras por atalho ou dados de trajetória; a vista lateral adapta o enquadramento ao novo aspecto para preservar a leitura do arco. OpenGL/FreeGLUT e MSYS2 existentes foram mantidos. A prévia em HTML aprovada é referência visual; não há navegador, JavaScript, novo motor ou instalação de skills necessários para executar o jogo.
 

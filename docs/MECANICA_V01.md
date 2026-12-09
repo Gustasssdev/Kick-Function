@@ -2,7 +2,7 @@
 
 > Histórico da mecânica inicial. Na v0.7, há cinco fases, altura A/B ajustável somente na terceira, pouso pela raiz, salto reativo e patrulhas nas duas finais. A prévia não prevê móveis/goleiro. Ver [guia atual](FASE_03_ALTURA_V07.md).
 
-> Na v0.4, X(u) inclui `World.startX` por fase: X=0 na frontal e X=-6 na lateral. O formato das funções, altura e domínio permanecem iguais. Ver [FASE_02_BARREIRA.md](FASE_02_BARREIRA.md).
+> Na v0.4, X(u) inclui `Mundo.xInicial` por fase: X=0 na frontal e X=-6 na lateral. O formato das funções, altura e domínio permanecem iguais. Ver [FASE_02_BARREIRA.md](FASE_02_BARREIRA.md).
 
 > Atualização v0.3: há uma primeira fase com três tentativas, conclusão/derrota e R contextual; ver [FASE_01.md](FASE_01.md). As regras atuais da partida prevalecem sobre os controles de bancada ilimitada descritos nas versões anteriores.
 
@@ -76,13 +76,13 @@ As funções laterais são relativas à direção-base da mira:
 | Quadrática | a*u² | a entre -8 e 8 |
 | Seno | amplitude*sen(2*pi*frequência*u) | Amplitude entre -5 e 5 m; frequência entre 0,25 e 2,5 |
 
-Todos os percursos começam em X=0, Y=r, Z=D. O termo C=r é somente a ancoragem vertical, não um parâmetro lateral. Mira: -20 a +20 graus. Constantes iniciais de calibração em `World`, no arquivo `src/mechanics.hpp`: D=24 m, r=0,14 m, avanço=8 m/s, abertura de 7,2×2,4 m. São valores de jogo, sem pretensão de reprodução física ou dimensões regulamentares.
+Todos os percursos começam em X=0, Y=r, Z=D. O termo C=r é somente a ancoragem vertical, não um parâmetro lateral. Mira: -20 a +20 graus. Constantes iniciais de calibração em `Mundo`, no arquivo `src/mecanica.hpp`: D=24 m, r=0,14 m, avanço=8 m/s, abertura de 7,2×2,4 m. São valores de jogo, sem pretensão de reprodução física ou dimensões regulamentares.
 
 O arco alcança Y=1,58 m em u=0,6; o centro chega ao plano do gol em u=1, com Y=0,94 m. O novo contato com o chão ocorre em u=1,2. A altura continua automaticamente ao trocar a função lateral.
 
 ## Prévia, colisões e resultado
 
-`position()` é compartilhada pela prévia e pelo voo. A linha amarela mostra o percurso 3D; a linha discreta no gramado é sua projeção. A prévia para em adversário, estrutura do gol ou chão; ela pode atravessar a abertura do gol e continuar até o chão. No voo, marcar gol encerra a tentativa antes desse contato posterior.
+`calcularPosicao()` é compartilhada pela prévia e pelo voo. A linha amarela mostra o percurso 3D; a linha discreta no gramado é sua projeção. A prévia para em adversário, estrutura do gol ou chão; ela pode atravessar a abertura do gol e continuar até o chão. No voo, marcar gol encerra a tentativa antes desse contato posterior.
 
 Os adversários ficam estáticos e têm caixas de colisão; a bola usa esfera. As caixas do gol são também sua geometria visual. As figuras humanas cabem dentro de caixas envolventes, que podem ser vistas com D; uma caixa não reproduz cada espaço entre braços/pernas.
 
@@ -92,9 +92,9 @@ Gol exige esfera inteira após o plano, dentro da abertura e sem contato anterio
 
 ## Organização e integração futura
 
-- `src/mechanics.hpp/.cpp`: trajetória, parser, volumes, eventos e voo; sem OpenGL.
-- `src/main.cpp`: FreeGLUT, interface, câmera, figuras provisórias, luz e gramado procedural.
-- `tests/mechanics_tests.cpp`: casos determinísticos independentes da janela.
+- `src/mecanica.hpp/.cpp`: trajetória, parser, volumes, eventos e voo; sem OpenGL.
+- `src/principal.cpp`: FreeGLUT, interface, câmera, figuras provisórias, luz e gramado procedural.
+- `testes/testes_mecanica.cpp`: casos determinísticos independentes da janela.
 - `build.ps1` / `run.ps1`: compilação e execução local.
 - `docs/evidencias/`: capturas reais e registro de verificação.
 
