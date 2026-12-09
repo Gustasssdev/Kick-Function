@@ -1,6 +1,6 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 08/12/2026, Fortaleza. Versão 17: documentação técnica revisada, responsabilidades de Lucas e Gustavo identificadas e código em português na `main`. Jogabilidade v0.9 preservada.
+Atualização: 09/12/2026, Fortaleza. Versão 18: decisões D38–D50 (modelos, interface v1.1, animações v1.2 e áudio v1.3). Versão 17: documentação técnica revisada, responsabilidades de Lucas e Gustavo identificadas e código em português na `main`. Jogabilidade v0.9 preservada.
 
 **Refatoração para estudo e modelagem:** identificadores, arquivos, testes e referências em português. Foram mantidos C++/OpenGL/FreeGLUT, fórmulas, ordem de eventos, limites e aparência. Passaram as mesmas 622 verificações e a campanha gráfica Windows; as 36 capturas regeneradas coincidiram integralmente com a referência. A refatoração foi integrada à `main`, que também é a branch da cópia local de estudo. Integração por avanço direto de `8fa4e8f` para o código `eed0aa6`, sem conflitos; oito suítes/622 checagens reconfirmadas. [Mapa de nomes/arquivos](docs/REFATORACAO_PORTUGUES.md) e [verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
 
@@ -108,6 +108,19 @@ São decisões da dupla: cobrança de faltas, cinco fases, funções e parâmetr
 | D35 | Comemoração em português: faixa central GOOOOOOOL!!! com entrada/impacto/saída, cerca de dois segundos após gol confirmado. Resultado e continuidade por R/botão; no quinto gol, antecede vitória. Não altera contagem nem antecipa gol. |
 | D36 | Código próprio em português para estudo/apresentação, identificadores sem acentos e comentários explicativos; palavras da linguagem e APIs mantidas. Refatoração inicial em `refatoracao/codigo-portugues`, preservando `assets/` e o contrato de modelagem. |
 | D37 | Refatoração integrada à `main` por avanço direto. A pasta local `CG_Reinicio` usa essa branch para estudo e integração dos modelos; a branch de refatoração permanece como referência. Jogabilidade preservada. |
+| D38 | Modelos do Blender (v1.0) em OBJ/MTL carregados em display lists. Um mesmo jogador recebe cores por papel: cobrador verde, adversário vermelho, patrulha laranja e goleiro amarelo. Sem modelo, o jogo volta às primitivas. Ver `docs/MODELOS_BLENDER_V10.md`. |
+| D39 | Arquibancadas atrás do gol e nas laterais, só nas vistas 3D, do cobrador e automáticas; a torcida pula durante a faixa de gol. Ocultas nas vistas de cima e de lado para não cobrir o campo. |
+| D40 | Interface v1.1: tela inicial com JOGAR, COMO JOGAR e SAIR. A cobrança ocupa a janela inteira e começa na vista do cobrador. Barra de chips no topo, um painel por vez (valor digitável, −/+, deslizante, dica), mini-placar, círculo de mira e barra de teclas. Ver `docs/INTERFACE_V11.md`. |
+| D41 | Chute com corrida (v1.2): o cobrador parado fica em (bola.x − 0,82; bola.z + 2,80). Espaço inicia a animação e a bola sai no contato do pé, no quadro 31 (1,25 s). Durante a corrida, edição e novo chute ficam bloqueados. Tentativas e física não mudam. |
+| D42 | Animações só leem o estado da partida; não alteram regras, fases, mecânica da bola nem decisões da IA. A lógica de encenação fica em `encenacao.*`, sem OpenGL e testável. |
+| D43 | Goleiro animado: parado em laço; lateral quando \|velocidade\| > 0,3 m/s, espelhada para −X; salto na terceira fase, com altura vinda de `elevacao()`. O mergulho exportado (`defesa`) não é usado, porque o goleiro do jogo não mergulha. |
+| D44 | Comemoração sorteada no gol: Pelé 40%; mortal, siu, joelhos e braços 15% cada. O cobrador corre na diagonal até a lateral mais próxima. Câmera automática a 4 m, de frente e na diagonal (atrás no siu). Adversários que tapam a câmera não são desenhados, sem efeito nas colisões. |
+| D45 | A faixa GOOOOOOOL!!! e o bloqueio de continuidade duram a comemoração (2,3 a 2,5 s, mínimo de 2 s). A faixa sobe para o terço superior para não cobrir o jogador. Depois, a vista escolhida volta. Substitui a duração fixa de D35. |
+| D46 | Derrota: erro sem gol sorteia agachado ou cabisbaixo (50% cada); o terceiro erro da fase usa deitado. Câmera fixa a 3,5 m, de frente e na diagonal, enquanto a animação toca. No deitado, a câmera sobe e acompanha a queda para o corpo ficar acima do cartão final. Ver `docs/ANIMACOES_V12.md`. |
+| D47 | No `--smoke-test`, as verificações de tentativas passam a rodar no contato da bola, com as mesmas condições. Os sorteios seguem uma sequência fixa para cobrir todas as animações. |
+| D48 | Áudio (v1.3) com miniaudio, cabeçalho único em `third_party/` (domínio público/MIT-0). O SDL2_mixer era a alternativa, mas não foi preciso. Falha de dispositivo ou arquivo só gera aviso; o jogo segue em silêncio. Sem áudio no `--smoke-test`. Ver `docs/AUDIO_V13.md`. |
+| D49 | Sons: hino da Champions em laço na tela inicial, com fade de 1 s ao entrar; torcida ao fundo durante a partida, a 35% do volume; chute no contato do pé; vinheta da Fox no início da faixa de gol, com fade de 1,5 s ao avançar; vaia a cada erro, com fade de 1 s ao seguir. A tecla M e o indicador no canto alternam o mudo. |
+| D50 | Os MP3 são obras de terceiros: ficam fora do repositório público e vão no pacote de entrega, em `assets/sons/`. A origem é declarada no README e em `docs/AUDIO_V13.md`. |
 
 ## 4. Pendências de integração e entrega
 
