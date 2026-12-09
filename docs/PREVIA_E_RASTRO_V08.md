@@ -1,6 +1,6 @@
 # Prévia gradual, última cobrança e quinta irregular — v0.8
 
-Implementação autorizada após debate da dupla: duas fases introdutórias com prévia completa; redução gradual nas três seguintes; distribuição irregular somente na quinta; registro visual da última tentativa para aprender com o resultado.
+Configuração v0.8: duas fases introdutórias com prévia completa; redução gradual nas três seguintes; distribuição irregular somente na quinta; registro visual da última tentativa para aprender com o resultado.
 
 ## O que aparece antes de cobrar
 
@@ -42,16 +42,16 @@ A quarta conserva suas três fileiras/corredores e uma patrulha. A quinta substi
 
 Uma solução de referência continua sendo **Seno, amplitude 4, frequência 2,25 e mira −2°**, disparando perto de 1 s do ciclo de quatro segundos. Em t=0, encontra uma patrulha. Uma alternativa verificada usa **amplitude 3,5, frequência 2,25 e mira −4°** em t=1. Nenhuma regra obriga uma família ou aceita só esses parâmetros; qualquer gol válido conta. A nova disposição aumenta a necessidade de ler os espaços, sem afirmar que todas as famílias têm solução.
 
-As posições ficam em `initialCampaign()` de `src/match.cpp`. Fases 1–4, fórmulas, alturas, limites e regras de tentativas permanecem iguais. Não há nova fase nem potência.
+As posições ficam em `criarCampanhaInicial()` de `src/partida.cpp`. Fases 1–4, fórmulas, alturas, limites e regras de tentativas permanecem iguais. Não há nova fase nem potência.
 
 ## Organização do código
 
-- `PhaseDefinition.preview`: alcance e início do desaparecimento por fase.
-- `previewOpacity()` / `previewDashVisible()`: regras compartilhadas e testáveis de apresentação.
-- `preview(..., maxProgress)`: limita os próprios dados da prévia, sem carregar marcador futuro para a interface.
-- `Flight.path()` / `launchTime()`: posições percorridas e instante real do disparo, gravados durante a simulação.
-- `Match.lastShot()`: cópia do último resultado, parâmetros, tentativa e pontos; preservada entre tentativas e limpa ao avançar/reiniciar.
-- `src/main.cpp`: amarelo/azul, transparência, tracejado, legenda e controle H/botão.
+- `DefinicaoFase.previa`: alcance e início do desaparecimento por fase.
+- `opacidadePrevia()` / `trechoPreviaVisivel()`: regras compartilhadas e testáveis de apresentação.
+- `gerarPrevia(..., progressoMaximo)`: limita os próprios dados da prévia, sem carregar marcador futuro para a interface.
+- `Cobranca.percurso()` / `instanteLancamento()`: posições percorridas e instante real do disparo, gravados durante a simulação.
+- `Partida.ultimaCobranca()`: cópia do último resultado, parâmetros, tentativa e pontos; preservada entre tentativas e limpa ao avançar/reiniciar.
+- `src/principal.cpp`: amarelo/azul, transparência, tracejado, legenda e controle H/botão.
 
 No relatório SBC, descrever a previsão parcial como recurso de dificuldade/aprendizado, e o azul como registro do percurso efetivo. O tracejado usa segmentos e transparência OpenGL; o armazenamento do histórico não interfere na IA ou na trajetória.
 

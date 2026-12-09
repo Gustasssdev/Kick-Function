@@ -1,8 +1,10 @@
 # Kick Function — trabalho final de Computação Gráfica
 
+**Código em português na `main`.** A base de jogabilidade é a v0.9, com classes, funções, variáveis e arquivos próprios em português. Veja o [mapa dos nomes e arquivos](docs/REFATORACAO_PORTUGUES.md) e o [registro da verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
+
 Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
-[Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). **Publicada na `main` em 08/12/2026:** [checkpoint 2316e64](https://github.com/Gustasssdev/Kick-Function/commit/2316e64ec8e57bd511a31f010a1518f9b05aae0a), com código, testes, documentação e seis capturas. Push e SHA remota confirmados; esta confirmação documental acompanha em commit posterior. Oito suítes/622 checagens reconfirmadas antes do envio.
+[Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). O código em português foi integrado à `main` a partir de [eed0aa6](https://github.com/Gustasssdev/Kick-Function/commit/eed0aa60c26570976eb0842f4b8fefcd1f2ce12f), preservando a jogabilidade e a aparência. Oito suítes e 622 checagens foram verificadas.
 
 | Fase | Conteúdo |
 |---|---|
@@ -12,20 +14,20 @@ Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafit
 | 4 | Zigue-zague, uma patrulha |
 | 5 | Percurso combinado irregular, 24 fixos e três patrulhas |
 
-A lateral direita simétrica e o antigo contorno com duas patrulhas saíram da campanha após feedback. Esta é a base do produto mínimo; avaliação manual, modelos/animações finais, menu/seleção de três cobradores e relatório SBC ainda pendentes.
+A lateral direita simétrica e o antigo contorno com duas patrulhas foram substituídos na reorganização da campanha. Esta é a base do produto mínimo; avaliação manual, modelos/animações finais, menu/seleção de três cobradores e relatório SBC ainda pendentes.
 
 **Para começar a modelagem no Blender:** [guia da dupla, primeira entrega e animações](docs/GUIA_MODELAGEM.md). Começar com um jogador simples; validar a exportação no jogo antes de produzir todos os modelos e movimentos. Importador/reprodução de arquivos externos ainda pendentes.
 
 ## Começar no Windows
 
-Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/run.ps1`. Na raiz `CG_Reinicio`:
+Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/executar.ps1`. Na raiz `CG_Reinicio`:
 
 ```powershell
-.\build.ps1 -Test
-.\run.ps1
+.\compilar.ps1 -Testar
+.\executar.ps1
 ```
 
-Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-MsysRoot`. PATH configurado somente no processo, compilação em `build/`. Colega ainda precisa validar seu próprio Windows.
+Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-RaizMsys`. Os atalhos `build.ps1`/`run.ps1` e opções antigas continuam compatíveis. PATH configurado somente no processo, compilação em `build/`. A execução no Windows de Gustavo ainda precisa ser validada.
 
 ## Controles e regras
 
@@ -65,23 +67,23 @@ Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia
 
 `./build.ps1 -Test -Smoke` executa oito suítes e campanha gráfica nativa. **622 checagens passaram**: as 566 anteriores e 56 de apresentação, com layout e temporização/precedência do gol. A campanha completa passou em OpenGL Intel UHD Graphics 4.6 no Windows, incluindo as cinco comemorações. [Registro v0.9](docs/evidencias/VERIFICACAO_PAINEL_V09.md); [histórico v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
 
-[Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Modelos procedurais; integração das animações do colega ainda pendente.
+[Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Lucas Assunção trabalha na jogabilidade e integração; Gustavo, na modelagem pelo Blender. Os personagens atuais são procedurais; importação e animações externas ainda estão pendentes.
 
 Checkpoint **v0.7 publicado em 08/12/2026** na `main` de [Gustasssdev/Kick-Function](https://github.com/Gustasssdev/Kick-Function), com código, testes, planejamento, capturas e [guia de modelagem](docs/GUIA_MODELAGEM.md): [commit 821231b](https://github.com/Gustasssdev/Kick-Function/commit/821231b8025e7ebfb2c011c0274805382aff4ff7). Push confirmado por consulta à branch remota; histórico anterior preservado. Esta confirmação documental acompanha o checkpoint em commit posterior. Repositório público, visibilidade preservada. Originais das aulas, compilados e temporários fora do Git.
 
 **v0.8 publicada na `main` em 08/12/2026:** [checkpoint 83fbae6](https://github.com/Gustasssdev/Kick-Function/commit/83fbae6570b84c4a64914baaa0e1428ac877df64), com prévia gradual, rastro, quinta irregular, testes, documentação e capturas. Push e SHA remota confirmados; 566 checagens revalidadas. A confirmação documental acompanha em commit posterior. Compilados, temporários e originais das aulas continuam fora do Git.
 
-Prazo informado pela dupla após prorrogação com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, autoria e pacote ainda pendentes.
+Prazo de entrega prorrogado com o professor: **09/12/2026 às 14h**, Fortaleza. Relatório PDF SBC de 2–6 páginas, identificação completa da dupla e pacote final ainda pendentes.
 
 ## Conteúdo
 
 | Arquivo ou pasta | Finalidade |
 |---|---|
-| `AGENTS.md` | Contexto durável para os novos chats do projeto |
-| `PROMPT_INICIAL.md` | Mensagem pronta para iniciar o novo chat |
+| `AGENTS.md` | Diretrizes técnicas e de contribuição |
+| `ESCOPO_INICIAL.md` | Registro do escopo inicial e de sua evolução |
 | `docs/REQUISITOS_PROFESSOR.md` | Requisitos, entrega e relatório, com fonte identificada |
-| `docs/CONTEXTO_DO_JOGO.md` | Ideia, preferências do grupo, pontos a decidir e lições anteriores |
-| `docs/ROTEIRO_DO_PLANEJAMENTO.md` | O que a primeira etapa deve esclarecer e produzir |
+| `docs/CONTEXTO_DO_JOGO.md` | Objetivo, mecânica, campanha e divisão de trabalho |
+| `docs/ROTEIRO_DO_PLANEJAMENTO.md` | Roteiro de planejamento e revisão de etapas |
 | `docs/MATERIAIS.md` | Índice dos seis PDFs, print do SIGAA e vídeo |
 | `docs/materiais/` | Cópias dos oito materiais originais, com nomes simplificados |
 | `docs/materiais/texto/` | Texto extraído dos PDFs para auxiliar a leitura |
@@ -92,6 +94,6 @@ Os PDFs e demais materiais foram copiados sem alterar seu conteúdo. O texto ext
 
 ## Código e saídas
 
-`src/` contém interface/renderização e núcleo matemático separados. `tests/` contém os testes do núcleo. `build.ps1` e `run.ps1` são os pontos de entrada; `build/` é saída gerada e está no `.gitignore`. As texturas do jogo são procedurais nesta versão; não há modelos externos necessários para executar.
+`src/` contém interface/renderização e núcleo matemático separados. `testes/` contém os testes do núcleo. `compilar.ps1` e `executar.ps1` são os pontos de entrada em português; `build.ps1`/`run.ps1` continuam como atalhos. `build/` é saída gerada e está no `.gitignore`. As texturas do jogo são procedurais nesta versão; não há modelos externos necessários para executar.
 
 A documentação SBC deve usar capturas da implementação e registrar o que efetivamente foi entregue. Os materiais originais em `docs/materiais/` foram preservados.

@@ -59,4 +59,4 @@ Capturas reais de framebuffer, convertidas de PPM para PNG e inspecionadas em 12
 
 ## Limites e continuidade
 
-Três fases disponíveis, quatro planejadas. A dificuldade do goleiro e a altura automática não mudaram; design/personagens continuam adiados. A revisão manual anterior da fase 2 foi confirmada pelo usuário, mas a nova fase ainda precisa da avaliação da dupla. O teste gráfico é automatizado; teclado/mouse físico, DPI/minimização e o segundo PC ainda precisam de validação. Menu, seleção/modelos de cobradores, relatório SBC e pacote final permanecem pendentes. Incremento v0.5 somente local, sem novo envio ao GitHub.
+Três fases disponíveis, quatro planejadas. A dificuldade do goleiro e a altura automática não mudaram; design/personagens continuam adiados. Na etapa v0.5, a fase 2 já tinha revisão manual; a lateral simétrica ainda precisava de avaliação de jogabilidade. O teste gráfico é automatizado; teclado/mouse físico, DPI/minimização e o segundo PC ainda precisam de validação. Menu, seleção/modelos de cobradores, relatório SBC e pacote final permanecem pendentes. Incremento v0.5 somente local, sem novo envio ao GitHub.

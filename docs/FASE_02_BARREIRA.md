@@ -1,6 +1,6 @@
 # Segunda fase: contorno externo da barreira — v0.4
 
-> Geometria lateral preservada na v0.7. O gol agora libera a [cobrança ao ângulo com altura/salto](FASE_03_ALTURA_V07.md), na campanha de cinco fases. A lateral direita simétrica foi retirada. Revisão manual desta barreira confirmada pelo usuário em 08/12/2026.
+> Geometria lateral preservada na v0.7. O gol agora libera a [cobrança ao ângulo com altura/salto](FASE_03_ALTURA_V07.md), na campanha de cinco fases. A lateral direita simétrica foi retirada. Revisão manual desta barreira concluída antes da etapa v0.5.
 
 Objetivo definido pela dupla: construir uma barreira que favoreça a trajetória quadrática por fora, na cobrança lateral esquerda. A fase foi integrada à campanha depois da primeira. Mantém três tentativas, um gol para avançar/concluir e derrota reiniciando pela primeira fase.
 
@@ -29,7 +29,7 @@ Escala de jogo em metros; X lateral, Y altura e Z distância à linha do gol.
 
 Cada adversário usa a caixa envolvente já existente, de 0,96 m de largura, 0,56 m de profundidade e 1,88 m de altura. As posições próximas impedem a bola de atravessar entre jogadores. Na região da barreira, o arco automático coloca o centro da bola em torno de 1,4 m, portanto a solução deve contornar lateralmente em vez de depender de passar por cima.
 
-Os valores ficam em `initialCampaign()` de `src/match.cpp`. A origem lateral é `World.startX`, em `src/mechanics.hpp`; a posição, prévia, bola renderizada e cobrador usam essa mesma origem. A câmera 3D se adapta para enquadrar cobrança e gol. Na primeira fase, `startX=0` preserva a cena anterior.
+Os valores ficam em `criarCampanhaInicial()` de `src/partida.cpp`. A origem lateral é `Mundo.xInicial`, em `src/mecanica.hpp`; a posição, prévia, bola renderizada e cobrador usam essa mesma origem. A câmera 3D se adapta para enquadrar cobrança e gol. Na primeira fase, `xInicial=0` preserva a cena anterior.
 
 ## Exemplo de trajetória verificado
 
@@ -42,7 +42,7 @@ Y(u) = 0,14 + 4*u*(1,2-u)
 Z(u) = 24*(1-u)
 ```
 
-O termo `startX=-6` desloca o ponto inicial; não altera a forma da função, a altura ou o domínio. A mira e a curvatura atuam juntas: a direção inicial aponta para fora e o termo positivo quadrático faz a bola retornar.
+O termo `xInicial=-6` desloca o ponto inicial; não altera a forma da função, a altura ou o domínio. A mira e a curvatura atuam juntas: a direção inicial aponta para fora e o termo positivo quadrático faz a bola retornar.
 
 | Progresso | X aproximado | Z | Leitura |
 |---|---|---|---|

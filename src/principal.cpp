@@ -1,0 +1,989 @@
+// Bibliotecas graficas conforme o sistema operacional.
+// O jogo usa funcoes exclusivas do FreeGLUT (glutLeaveMainLoop, glutSetOption),
+// entao o FreeGLUT e necessario nos tres sistemas.
+#if defined(_WIN32)
+    // Windows: MSYS2 UCRT64 (g++ ... -lfreeglut -lopengl32 -lglu32)
+    #define NOMINMAX   // evita que min/max do windows.h quebrem std::min/std::max
+    #include <GL/freeglut.h>
+    #include <GL/glu.h>
+#elif defined(__APPLE__)
+    // macOS: freeglut via Homebrew + XQuartz
+    #define GL_SILENCE_DEPRECATION   // a Apple marca o OpenGL como obsoleto
+    #include <GL/freeglut.h>
+    #include <OpenGL/glu.h>
+#else
+    // Linux: pacotes freeglut, glu e mesa (g++ ... -lglut -lGLU -lGL)
+    #include <GL/freeglut.h>
+    #include <GL/glu.h>
+#endif
+
+#include "partida.hpp"
+#include "apresentacao.hpp"
+#include "desenho_interface.hpp"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+using namespace falta;
+using Retangulo = tela::Retangulo;
+Partida partida;
+ParametrosCobranca parametros = partida.fase().parametrosIniciais;
+const Cobranca& cobranca = partida.cobranca();
+const Cenario& cenarioAtual() { return partida.fase().cenario; }
+bool alturaAjustavel() { return cenarioAtual().mundo.alturaAjustavel; }
+std::array<std::string, 5> entrada{"2.8", "0.75", "-4", "4.8", "0.0"};
+bool entradaValida = true, selecionarTudo = false, mostrarVolumes = false;
+bool mostrarRastro = true;
+bool abaAltura = false, controlesRecolhidos = false, historicoAberto = false;
+int campoArrastado = -1, campoInvalido = -1;
+tela::FaixaGol faixaGol;
+int foco = -1, camera = 0, largura = 1280, altura = 820;
+double escalaInterface = 1.0;
+GLuint grama = 0;
+Evento fimPrevia;
+std::vector<Vetor3> pontosPrevia;
+bool testeGrafico = false;
+int quadroTesteGrafico = 0, codigoSaidaTesteGrafico = 0;
+int etapaTesteGrafico = 0;
+bool goleiroCapturadoNoTeste = false;
+bool saltoCapturadoNoTeste = false;
+int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
+auto instanteAnterior = std::chrono::steady_clock::now();
+void tratarTeclado(unsigned char tecla, int, int);
+void tratarMouse(int botaoMouse, int estado, int px, int py);
+void tratarArraste(int px, int py);
+void tratarTeclaEspecial(int tecla, int, int);
+
+bool painelRecolhido() { return controlesRecolhidos || !partida.podeEditar(); }
+tela::DisposicaoInterface disposicao() { return {largura, altura, painelRecolhido()}; }
+bool podeContinuar() { return faixaGol.podeContinuar(partida); }
+
+std::string formatarNumero(double valor, int precisao = 2) {
+    std::ostringstream saida;
+    saida << std::fixed << std::setprecision(precisao) << valor;
+    return saida.str();
+}
+
+Retangulo botaoFuncao(int i) { return disposicao().funcao(i); }
+Retangulo botaoCamera() { return disposicao().camera(); }
+Retangulo botaoRastro() { return disposicao().rastro(); }
+Retangulo botaoCobrar() { return disposicao().acaoPrincipal(); }
+Retangulo botaoContinuar() { return botaoCobrar(); }
+
+std::vector<int> camposVisiveis() {
+    if (abaAltura && alturaAjustavel()) return {2, 3, 4};
+    if (parametros.curva == TipoCurva::Seno) return {0, 1, 4};
+    if (parametros.curva == TipoCurva::Quadratica) return {0, 4};
+    return {4};
+}
+
+int indiceCampoVisivel(int indice) {
+    const auto campos = camposVisiveis();
+    auto encontrado = std::find(campos.begin(), campos.end(), indice);
+    return encontrado == campos.end() ? -1 : static_cast<int>(encontrado - campos.begin());
+}
+Retangulo campo(int i) {
+    int posicaoCampo = indiceCampoVisivel(i);
+    if (posicaoCampo < 0) return {-2000, -2000, 0, 0};
+    return disposicao().valor(posicaoCampo, static_cast<int>(camposVisiveis().size()));
+}
+Retangulo botaoIncrementar(int i) { auto r = campo(i); return {r.x + r.largura - 24, r.y, 24, r.altura / 2}; }
+Retangulo botaoDecrementar(int i) { auto r = botaoIncrementar(i); r.y += r.altura; return r; }
+Retangulo deslizante(int i) {
+    int posicaoCampo = indiceCampoVisivel(i);
+    if (posicaoCampo < 0) return {-2000, -2000, 0, 0};
+    return disposicao().deslizante(posicaoCampo, static_cast<int>(camposVisiveis().size()));
+}
+
+bool campoHabilitado(int i) {
+    if (i == 4) return true;
+    if (i >= 2) return alturaAjustavel();
+    return parametros.curva != TipoCurva::Reta && (i == 0 || parametros.curva == TipoCurva::Seno);
+}
+
+int proximoCampo(int atual) {
+    const auto campos = camposVisiveis();
+    auto encontrado = std::find(campos.begin(), campos.end(), atual);
+    return encontrado == campos.end() || ++encontrado == campos.end() ? campos.front() : *encontrado;
+}
+
+void atualizarPrevia() {
+    pontosPrevia = gerarPrevia(parametros, cenarioAtual(), fimPrevia, partida.fase().previa.fim);
+}
+
+void validarEntrada() {
+    campoInvalido = -1;
+    ParametrosCobranca candidato = parametros;
+    auto parametroLateral = interpretarNumero(entrada[0]), frequencia = interpretarNumero(entrada[1]);
+    if (campoHabilitado(0)) {
+        if (!parametroLateral) { entradaValida = false; campoInvalido = 0; return; }
+        candidato.parametroLateral = *parametroLateral;
+    }
+    if (campoHabilitado(1)) {
+        if (!frequencia) { entradaValida = false; campoInvalido = 1; return; }
+        candidato.frequencia = *frequencia;
+    }
+    if (alturaAjustavel()) {
+        auto a = interpretarNumero(entrada[2]), b = interpretarNumero(entrada[3]);
+        if (!a || !b) { entradaValida = false; campoInvalido = !a ? 2 : 3; return; }
+        candidato.alturaA = *a;
+        candidato.alturaB = *b;
+    }
+    auto mira = interpretarNumero(entrada[4]);
+    if (!mira) { entradaValida = false; campoInvalido = 4; return; }
+    candidato.miraGraus = *mira;
+    entradaValida = parametrosValidos(candidato);
+    if (entradaValida) {
+        parametros = candidato;
+        atualizarPrevia();
+    }
+}
+
+void escolherFuncao(TipoCurva curva) {
+    if (!partida.podeEditar()) return;
+    parametros.curva = curva;
+    parametros.parametroLateral = curva == TipoCurva::Quadratica ? -3.0 : 2.8;
+    parametros.frequencia = 0.75;
+    entrada[0] = formatarNumero(parametros.parametroLateral); entrada[1] = formatarNumero(parametros.frequencia);
+    foco = -1; abaAltura = false; controlesRecolhidos = false;
+    validarEntrada();
+}
+
+void alterarParametro(int i, double direcao) {
+    if (!partida.podeEditar() || !campoHabilitado(i)) return;
+    auto numeroInterpretado = interpretarNumero(entrada[i]);
+    const std::array<double, 5> valores{parametros.parametroLateral, parametros.frequencia, parametros.alturaA, parametros.alturaB, parametros.miraGraus};
+    double atual = numeroInterpretado.value_or(valores[i]);
+    double limite = parametros.curva == TipoCurva::Seno ? 5.0 : 8.0;
+    double inferior = i == 0 ? -limite : i == 1 ? 0.25 : i == 2 ? -12 : i == 3 ? 1 : -20;
+    double superior = i == 0 ? limite : i == 1 ? 2.5 : i == 2 ? -1 : i == 3 ? 12 : 20;
+    double proximo = std::clamp(atual + direcao * (i == 4 ? .5 : .25), inferior, superior);
+    entrada[i] = formatarNumero(proximo);
+    validarEntrada();
+}
+
+void alterarMira(double delta) {
+    if (!partida.podeEditar()) return;
+    parametros.miraGraus = std::clamp(parametros.miraGraus + delta, -20.0, 20.0);
+    entrada[4] = formatarNumero(parametros.miraGraus);
+    validarEntrada();
+}
+
+void cobrar() {
+    if (!entradaValida || !partida.podeCobrar()) return;
+    foco = -1; campoArrastado = -1; historicoAberto = false;
+    if (partida.iniciarCobranca(parametros)) instanteAnterior = std::chrono::steady_clock::now();
+}
+
+void executarProximaAcao() {
+    if (faixaGol.ativa()) return;
+    if (partida.estado() == EstadoPartida::TentativaEncerrada) {
+        if (partida.proximaTentativa()) { foco = -1; controlesRecolhidos = false; validarEntrada(); }
+        return;
+    }
+    bool mudou = partida.estado() == EstadoPartida::FaseConcluida ? partida.proximaFase() : partida.reiniciarCampanha();
+    if (mudou) {
+        parametros = partida.fase().parametrosIniciais;
+        entrada = {formatarNumero(parametros.parametroLateral), formatarNumero(parametros.frequencia), formatarNumero(parametros.alturaA), formatarNumero(parametros.alturaB), formatarNumero(parametros.miraGraus)};
+        foco = -1; campoArrastado = -1; controlesRecolhidos = false; historicoAberto = false;
+        abaAltura = alturaAjustavel(); faixaGol.reiniciar();
+        validarEntrada();
+    }
+}
+
+bool telaResultado() {
+    return partida.estado() == EstadoPartida::Vitoria || partida.estado() == EstadoPartida::Derrota ||
+           partida.estado() == EstadoPartida::FaseConcluida;
+}
+
+Retangulo cartaoResultado() {
+    auto areaCampo = disposicao().areaCampo();
+    double larguraCartao = std::min(540.0, areaCampo.largura - 48);
+    return {(areaCampo.largura - larguraCartao) / 2, areaCampo.y + areaCampo.altura / 2 - 108, larguraCartao, 216};
+}
+
+Retangulo botaoResultado() {
+    auto cartao = cartaoResultado();
+    return {cartao.x + 24, cartao.y + 153, cartao.largura - 48, 39};
+}
+
+void definirCor3D(float r, float g, float b) { glColor3f(r, g, b); }
+
+void desenharCaixa(Vetor3 centro, Vetor3 tamanho, float vermelho, float verde, float azul) {
+    definirCor3D(vermelho, verde, azul);
+    glPushMatrix();
+    glTranslated(centro.x, centro.y, centro.z);
+    glScaled(tamanho.x, tamanho.y, tamanho.z);
+    glutSolidCube(1.0);
+    glPopMatrix();
+}
+
+void desenharEsfera(Vetor3 centro, double raio, float vermelho, float verde, float azul) {
+    definirCor3D(vermelho, verde, azul);
+    glPushMatrix();
+    glTranslated(centro.x, centro.y, centro.z);
+    glutSolidSphere(raio, 24, 18);
+    glPopMatrix();
+}
+
+void desenharJogador(double x, double z, bool cobrador = false, bool goleiro = false, bool movel = false, double elevacao = 0.0) {
+    glPushMatrix(); glTranslated(0, elevacao, 0);
+    float vermelho = goleiro ? 0.97f : cobrador ? 0.15f : 0.85f;
+    float verde = goleiro ? 0.73f : movel ? 0.48f : cobrador ? 0.55f : 0.22f;
+    desenharCaixa({x - 0.16, 0.42, z}, {0.20, 0.64, 0.24}, 0.14f, 0.18f, 0.24f);
+    desenharCaixa({x + 0.16, 0.42, z}, {0.20, 0.64, 0.24}, 0.14f, 0.18f, 0.24f);
+    desenharCaixa({x - 0.16, 0.10, z - 0.07}, {0.24, 0.18, 0.36}, 0.07f, 0.09f, 0.12f);
+    desenharCaixa({x + 0.16, 0.10, z - 0.07}, {0.24, 0.18, 0.36}, 0.07f, 0.09f, 0.12f);
+    desenharCaixa({x, 1.10, z}, {0.61, 0.72, 0.39}, vermelho, verde, 0.32f);
+    double alturaBracos = goleiro && elevacao > 0.02 ? 1.5 : 1.07;
+    desenharCaixa({x - 0.39, alturaBracos, z}, {0.16, 0.64, 0.23}, vermelho, verde, 0.32f);
+    desenharCaixa({x + 0.39, alturaBracos, z}, {0.16, 0.64, 0.23}, vermelho, verde, 0.32f);
+    desenharEsfera({x, 1.65, z}, 0.22, 0.85f, 0.64f, 0.45f);
+    if (goleiro) {
+        double alturaMao = elevacao > 0.02 ? 1.8 : 1.07;
+        desenharEsfera({x - 0.47, alturaMao, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
+        desenharEsfera({x + 0.47, alturaMao, z - 0.05}, 0.08, 0.95f, 0.95f, 0.86f);
+    }
+    glPopMatrix();
+}
+
+void desenharCaixaAramada(const CaixaAlinhada& b) {
+    Vetor3 centro = (b.minimo + b.maximo) * 0.5, tamanho = b.maximo - b.minimo;
+    glPushMatrix();
+    glTranslated(centro.x, centro.y, centro.z);
+    glScaled(tamanho.x, tamanho.y, tamanho.z);
+    glutWireCube(1.0);
+    glPopMatrix();
+}
+
+void prepararTextura() {
+    std::array<unsigned char, 64 * 64 * 3> pixels{};
+    unsigned semente = 2026;
+    for (int y = 0; y < 64; ++y) for (int x = 0; x < 64; ++x) {
+        semente = semente * 1664525u + 1013904223u;
+        int ruido = static_cast<int>((semente >> 24) % 17);
+        std::size_t i = static_cast<std::size_t>((y * 64 + x) * 3);
+        pixels[i] = static_cast<unsigned char>(35 + ruido);
+        pixels[i + 1] = static_cast<unsigned char>(95 + ruido + ((y / 16) % 2) * 16);
+        pixels[i + 2] = static_cast<unsigned char>(55 + ruido);
+    }
+    glGenTextures(1, &grama);
+    glBindTexture(GL_TEXTURE_2D, grama);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 64, 64, 0, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+}
+
+void desenharCampo() {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, grama);
+    definirCor3D(0.95f, 0.95f, 0.95f);
+    glNormal3d(0, 1, 0);
+    glBegin(GL_QUADS);
+    glTexCoord2d(0, 0); glVertex3d(-13, 0, -5);
+    glTexCoord2d(0, 8); glVertex3d(-13, 0, 29);
+    glTexCoord2d(6, 8); glVertex3d(13, 0, 29);
+    glTexCoord2d(6, 0); glVertex3d(13, 0, -5);
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_LIGHTING);
+    definirCor3D(0.77f, 0.91f, 0.81f);
+    glLineWidth(1.5f);
+    auto retangulo3D = [](double esquerda, double direita, double fundos, double frente) {
+        glBegin(GL_LINE_LOOP);
+        glVertex3d(esquerda, 0.015, fundos); glVertex3d(direita, 0.015, fundos);
+        glVertex3d(direita, 0.015, frente); glVertex3d(esquerda, 0.015, frente);
+        glEnd();
+    };
+    retangulo3D(-11, 11, 0, 27);
+    retangulo3D(-8, 8, 0, 8);
+    retangulo3D(-4.5, 4.5, 0, 3);
+    glEnable(GL_LIGHTING);
+}
+
+void desenharGol() {
+    for (auto b : travesDoGol(cenarioAtual().mundo))
+        desenharCaixa((b.minimo + b.maximo) * 0.5, b.maximo - b.minimo, 0.91f, 0.94f, 0.94f);
+    glDisable(GL_LIGHTING);
+    glLineWidth(1.0f);
+    definirCor3D(0.45f, 0.62f, 0.61f);
+    const double metade = cenarioAtual().mundo.larguraGol / 2.0;
+    glBegin(GL_LINES);
+    for (double x = -metade; x <= metade + 0.01; x += 0.3) {
+        glVertex3d(x, 0, -1.8); glVertex3d(x, cenarioAtual().mundo.alturaGol, -1.8);
+    }
+    for (double y = 0; y <= cenarioAtual().mundo.alturaGol + 0.01; y += 0.3) {
+        glVertex3d(-metade, y, -1.8); glVertex3d(metade, y, -1.8);
+    }
+    for (double x : {-metade, metade}) {
+        glVertex3d(x, cenarioAtual().mundo.alturaGol, 0);
+        glVertex3d(x, cenarioAtual().mundo.alturaGol, -1.8);
+        glVertex3d(x, 0, -1.8); glVertex3d(x, cenarioAtual().mundo.alturaGol, -1.8);
+    }
+    glEnd();
+    glEnable(GL_LIGHTING);
+}
+
+void desenharTrajetoria() {
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    const auto& politica = partida.fase().previa;
+    const double distancia = cenarioAtual().mundo.distancia;
+    const auto progressoDoPonto = [distancia](Vetor3 p) { return 1.0 - p.z / distancia; };
+    for (bool noChao : {true, false}) {
+        glLineWidth(noChao ? 1.0f : 3.0f);
+        glBegin(GL_LINES);
+        for (std::size_t i = 1; i < pontosPrevia.size(); ++i) {
+            double u = (progressoDoPonto(pontosPrevia[i - 1]) + progressoDoPonto(pontosPrevia[i])) * .5;
+            if (!trechoPreviaVisivel(politica, u)) continue;
+            for (auto p : {pontosPrevia[i - 1], pontosPrevia[i]}) {
+                float opacidade = static_cast<float>(opacidadePrevia(politica, progressoDoPonto(p)));
+                if (noChao) glColor4f(.24f, .50f, .46f, opacidade * .7f);
+                else glColor4f(entradaValida ? .98f : .80f, entradaValida ? .80f : .42f, .25f, opacidade);
+                glVertex3d(p.x, noChao ? .025 : p.y, p.z);
+            }
+        }
+        glEnd();
+    }
+    for (std::size_t i = 0; i < pontosPrevia.size(); i += 14) {
+        auto p = pontosPrevia[i];
+        double u = progressoDoPonto(p);
+        if (u > politica.inicioDesvanecimento || opacidadePrevia(politica, u) <= 0) continue;
+        glColor4f(1.0f, .88f, .46f, static_cast<float>(opacidadePrevia(politica, u)));
+        glPushMatrix(); glTranslated(p.x, p.y, p.z);
+        glutSolidSphere(0.045, 8, 6); glPopMatrix();
+    }
+    double opacidadeMarcador = opacidadePrevia(politica, fimPrevia.progresso);
+    if ((fimPrevia.tipoResultado == ResultadoCobranca::Adversario || fimPrevia.tipoResultado == ResultadoCobranca::Trave) && opacidadeMarcador > 0) {
+        glColor4f(.95f, .30f, .25f, static_cast<float>(opacidadeMarcador));
+        auto p = fimPrevia.posicao;
+        glPushMatrix(); glTranslated(p.x, p.y, p.z); glutSolidSphere(.12, 12, 8); glPopMatrix();
+    }
+    const std::vector<Vetor3>* percurso = cobranca.emVoo() ? &cobranca.percurso() :
+        partida.ultimaCobranca() ? &partida.ultimaCobranca()->pontos : nullptr;
+    if (mostrarRastro && percurso && !percurso->empty()) {
+        glColor4f(.24f, .68f, 1.0f, .76f); glLineWidth(1.8f);
+        glBegin(GL_LINE_STRIP);
+        for (auto p : *percurso) glVertex3d(p.x, p.y, p.z);
+        glEnd();
+        if (!cobranca.emVoo()) {
+            auto p = percurso->back();
+            glPushMatrix(); glTranslated(p.x, p.y, p.z); glutSolidSphere(.10, 12, 8); glPopMatrix();
+        }
+    }
+    glDepthMask(GL_TRUE); glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+
+void desenharBola() {
+    const auto& p = cobranca.emVoo() || cobranca.encerrada() ? cobranca.parametros() : parametros;
+    Vetor3 centro = calcularPosicao(p, cenarioAtual().mundo, cobranca.progresso());
+    desenharEsfera(centro, cenarioAtual().mundo.raio, 0.98f, 0.98f, 0.90f);
+    glDisable(GL_LIGHTING);
+    definirCor3D(0.12f, 0.18f, 0.21f);
+    glPushMatrix(); glTranslated(centro.x, centro.y, centro.z);
+    glutWireSphere(cenarioAtual().mundo.raio * 1.008, 8, 4);
+    glPopMatrix();
+    glEnable(GL_LIGHTING);
+}
+
+void desenharMundo() {
+    const auto painel = disposicao();
+    glViewport(0, painel.baseViewport, largura, painel.alturaViewport);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity();
+    double proporcaoTela = static_cast<double>(largura) / painel.alturaViewport;
+    if (camera == 0) gluPerspective(47, proporcaoTela, 0.1, 120);
+    else {
+        double meiaAltura = camera == 1 ? 17.5 : std::max(5.0, 17.0 / proporcaoTela);
+        glOrtho(-meiaAltura * proporcaoTela, meiaAltura * proporcaoTela, -meiaAltura, meiaAltura, 0.1, 120);
+    }
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    if (camera == 0) gluLookAt(cenarioAtual().mundo.xInicial * 0.65, 16, 40,
+                              cenarioAtual().mundo.xInicial * 0.18, 0.8, 11, 0, 1, 0);
+    else if (camera == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
+    else gluLookAt(42, 4, 12, 0, 4, 12, 0, 1, 0);
+    GLfloat luzSolar[] = {-8, 18, 16, 0};
+    glLightfv(GL_LIGHT0, GL_POSITION, luzSolar);
+    glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
+    desenharCampo(); desenharGol();
+    for (auto adversario : cenarioAtual().adversarios) desenharJogador(adversario.x, adversario.z);
+    for (const auto& patrulha : cenarioAtual().adversariosMoveis) {
+        auto adversario = posicaoAdversarioMovel(patrulha, cobranca.tempoCenario());
+        desenharJogador(adversario.x, adversario.z, false, false, true);
+        glDisable(GL_LIGHTING); definirCor3D(0.98f, 0.65f, 0.28f); glLineWidth(2.0f);
+        glBegin(GL_LINES);
+        glVertex3d(patrulha.centro.x - patrulha.amplitude, 0.035, patrulha.centro.z);
+        glVertex3d(patrulha.centro.x + patrulha.amplitude, 0.035, patrulha.centro.z);
+        glEnd(); glEnable(GL_LIGHTING);
+    }
+    if (cenarioAtual().goleiro.habilitado)
+        desenharJogador(cobranca.goleiro().x(), cenarioAtual().goleiro.z, false, true, false, cobranca.goleiro().elevacao());
+    desenharJogador(cenarioAtual().mundo.xInicial - 0.7, cenarioAtual().mundo.distancia + 1.0, true);
+    desenharTrajetoria(); desenharBola();
+    if (mostrarVolumes) {
+        glDisable(GL_LIGHTING); definirCor3D(0.95f, 0.36f, 0.40f); glLineWidth(1.4f);
+        for (auto o : cenarioAtual().adversarios) desenharCaixaAramada(caixaAdversario(o));
+        for (const auto& o : cenarioAtual().adversariosMoveis)
+            desenharCaixaAramada(caixaAdversario(posicaoAdversarioMovel(o, cobranca.tempoCenario())));
+        for (auto b : travesDoGol(cenarioAtual().mundo)) desenharCaixaAramada(b);
+        if (cenarioAtual().goleiro.habilitado) {
+            definirCor3D(0.4f, 0.94f, 0.88f);
+            desenharCaixaAramada(caixaGoleiro(cobranca.goleiro().x(), cenarioAtual().goleiro, cobranca.goleiro().elevacao()));
+            double alvo = cobranca.goleiro().alvo(), z = cenarioAtual().goleiro.z;
+            glBegin(GL_LINES);
+            glVertex3d(alvo - 0.25, 0.04, z); glVertex3d(alvo + 0.25, 0.04, z);
+            glVertex3d(alvo, 0.04, z - 0.25); glVertex3d(alvo, 0.04, z + 0.25);
+            glVertex3d(-cenarioAtual().mundo.larguraGol / 2, 0.04, z + cenarioAtual().goleiro.distanciaPercepcao);
+            glVertex3d(cenarioAtual().mundo.larguraGol / 2, 0.04, z + cenarioAtual().goleiro.distanciaPercepcao);
+            glEnd();
+        }
+    }
+}
+
+void desenharInterface() {
+    glViewport(0, 0, largura, altura);
+    glDisable(GL_LIGHTING); glDisable(GL_DEPTH_TEST); glDisable(GL_TEXTURE_2D);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity();
+    glOrtho(0, largura / escalaInterface, altura / escalaInterface, 0, -1, 1);
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    const tela::EstadoPainel estado{entrada, abaAltura, painelRecolhido(), historicoAberto, mostrarRastro,
+                             entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera};
+    tela::desenharPainel(disposicao(), partida, parametros, estado, faixaGol);
+}
+
+bool capturarTela(const std::string& percurso) {
+    std::vector<unsigned char> dados(static_cast<std::size_t>(largura * altura * 3));
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadBuffer(GL_BACK);
+    glReadPixels(0, 0, largura, altura, GL_RGB, GL_UNSIGNED_BYTE, dados.data());
+    std::ofstream saida(percurso, std::ios::binary);
+    if (!saida) return false;
+    saida << "P6\n" << largura << ' ' << altura << "\n255\n";
+    for (int y = altura - 1; y >= 0; --y)
+        saida.write(reinterpret_cast<const char*>(dados.data() + y * largura * 3), largura * 3);
+    return static_cast<bool>(saida);
+}
+
+void verificarTesteGrafico(bool condicao, const char* mensagem) {
+    if (!condicao) { std::cerr << "SMOKE_FAIL=" << mensagem << '\n'; codigoSaidaTesteGrafico = 1; }
+}
+
+void clicarNoTeste(Retangulo retanguloEntrada) {
+    tratarMouse(GLUT_LEFT_BUTTON, GLUT_DOWN,
+          static_cast<int>((retanguloEntrada.x + retanguloEntrada.largura / 2) * escalaInterface),
+          static_cast<int>((retanguloEntrada.y + retanguloEntrada.altura / 2) * escalaInterface));
+    tratarMouse(GLUT_LEFT_BUTTON, GLUT_UP, 0, 0);
+}
+
+void editarCampoNoTeste(int indice, const std::string& valor) {
+    if (indice < 4) clicarNoTeste(disposicao().aba(indice >= 2 ? 1 : 0));
+    clicarNoTeste(campo(indice));
+    for (unsigned char c : valor) tratarTeclado(c, 0, 0);
+}
+
+void executarEtapaTesteGrafico() {
+    verificarTesteGrafico(glGetError() == GL_NO_ERROR, "erro OpenGL");
+    if (faixaGol.ativa() && faixaGol.progresso() > .2 && faixaGol.progresso() < .7 &&
+        faseFaixaCapturada != static_cast<int>(partida.indiceFase())) {
+        faseFaixaCapturada = static_cast<int>(partida.indiceFase()); ++quantidadeFaixasCapturadas;
+        verificarTesteGrafico(capturarTela("build/smoke-goal-banner-phase" + std::to_string(partida.indiceFase() + 1) + ".ppm"), "captura faixa de gol");
+        auto fase = partida.indiceFase(); auto tentativas = partida.tentativasUsadas();
+        tratarTeclado('r', 0, 0); clicarNoTeste(botaoResultado()); clicarNoTeste(botaoCobrar());
+        verificarTesteGrafico(partida.indiceFase() == fase && partida.tentativasUsadas() == tentativas,
+                   "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
+    }
+    if (quadroTesteGrafico < 3) {
+        const std::array<std::string, 3> nomes{"3d", "xz", "yz"};
+        verificarTesteGrafico(capturarTela("build/smoke-" + nomes[quadroTesteGrafico] + ".ppm"), "captura inicial");
+        camera = (quadroTesteGrafico + 1) % 3;
+        if (quadroTesteGrafico == 2) {
+            auto trilho = deslizante(1);
+            tratarMouse(GLUT_LEFT_BUTTON, GLUT_DOWN, static_cast<int>(trilho.x * escalaInterface), static_cast<int>((trilho.y + 12) * escalaInterface));
+            tratarArraste(static_cast<int>((trilho.x + trilho.largura) * escalaInterface), 0);
+            tratarMouse(GLUT_LEFT_BUTTON, GLUT_UP, 0, 0);
+            verificarTesteGrafico(parametros.frequencia == 2.5 && campoArrastado == -1, "arrastar deslizante usa faixa e soltar encerra arraste");
+            editarCampoNoTeste(1, "0.75"); tratarTeclado('\r', 0, 0);
+            editarCampoNoTeste(4, "-1,5"); tratarTeclado('\r', 0, 0);
+            verificarTesteGrafico(entradaValida && parametros.miraGraus == -1.5, "mira editavel aceita virgula e atualiza previa");
+            for (int i = 0; i < 3; ++i) tratarTeclaEspecial(GLUT_KEY_RIGHT, 0, 0);
+            int alturaAnterior = disposicao().alturaViewport;
+            clicarNoTeste(disposicao().alternarPainel());
+            verificarTesteGrafico(painelRecolhido() && disposicao().alturaViewport > alturaAnterior, "recolher libera campo");
+            clicarNoTeste(disposicao().alternarPainel());
+            verificarTesteGrafico(!painelRecolhido() && parametros.miraGraus == 0 && parametros.frequencia == .75,
+                       "reabrir preserva calibracao e atalhos");
+        }
+    } else if (quadroTesteGrafico == 3) {
+        tratarTeclado('r', 0, 0);
+        verificarTesteGrafico(partida.tentativasRestantes() == 3, "R durante preparacao");
+        cobrar(); cobrar();
+        verificarTesteGrafico(partida.tentativasUsadas() == 1, "disparo contado uma vez");
+    } else if (etapaTesteGrafico == 0 && partida.estado() == EstadoPartida::FaseConcluida) {
+        verificarTesteGrafico(capturarTela("build/smoke-phase-win.ppm"), "captura conclusao da primeira fase");
+        verificarTesteGrafico(partida.tentativasRestantes() == 2, "gol na primeira tentativa");
+        tratarTeclado('1', 0, 0); tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(parametros.curva == TipoCurva::Seno && partida.tentativasUsadas() == 1 && !cobranca.emVoo(),
+                   "conclusao bloqueia edicao e novo chute");
+        if (!cobranca.goleiro().pronto()) {
+            tratarTeclado('r', 0, 0);
+            verificarTesteGrafico(partida.estado() == EstadoPartida::FaseConcluida, "aguarda retorno antes de avancar");
+        }
+        std::cout << "SMOKE_PHASE1_COMPLETE=PASS\n";
+        etapaTesteGrafico = 20;
+    } else if (etapaTesteGrafico == 20 && podeContinuar()) {
+        clicarNoTeste(botaoResultado());
+        verificarTesteGrafico(partida.indiceFase() == 1 && partida.tentativasRestantes() == 3 &&
+                   cenarioAtual().mundo.xInicial == -6.0 && parametros.curva == TipoCurva::Reta,
+                   "segunda fase carrega origem e parametros proprios");
+        etapaTesteGrafico = 21;
+    } else if (etapaTesteGrafico == 21) {
+        verificarTesteGrafico(capturarTela("build/smoke-phase2-wall.ppm"), "captura barreira e rota direta");
+        cobrar();
+        etapaTesteGrafico = 22;
+    } else if (etapaTesteGrafico == 22 && partida.estado() == EstadoPartida::TentativaEncerrada) {
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
+                   "barreira bloqueia chute direto");
+        clicarNoTeste(botaoContinuar()); tratarTeclado('2', 0, 0);
+        editarCampoNoTeste(0, "8"); tratarTeclado('\r', 0, 0);
+        for (int i = 0; i < 51; ++i) tratarTeclaEspecial(GLUT_KEY_LEFT, 0, 0);
+        verificarTesteGrafico(std::abs(parametros.miraGraus + 11.5) < 1e-9 && entradaValida,
+                   "quadratica externa configurada pelos controles");
+        etapaTesteGrafico = 23;
+    } else if (etapaTesteGrafico == 23 && partida.podeCobrar()) {
+        camera = 1;
+        etapaTesteGrafico = 24;
+    } else if (etapaTesteGrafico == 24) {
+        verificarTesteGrafico(capturarTela("build/smoke-phase2-top.ppm"), "captura vista de cima da barreira");
+        camera = 0;
+        etapaTesteGrafico = 25;
+    } else if (etapaTesteGrafico == 25) {
+        verificarTesteGrafico(capturarTela("build/smoke-phase2-curve.ppm"), "captura curva externa");
+        cobrar();
+        etapaTesteGrafico = 26;
+    } else if (etapaTesteGrafico == 26 && partida.estado() == EstadoPartida::FaseConcluida) {
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Gol && partida.indiceFase() == 1 &&
+                   partida.tentativasRestantes() == 1, "quadratica contorna barreira e faz gol");
+        verificarTesteGrafico(capturarTela("build/smoke-phase2-goal.ppm"), "captura gol da segunda fase");
+        std::cout << "SMOKE_PHASE2_WALL=PASS\nSMOKE_PHASE2_QUADRATIC_GOAL=PASS\n";
+        etapaTesteGrafico = 30;
+    } else if (etapaTesteGrafico == 30 && podeContinuar()) {
+        clicarNoTeste(botaoResultado());
+        verificarTesteGrafico(partida.indiceFase() == 2 && partida.quantidadeFases() == 5 && partida.tentativasRestantes() == 3 &&
+                   alturaAjustavel() && cenarioAtual().goleiro.saltoHabilitado && parametros.curva == TipoCurva::Reta,
+                   "terceira fase carrega altura e salto");
+        etapaTesteGrafico = 31;
+    } else if (etapaTesteGrafico == 31) {
+        verificarTesteGrafico(capturarTela("build/smoke-corner-wall.ppm"), "captura arco baixo bloqueado");
+        cobrar();
+        etapaTesteGrafico = 32;
+    } else if (etapaTesteGrafico == 32 && partida.estado() == EstadoPartida::TentativaEncerrada) {
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
+                   "arco baixo encontra barreira");
+        clicarNoTeste(botaoContinuar());
+        double yAnterior = pontosPrevia.back().y;
+        editarCampoNoTeste(2, "-"); cobrar();
+        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && partida.tentativasRestantes() == 2 &&
+                   pontosPrevia.back().y == yAnterior, "A incompleto conserva previa e bloqueia chute");
+        tratarTeclado('\t', 0, 0);
+        verificarTesteGrafico(foco == 3, "Tab percorre campos verticais com reta selecionada");
+        tratarTeclado('8', 0, 0); tratarTeclado('\r', 0, 0);
+        editarCampoNoTeste(2, "-6");
+        verificarTesteGrafico(entradaValida && parametros.alturaA == -6 && parametros.alturaB == 8,
+                   "altura atualiza antes do Enter");
+        tratarTeclado('\r', 0, 0);
+        clicarNoTeste(botaoIncrementar(2)); clicarNoTeste(botaoDecrementar(2));
+        verificarTesteGrafico(parametros.alturaA == -6, "botoes de altura usam mesmo parametro");
+        camera = 2;
+        etapaTesteGrafico = 33;
+    } else if (etapaTesteGrafico == 33) {
+        verificarTesteGrafico(partida.ultimaCobranca() && partida.ultimaCobranca()->tentativa == 1 &&
+                   partida.ultimaCobranca()->parametros.alturaA == -4 && partida.ultimaCobranca()->parametros.alturaB == 4.8 &&
+                   parametros.alturaA == -6 && parametros.alturaB == 8,
+                   "rastro mantem parametros anteriores durante novo ajuste");
+        verificarTesteGrafico(1.0 - pontosPrevia.back().z / cenarioAtual().mundo.distancia <= partida.fase().previa.fim + 1e-10 &&
+                   fimPrevia.tipoResultado == ResultadoCobranca::Nenhum, "previa parcial nao revela chegada ou marcador oculto");
+        verificarTesteGrafico(capturarTela("build/smoke-corner-side.ppm"), "captura arco acima do travessao e descida");
+        tratarTeclado('h', 0, 0);
+        verificarTesteGrafico(!mostrarRastro && partida.ultimaCobranca()->tentativa == 1 && partida.tentativasRestantes() == 2,
+                   "H oculta somente desenho, sem apagar registro ou consumir tentativa");
+        etapaTesteGrafico = 133;
+    } else if (etapaTesteGrafico == 133) {
+        verificarTesteGrafico(capturarTela("build/smoke-history-hidden.ppm"), "captura rastro oculto");
+        clicarNoTeste(botaoRastro());
+        verificarTesteGrafico(mostrarRastro && partida.ultimaCobranca()->tentativa == 1, "botao restaura rastro");
+        camera = 1;
+        etapaTesteGrafico = 134;
+    } else if (etapaTesteGrafico == 134) {
+        verificarTesteGrafico(capturarTela("build/smoke-history-top.ppm"), "captura mesma previa limitada em XZ");
+        clicarNoTeste(disposicao().historico());
+        verificarTesteGrafico(historicoAberto, "historico abre sob consulta");
+        etapaTesteGrafico = 135;
+    } else if (etapaTesteGrafico == 135) {
+        verificarTesteGrafico(capturarTela("build/smoke-history-panel.ppm"), "captura ficha de historico");
+        clicarNoTeste(disposicao().rastroHistorico());
+        verificarTesteGrafico(!mostrarRastro && partida.ultimaCobranca() && partida.ultimaCobranca()->tentativa == 1,
+                   "ficha oculta rastro sem apagar cobranca");
+        clicarNoTeste(disposicao().rastroHistorico());
+        tratarTeclado(27, 0, 0);
+        verificarTesteGrafico(!historicoAberto && mostrarRastro, "Esc fecha ficha sem sair do jogo");
+        camera = 2;
+        glutReshapeWindow(1050, 650);
+        etapaTesteGrafico = 34;
+    } else if (etapaTesteGrafico == 34 && partida.podeCobrar()) {
+        verificarTesteGrafico(largura == 1050 && altura == 650, "painel de quatro campos redimensionado");
+        verificarTesteGrafico(capturarTela("build/smoke-corner-resize.ppm"), "captura controles verticais reduzidos");
+        camera = 0;
+        cobrar();
+        etapaTesteGrafico = 35;
+    } else if (etapaTesteGrafico == 35) {
+        if (cobranca.emVoo()) {
+            verificarTesteGrafico(!partida.ultimaCobranca() && !cobranca.percurso().empty() &&
+                       1.0 - cobranca.percurso().back().z / cenarioAtual().mundo.distancia <= cobranca.progresso() + 1e-10,
+                       "rastro em voo substitui anterior e acompanha somente bola percorrida");
+        }
+        if (!saltoCapturadoNoTeste && cobranca.emVoo() && cobranca.goleiro().elevacao() > .25) {
+            saltoCapturadoNoTeste = true;
+            verificarTesteGrafico(capturarTela("build/smoke-corner-jump.ppm"), "captura salto observado");
+        }
+        if (partida.estado() == EstadoPartida::TentativaEncerrada) {
+            verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Defesa && cobranca.goleiro().saltou() &&
+                       partida.tentativasRestantes() == 1, "salto defende bola central alta");
+            tratarTeclado('r', 0, 0); tratarTeclado('2', 0, 0);
+            editarCampoNoTeste(0, "8"); tratarTeclado('\r', 0, 0);
+            for (int i = 0; i < 53; ++i) tratarTeclaEspecial(GLUT_KEY_LEFT, 0, 0);
+            verificarTesteGrafico(parametros.alturaA == -6 && parametros.alturaB == 8 &&
+                       std::abs(parametros.miraGraus + 12.5) < 1e-9, "trocar funcao lateral preserva altura");
+            glutReshapeWindow(1280, 820);
+            etapaTesteGrafico = 36;
+        }
+    } else if (etapaTesteGrafico == 36 && partida.podeCobrar()) {
+        camera = 1;
+        etapaTesteGrafico = 37;
+    } else if (etapaTesteGrafico == 37) {
+        verificarTesteGrafico(capturarTela("build/smoke-corner-top.ppm"), "captura contorno XZ");
+        camera = 0;
+        etapaTesteGrafico = 38;
+    } else if (etapaTesteGrafico == 38) {
+        verificarTesteGrafico(partida.ultimaCobranca() && partida.ultimaCobranca()->tentativa == 2 &&
+                   partida.ultimaCobranca()->resultado.tipoResultado == ResultadoCobranca::Defesa, "defesa registrada antes da ultima tentativa");
+        verificarTesteGrafico(capturarTela("build/smoke-corner-curve.ppm"), "captura curva e altura ajustadas");
+        cobrar(); etapaTesteGrafico = 39;
+    } else if (etapaTesteGrafico == 39 && partida.estado() == EstadoPartida::FaseConcluida) {
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Gol && partida.tentativasRestantes() == 0 && saltoCapturadoNoTeste,
+                   "gol no angulo na terceira tentativa avanca para zigue-zague");
+        verificarTesteGrafico(capturarTela("build/smoke-corner-goal.ppm"), "captura gol no canto superior");
+        std::cout << "SMOKE_HEIGHT_INPUT=PASS\nSMOKE_KEEPER_JUMP=PASS\nSMOKE_CORNER_GOAL=PASS\n";
+        etapaTesteGrafico = 40;
+    } else if (etapaTesteGrafico == 40 && podeContinuar()) {
+        clicarNoTeste(botaoResultado());
+        auto indice = partida.indiceFase();
+        verificarTesteGrafico(indice >= 3 && indice <= 4 && partida.tentativasRestantes() == 3 &&
+                   !cenarioAtual().adversariosMoveis.empty() && !partida.ultimaCobranca(),
+                   "fase avancada carrega patrulhas e limpa historico anterior");
+        tratarTeclado('3', 0, 0);
+        editarCampoNoTeste(0, "4"); tratarTeclado('\r', 0, 0);
+        editarCampoNoTeste(1, indice == 3 ? "1.75" : "2.25"); tratarTeclado('\r', 0, 0);
+        for (int i = 0; i < 4; ++i) tratarTeclaEspecial(indice == 3 ? GLUT_KEY_RIGHT : GLUT_KEY_LEFT, 0, 0);
+        verificarTesteGrafico(entradaValida, "parametros avancados configurados pelos controles");
+        camera = 1;
+        etapaTesteGrafico = 41;
+    } else if (etapaTesteGrafico == 41) {
+        verificarTesteGrafico(1 - pontosPrevia.back().z / cenarioAtual().mundo.distancia <= partida.fase().previa.fim + 1e-10,
+                   "limite visual diminui nas fases finais");
+        if (partida.indiceFase() == 4)
+            verificarTesteGrafico(cenarioAtual().adversarios.size() == 24, "quinta carrega adversarios dispersos");
+        verificarTesteGrafico(capturarTela("build/smoke-phase" + std::to_string(partida.indiceFase() + 1) + "-top.ppm"),
+                   "captura corredores e patrulhas XZ");
+        camera = 0;
+        etapaTesteGrafico = 42;
+    } else if (etapaTesteGrafico == 42) {
+        const double ciclo = std::fmod(cobranca.tempoCenario(), 4.0);
+        if (ciclo >= 1.0 - 1e-9 && ciclo < 1.025 && partida.podeCobrar()) {
+            verificarTesteGrafico(capturarTela("build/smoke-phase" + std::to_string(partida.indiceFase() + 1) + "-curve.ppm"),
+                       "captura momento de cobranca avancada");
+            tratarTeclado(' ', 0, 0);
+            verificarTesteGrafico(partida.tentativasUsadas() == 1, "esperar ciclo nao consome tentativa");
+            etapaTesteGrafico = 43;
+        }
+    } else if (etapaTesteGrafico == 43 && telaResultado()) {
+        auto indice = partida.indiceFase();
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Gol &&
+                   partida.estado() == (indice == 4 ? EstadoPartida::Vitoria : EstadoPartida::FaseConcluida),
+                   "gol avancado e vitoria somente na quinta");
+        verificarTesteGrafico(capturarTela("build/smoke-phase" + std::to_string(indice + 1) + "-goal.ppm"), "captura gol avancado");
+        std::cout << "SMOKE_PHASE" << indice + 1 << "_TIMED_GOAL=PASS\n";
+        if (indice == 4) std::cout << "SMOKE_PHASE5_IRREGULAR=PASS\n";
+        etapaTesteGrafico = indice == 4 ? 1 : 40;
+    } else if (etapaTesteGrafico == 1 && podeContinuar()) {
+        clicarNoTeste(botaoResultado());
+        verificarTesteGrafico(partida.podeEditar() && partida.tentativasRestantes() == 3, "reiniciar vitoria");
+        editarCampoNoTeste(0, "-");
+        cobrar();
+        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && partida.tentativasRestantes() == 3,
+                   "entrada invalida nao consome tentativa");
+        etapaTesteGrafico = 2;
+    } else if (etapaTesteGrafico == 2) {
+        verificarTesteGrafico(capturarTela("build/smoke-invalid.ppm"), "captura entrada invalida");
+        tratarTeclado('2', 0, 0);
+        verificarTesteGrafico(entradaValida && std::abs(parametros.parametroLateral + 2) < 1e-9, "atualizacao sem Enter");
+        tratarTeclado('\r', 0, 0); tratarTeclado('2', 0, 0);
+        verificarTesteGrafico(parametros.curva == TipoCurva::Quadratica, "seletor quadratica");
+        tratarTeclado('1', 0, 0);
+        glutReshapeWindow(1050, 650);
+        etapaTesteGrafico = 3;
+    } else if (etapaTesteGrafico == 3 && partida.podeCobrar()) {
+        verificarTesteGrafico(largura == 1050 && altura == 650, "redimensionamento");
+        verificarTesteGrafico(capturarTela("build/smoke-resize.ppm"), "captura redimensionamento");
+        tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(partida.tentativasRestantes() == 2, "primeiro chute da nova campanha");
+        etapaTesteGrafico = 4;
+    } else if (etapaTesteGrafico == 4 && partida.estado() == EstadoPartida::TentativaEncerrada) {
+        verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
+                   "bloqueio consome uma tentativa");
+        verificarTesteGrafico(capturarTela("build/smoke-blocked.ppm"), "captura bloqueio");
+        tratarTeclado('3', 0, 0); tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(parametros.curva == TipoCurva::Reta && partida.tentativasRestantes() == 2,
+                   "resultado requer continuar antes de editar");
+        clicarNoTeste(botaoContinuar()); tratarTeclado('3', 0, 0);
+        editarCampoNoTeste(1, "1.5"); tratarTeclado('\r', 0, 0);
+        if (!cobranca.goleiro().pronto()) {
+            cobrar();
+            verificarTesteGrafico(!cobranca.emVoo() && partida.tentativasRestantes() == 2, "retorno bloqueia chute sem consumir");
+        }
+        etapaTesteGrafico = 5;
+    } else if (etapaTesteGrafico == 5 && partida.podeCobrar()) {
+        tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(partida.tentativasRestantes() == 1, "segundo chute consome tentativa");
+        etapaTesteGrafico = 6;
+    } else if (etapaTesteGrafico == 6) {
+        if (!goleiroCapturadoNoTeste && cobranca.emVoo() && cobranca.progresso() > .90 &&
+            cobranca.goleiro().estado() == EstadoGoleiro::Defendendo) {
+            mostrarVolumes = true;
+            goleiroCapturadoNoTeste = true;
+        } else if (mostrarVolumes && cobranca.emVoo()) {
+            verificarTesteGrafico(capturarTela("build/smoke-keeper-tracking.ppm"), "captura IA");
+            mostrarVolumes = false;
+        }
+        if (partida.estado() == EstadoPartida::TentativaEncerrada) {
+            verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Defesa && partida.tentativasRestantes() == 1,
+                       "defesa deixa uma tentativa");
+            verificarTesteGrafico(capturarTela("build/smoke-keeper-save.ppm"), "captura defesa");
+            tratarTeclado('r', 0, 0); tratarTeclado('1', 0, 0);
+            etapaTesteGrafico = 7;
+        }
+    } else if (etapaTesteGrafico == 7 && partida.podeCobrar()) {
+        tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(partida.tentativasRestantes() == 0, "ultima tentativa em andamento");
+        etapaTesteGrafico = 8;
+    } else if (etapaTesteGrafico == 8 && partida.estado() == EstadoPartida::Derrota) {
+        verificarTesteGrafico(capturarTela("build/smoke-phase-defeat.ppm"), "captura derrota");
+        tratarTeclado('3', 0, 0); tratarTeclado(' ', 0, 0);
+        verificarTesteGrafico(parametros.curva == TipoCurva::Reta && !cobranca.emVoo() && partida.tentativasUsadas() == 3,
+                   "nao existe quarta tentativa");
+        if (!cobranca.goleiro().pronto()) {
+            tratarTeclado('r', 0, 0);
+            verificarTesteGrafico(partida.estado() == EstadoPartida::Derrota, "reinicio aguarda retorno");
+        }
+        std::cout << "SMOKE_PHASE_DEFEAT=PASS\nSMOKE_NO_FOURTH_SHOT=PASS\n";
+        etapaTesteGrafico = 9;
+    } else if (etapaTesteGrafico == 9 && partida.podeContinuar()) {
+        tratarTeclado('r', 0, 0);
+        verificarTesteGrafico(partida.estado() == EstadoPartida::Preparacao && partida.indiceFase() == 0 &&
+                   partida.tentativasRestantes() == 3 && parametros.curva == TipoCurva::Seno && entradaValida,
+                   "reinicio restaura fase, tentativas e parametros iniciais");
+        etapaTesteGrafico = 10;
+    } else if (etapaTesteGrafico == 10) {
+        verificarTesteGrafico(!partida.ultimaCobranca() && cobranca.percurso().empty(), "reinicio limpa historico");
+        verificarTesteGrafico(capturarTela("build/smoke-phase-restart.ppm"), "captura reinicio");
+        verificarTesteGrafico(goleiroCapturadoNoTeste, "goleiro defendeu durante teste");
+        verificarTesteGrafico(quantidadeFaixasCapturadas == 5 && !faixaGol.ativa(), "cinco gols celebrados uma vez; reinicio limpa faixa");
+        std::cout << "SMOKE_GOAL_CELEBRATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        std::cout << "SMOKE_SPORTS_PANEL=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        std::cout << "SMOKE_CAMPAIGN_RESTART=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        std::cout << "SMOKE_INPUT_AND_RESIZE=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        std::cout << "SMOKE_PREVIEW_AND_HISTORY=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        glutLeaveMainLoop();
+    }
+    if (++quadroTesteGrafico > 4000) {
+        std::cerr << "SMOKE_TIMEOUT_STAGE=" << etapaTesteGrafico << '\n';
+        codigoSaidaTesteGrafico = 1;
+        glutLeaveMainLoop();
+    }
+}
+
+void exibir() {
+    glClearColor(0.063f, 0.106f, 0.125f, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    desenharMundo(); desenharInterface();
+    if (testeGrafico) executarEtapaTesteGrafico();
+    glutSwapBuffers();
+}
+
+void redimensionar(int w, int h) {
+    largura = std::max(w, 1); altura = std::max(h, 1);
+    escalaInterface = disposicao().escala;
+}
+
+void tratarTeclado(unsigned char tecla, int, int) {
+    if (tecla == 27) {
+        if (historicoAberto) historicoAberto = false;
+        else if (foco >= 0) foco = -1;
+        else glutLeaveMainLoop();
+        glutPostRedisplay(); return;
+    }
+    if (foco >= 0 && partida.podeEditar()) {
+        if (tecla == '\t' || tecla == '\r') {
+            foco = tecla == '\r' ? -1 : proximoCampo(foco);
+            selecionarTudo = true;
+        } else if (tecla == 8 || tecla == 127) {
+            if (selecionarTudo) entrada[foco].clear();
+            else if (!entrada[foco].empty()) entrada[foco].pop_back();
+            selecionarTudo = false; validarEntrada();
+        } else if ((tecla >= '0' && tecla <= '9') || tecla == '.' || tecla == ',' || tecla == '-' || tecla == '+') {
+            if (selecionarTudo) entrada[foco].clear();
+            selecionarTudo = false;
+            if (entrada[foco].size() < 16) entrada[foco].push_back(static_cast<char>(tecla));
+            validarEntrada();
+        }
+        glutPostRedisplay(); return;
+    }
+    if (tecla == '1') escolherFuncao(TipoCurva::Reta);
+    if (tecla == '2') escolherFuncao(TipoCurva::Quadratica);
+    if (tecla == '3') escolherFuncao(TipoCurva::Seno);
+    if (tecla == ' ') cobrar();
+    if (tecla == 'r' || tecla == 'R') executarProximaAcao();
+    if (tecla == 'v' || tecla == 'V') camera = (camera + 1) % 3;
+    if (tecla == 'd' || tecla == 'D') mostrarVolumes = !mostrarVolumes;
+    if (tecla == 'h' || tecla == 'H') mostrarRastro = !mostrarRastro;
+    if ((tecla == 't' || tecla == 'T') && partida.podeEditar() && alturaAjustavel()) {
+        abaAltura = !abaAltura; controlesRecolhidos = false; foco = -1;
+    }
+    if (tecla == '\t' && partida.podeEditar()) { controlesRecolhidos = false; foco = proximoCampo(-1); selecionarTudo = true; }
+    glutPostRedisplay();
+}
+
+void tratarTeclaEspecial(int tecla, int, int) {
+    if (foco >= 0) {
+        if (tecla == GLUT_KEY_UP) alterarParametro(foco, 1);
+        if (tecla == GLUT_KEY_DOWN) alterarParametro(foco, -1);
+        glutPostRedisplay(); return;
+    }
+    if (tecla == GLUT_KEY_LEFT) alterarMira(-0.5);
+    if (tecla == GLUT_KEY_RIGHT) alterarMira(0.5);
+    glutPostRedisplay();
+}
+
+void arrastarParametro(int indice, double x) {
+    if (!partida.podeEditar() || !campoHabilitado(indice)) return;
+    auto r = deslizante(indice);
+    double limite = parametros.curva == TipoCurva::Seno ? 5 : 8;
+    const std::array<double, 5> inferior{-limite, .25, -12, 1, -20}, superior{limite, 2.5, -1, 12, 20};
+    double passo = indice == 4 ? .5 : .25;
+    double valor = inferior[indice] + std::clamp((x - r.x) / r.largura, 0.0, 1.0) * (superior[indice] - inferior[indice]);
+    valor = std::clamp(inferior[indice] + std::round((valor - inferior[indice]) / passo) * passo, inferior[indice], superior[indice]);
+    entrada[indice] = formatarNumero(valor); validarEntrada();
+}
+
+void tratarArraste(int px, int) {
+    if (campoArrastado >= 0) { arrastarParametro(campoArrastado, px / escalaInterface); glutPostRedisplay(); }
+}
+
+void tratarMouse(int botaoMouse, int estado, int px, int py) {
+    if (botaoMouse != GLUT_LEFT_BUTTON) return;
+    if (estado == GLUT_UP) { campoArrastado = -1; return; }
+    double x = px / escalaInterface, y = py / escalaInterface;
+    const auto painel = disposicao();
+    if (historicoAberto && painel.cartaoHistorico().contem(x, y)) {
+        if (painel.rastroHistorico().contem(x, y)) mostrarRastro = !mostrarRastro;
+        glutPostRedisplay(); return;
+    }
+    if (painel.historico().contem(x, y) && (cobranca.emVoo() || partida.ultimaCobranca())) {
+        historicoAberto = !historicoAberto; foco = -1;
+    } else if (botaoRastro().contem(x, y)) { mostrarRastro = !mostrarRastro; foco = -1; }
+    else if (botaoCamera().contem(x, y)) { camera = (camera + 1) % 3; foco = -1; }
+    else if (telaResultado() && !faixaGol.ativa() && botaoResultado().contem(x, y)) executarProximaAcao();
+    else if (botaoCobrar().contem(x, y)) {
+        foco = -1; if (partida.podeEditar()) cobrar(); else executarProximaAcao();
+    } else if (partida.podeEditar()) {
+        if (painel.alternarPainel().contem(x, y)) { controlesRecolhidos = !controlesRecolhidos; foco = -1; }
+        else if (!painelRecolhido()) {
+            bool selecionado = false;
+            if (painel.aba(0).contem(x, y)) { abaAltura = false; foco = -1; selecionado = true; }
+            else if (painel.aba(1).contem(x, y) && alturaAjustavel()) { abaAltura = true; foco = -1; selecionado = true; }
+            else {
+                if (!abaAltura) for (int i = 0; i < 3; ++i)
+                    if (botaoFuncao(i).contem(x, y)) { escolherFuncao(static_cast<TipoCurva>(i)); selecionado = true; }
+                for (int i : camposVisiveis()) {
+                    if (botaoIncrementar(i).contem(x, y)) { alterarParametro(i, 1); selecionado = true; }
+                    else if (botaoDecrementar(i).contem(x, y)) { alterarParametro(i, -1); selecionado = true; }
+                    else if (campo(i).contem(x, y)) { foco = i; selecionarTudo = true; selecionado = true; }
+                    else if (deslizante(i).contem(x, y)) { campoArrastado = i; foco = -1; arrastarParametro(i, x); selecionado = true; }
+                }
+            }
+            if (!selecionado) foco = -1;
+        }
+    }
+    glutPostRedisplay();
+}
+
+// Callback GLUT: mede o tempo, atualiza a partida e solicita o desenho do novo estado.
+void atualizarTempo(int) {
+    auto agora = std::chrono::steady_clock::now();
+    double tempoDecorrido = std::chrono::duration<double>(agora - instanteAnterior).count();
+    instanteAnterior = agora;
+    // Pausas longas nao fazem a bola saltar: descarta-se tempo acima de 50 ms.
+    double passo = testeGrafico ? 1.0 / 60.0 : std::min(tempoDecorrido, 0.05);
+    auto antes = partida.estado();
+    partida.avancar(passo);
+    faixaGol.atualizar(testeGrafico ? passo : tempoDecorrido, antes, partida);
+    // A verificacao tambem pode usar uma janela oculta, sem depender de eventos
+    // de exposicao do Windows para renderizar/ler o framebuffer real.
+    if (testeGrafico) exibir(); else glutPostRedisplay();
+    glutTimerFunc(16, atualizarTempo, 0);
+}
+} // namespace
+
+int main(int quantidadeArgumentos, char** argumentos) {
+    for (int i = 1; i < quantidadeArgumentos; ++i) if (std::string(argumentos[i]) == "--smoke-test") testeGrafico = true;
+    int quantidadeArgumentosGlut = 1;
+    glutInit(&quantidadeArgumentosGlut, argumentos);
+    glutInitDisplayMode(GLUT_RGBA | GLUT_DOUBLE | GLUT_DEPTH);
+    glutInitWindowSize(largura, altura);
+    glutCreateWindow("Kick Function");
+    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
+    glEnable(GL_DEPTH_TEST); glEnable(GL_NORMALIZE);
+    glEnable(GL_LIGHTING); glEnable(GL_LIGHT0); glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+    glShadeModel(GL_SMOOTH);
+    GLfloat ambiente[]{0.28f, 0.30f, 0.32f, 1};
+    GLfloat difusa[]{0.85f, 0.86f, 0.78f, 1};
+    GLfloat especular[]{0.25f, 0.25f, 0.25f, 1};
+    glLightfv(GL_LIGHT0, GL_AMBIENT, ambiente);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, difusa);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, especular);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, especular);
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 24);
+    std::cout << "GL_VENDOR=" << glGetString(GL_VENDOR) << '\n'
+              << "GL_RENDERER=" << glGetString(GL_RENDERER) << '\n'
+              << "GL_VERSION=" << glGetString(GL_VERSION) << std::endl;
+    prepararTextura(); tela::prepararFonte(); atualizarPrevia();
+    glutDisplayFunc(testeGrafico ? +[] {} : exibir); glutReshapeFunc(redimensionar);
+    glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
+    glutTimerFunc(16, atualizarTempo, 0);
+    glutMainLoop();
+    return codigoSaidaTesteGrafico;
+}

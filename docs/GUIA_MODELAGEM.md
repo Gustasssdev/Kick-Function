@@ -1,6 +1,6 @@
 # Guia de modelagem da dupla — Kick Function
 
-08/12/2026 — referência da mecânica v0.7. Destinado ao integrante que começará no **Blender**, conforme confirmação da dupla. Este documento permite iniciar a produção; formatos e metas abaixo são propostas de integração, não exigências do professor.
+08/12/2026 — referência da mecânica v0.7. Destinado a Gustavo, responsável pela modelagem no **Blender**. Este documento permite iniciar a produção; formatos e metas abaixo são propostas de integração, não exigências do professor.
 
 > Atualização v0.8: prévia gradual, rastro real da última cobrança e quinta com 24 adversários fixos dispersos. Contratos de modelos, dimensões, altura/salto e animações deste guia preservados. [Guia da atualização](PREVIA_E_RASTRO_V08.md).
 
@@ -172,7 +172,7 @@ Guardar as exportações OBJ em `assets/models/`, como no exemplo: o `.gitignore
 
 ## 9. Quem faz o quê e quando a entrega está pronta
 
-**Colega/modelagem:** criar e preservar o arquivo editável; conferir escala, malha e materiais; preparar ações e informar eventos; exportar um teste pequeno. Não precisa alterar a matemática ou a IA.
+**Gustavo/modelagem:** criar e preservar o arquivo editável; conferir escala, malha e materiais; preparar ações e informar eventos; exportar um teste pequeno. Não precisa alterar a matemática ou a IA.
 
 **Lucas/mecânica:** implementar importação/reprodução, posicionar/rotacionar os atores, sincronizar o pé e a bola, ligar estados da IA às poses, alinhar volumes e testar desempenho/campanha no Windows. Câmera, iluminação e posicionamento já vêm do jogo.
 

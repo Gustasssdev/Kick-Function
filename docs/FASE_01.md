@@ -8,7 +8,7 @@ As quatro fases continuam no planejamento; somente a primeira está no catálogo
 
 ## Executar
 
-Se o terminal estiver na pasta aberta no Codex, `CG_Falta_Matematica`, execute:
+Se o terminal estiver na pasta externa do projeto, `CG_Falta_Matematica`, execute:
 
 ```powershell
 .\CG_Reinicio\run.ps1
@@ -41,15 +41,15 @@ O contador mostra **tentativas restantes para novos disparos**, portanto diminui
 
 | Componente | Responsabilidade |
 |---|---|
-| `PhaseDefinition` em `src/match.hpp` | Identificador, título, cena, parâmetros iniciais e limite de tentativas |
-| `initialCampaign()` em `src/match.cpp` | Catálogo atual com uma fase frontal |
-| `Match` | Estado da partida, consumo de tentativas, tratamento único do resultado, avanço e reinício |
-| `Flight` / `Goalkeeper` | Trajetória, movimento e colisões, sem controle dos contadores da campanha |
-| `src/main.cpp` | Apresenta os estados e chama ações permitidas, sem alterar diretamente a simulação |
+| `DefinicaoFase` em `src/partida.hpp` | Identificador, título, cena, parâmetros iniciais e limite de tentativas |
+| `criarCampanhaInicial()` em `src/partida.cpp` | Catálogo atual com uma fase frontal |
+| `Partida` | Estado da partida, consumo de tentativas, tratamento único do resultado, avanço e reinício |
+| `Cobranca` / `Goleiro` | Trajetória, movimento e colisões, sem controle dos contadores da campanha |
+| `src/principal.cpp` | Apresenta os estados e chama ações permitidas, sem alterar diretamente a simulação |
 
 Estados: preparação → voo → resultado da tentativa, fase concluída, vitória ou derrota. O resultado só é processado ao sair do estado de voo; continuar a atualização para recuperar o goleiro não conta a mesma cobrança novamente.
 
-A estrutura aceita um catálogo com mais fases. Um gol numa fase intermediária produz `PhaseComplete`; a ação de avançar carrega os novos dados e três tentativas. Um gol na última fase produz `Victory`; derrota em qualquer fase reinicia desde a primeira. Essa progressão foi testada com um catálogo fictício de duas fases nos testes, sem disponibilizar uma segunda fase no jogo.
+A estrutura aceita um catálogo com mais fases. Um gol numa fase intermediária produz `FaseConcluida`; a ação de avançar carrega os novos dados e três tentativas. Um gol na última fase produz `Vitoria`; derrota em qualquer fase reinicia desde a primeira. Essa progressão foi testada com um catálogo fictício de duas fases nos testes, sem disponibilizar uma segunda fase no jogo.
 
 ## Verificação
 
@@ -57,4 +57,4 @@ Os testes da mecânica e da IA foram mantidos; uma terceira suíte verifica as r
 
 Registro: [VERIFICACAO_FASE01_V03.md](evidencias/VERIFICACAO_FASE01_V03.md).
 
-Ainda pendentes: fases 2–4, equilíbrio de dificuldade por fase, modelos/animações e seleção dos cobradores, menu, testes no PC do colega, relatório SBC e pacote final. Nenhum arquivo foi enviado ao GitHub nesta etapa.
+Ainda pendentes: fases 2–4, equilíbrio de dificuldade por fase, modelos/animações e seleção dos cobradores, menu, testes no PC de Gustavo, relatório SBC e pacote final. Nenhum arquivo foi enviado ao GitHub nesta etapa.

@@ -54,4 +54,4 @@ O [desenho matemático](fase02-barreira-desenho.png) é um diagrama da geometria
 
 ## Limites
 
-Duas fases disponíveis, quatro planejadas. Dificuldade do goleiro e altura automática preservadas; outras funções continuam livres. Uma máquina Windows verificada. Ainda faltam avaliação manual da diversão, testes no PC do colega, DPI/minimização, fases 3–4, modelos/seleção de cobradores, menu, relatório SBC e pacote final. Nenhum conteúdo enviado ao GitHub.
+Duas fases disponíveis, quatro planejadas. Dificuldade do goleiro e altura automática preservadas; outras funções continuam livres. Uma máquina Windows verificada. Ainda faltam avaliação manual da diversão, testes no PC de Gustavo, DPI/minimização, fases 3–4, modelos/seleção de cobradores, menu, relatório SBC e pacote final. Nenhum conteúdo enviado ao GitHub.

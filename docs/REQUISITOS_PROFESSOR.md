@@ -55,14 +55,14 @@ Este link foi preservado como referência do enunciado; o template não foi incl
 | Valor | 10,0 pontos |
 | Equipe | Dupla |
 | Prazo nos materiais originais | 08/12/2026, às 23h59, no SIGAA |
-| Prazo atualizado informado pela dupla em 08/12 | **09/12/2026, às 14h**, após prorrogação acordada com o professor |
+| Prazo prorrogado | **09/12/2026, às 14h**, após prorrogação acordada com o professor |
 | Formato | Um arquivo ZIP |
 | Conteúdo | Código-fonte e todos os arquivos necessários do projeto: imagens, modelos, áudio e outros recursos utilizados |
 | Relatório | PDF obrigatório dentro da entrega |
 | Executável | Não é necessário enviar |
 | Apresentações | 09/12/2026 e 14/12/2026 |
 
-O novo prazo foi comunicado pelo usuário neste chat; os PDFs e o print originais permanecem preservados. A prorrogação não altera os demais requisitos registrados.
+A prorrogação para 09/12 às 14h mantém os demais requisitos. Os PDFs e o print originais permanecem preservados, com a data anterior.
 
 ## Observações adicionais do PDF
 
@@ -74,4 +74,4 @@ O novo prazo foi comunicado pelo usuário neste chat; os PDFs e o print originai
 
 ## O que não é requisito do professor
 
-Quantidade de fases (quatro inicialmente, seis na v0.6 e cinco após feedback na v0.7), cobrança de faltas, três jogadores selecionáveis, parâmetros, mira, tentativas, câmeras, velocidades e limites são decisões da dupla. Não atribuí-las ao professor. Na v0.7, a terceira tem altura ajustável e goleiro com salto, e as duas finais têm desafios de seno com patrulhas.
+Quantidade de fases (quatro inicialmente, seis na v0.6 e cinco na reorganização v0.7), cobrança de faltas, três jogadores selecionáveis, parâmetros, mira, tentativas, câmeras, velocidades e limites são decisões da dupla. Não atribuí-las ao professor. Na v0.7, a terceira tem altura ajustável e goleiro com salto, e as duas finais têm desafios de seno com patrulhas.

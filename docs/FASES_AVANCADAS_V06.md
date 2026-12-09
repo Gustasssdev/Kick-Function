@@ -2,7 +2,7 @@
 
 > Histórico v0.6, substituído pela campanha de cinco fases na v0.7. Zigue-zague é a quarta e percurso combinado a quinta; contorno/retorno com duas patrulhas foi substituído pela cobrança ao ângulo com altura/salto. Ver [guia atual](FASE_03_ALTURA_V07.md).
 
-Plano aprovado em 08/12/2026: três fases introdutórias e três desafios já difíceis, explorando trajetórias irreais resolvidas com funções. Esta etapa fecha a base da jogabilidade. Altura ajustável, modelos/menu e acabamento vêm depois; o antigo plano de uma quarta apenas mais distante foi substituído.
+Configuração v0.6, de 08/12/2026: três fases introdutórias e três desafios avançados, explorando trajetórias irreais resolvidas com funções. Esta versão estabeleceu a base dos desafios, ainda com altura automática. Foi substituída pela campanha de cinco fases na v0.7; o documento preserva a geometria e os testes daquele incremento.
 
 ## Desafios e soluções de referência
 
@@ -54,6 +54,6 @@ A prévia continua mostrando a posição exata da bola e corta nos obstáculos *
 
 ## Fluxo e continuidade
 
-Um gol permite avançar após o retorno do goleiro. Vitória só na sexta. Três erros em qualquer fase causam derrota e reinício pela primeira; checkpoint após tutorial não foi aprovado. Modelos são provisórios e altura segue automática. Alterar a altura futuramente exigirá reavaliar os corredores, pois isso pode permitir passar por cima.
+Um gol permite avançar após o retorno do goleiro. Vitória só na sexta. Três erros em qualquer fase causam derrota e reinício pela primeira; não há checkpoint após o tutorial. Modelos são provisórios e altura segue automática. Alterar a altura futuramente exigirá reavaliar os corredores, pois isso pode permitir passar por cima.
 
 Para jogar: `./run.ps1` na raiz, ou `./CG_Reinicio/run.ps1` na pasta externa. Use V para ler os corredores na vista XZ. [Verificações e capturas Windows](evidencias/VERIFICACAO_AVANCADAS_V06.md). Código e documentos atuais somente locais.

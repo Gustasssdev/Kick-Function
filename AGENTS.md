@@ -1,73 +1,68 @@
-# Projeto: trabalho final de Computação Gráfica
+# Diretrizes do projeto — Kick Function
 
-## Contexto e objetivo
+## Objetivo e equipe
 
-Lucas Assunção e seu colega estão reiniciando o projeto do zero para planejar corretamente e trabalhar em uma pasta local, possivelmente sincronizada com GitHub. A ideia é um jogo 3D de cobrança de faltas, com trajetória de altura definida por coeficientes de uma função quadrática.
+Trabalho final de Computação Gráfica da UFPI, professor Laurindo de Sousa Britto Neto. Jogo 3D de cobrança de faltas em C++17/OpenGL/FreeGLUT, com trajetórias parametrizadas por funções matemáticas.
 
-A tarefa inicial foi ler os materiais, esclarecer decisões e documentar o planejamento. O usuário posteriormente solicitou avançar na mecânica e revisou a ideia: funções predefinidas com parâmetros para trajetórias, incluindo desvios laterais como seno, e adversários estáticos espalhados pelo campo. Escolheu explicitamente função lateral ajustável com arco vertical automático na primeira versão. A bancada foi implementada do zero em C++17/FreeGLUT. Na v0.2, a dupla aprovou e foi implementado o goleiro reativo: observa somente posição/velocidade da bola após o chute e entrada na região de percepção, aguarda reação, segue alvo com velocidade limitada, defende por colisão móvel e retorna ao centro. Não consultar parâmetros/futuro da curva para decidir o movimento da IA. Consulte `docs/MECANICA_V01.md`, `docs/GOLEIRO_IA.md`, `docs/evidencias/VERIFICACAO_GOLEIRO_V02.md` e as pendências em `PLANEJAMENTO.md`. Dentro da etapa autorizada, execute tarefas rotineiras sem exigir confirmações repetidas; não retome código dos protótipos.
+Lucas Assunção é responsável pela jogabilidade e integração; Gustavo, pela modelagem no Blender. Nomes completos e matrículas para o relatório ainda precisam ser preenchidos. Prazo de entrega prorrogado: **09/12/2026 às 14h**, Fortaleza. Relatório SBC de 2–6 páginas e pacote final pendentes.
 
-## Ordem de leitura
+## Leitura e fontes
 
 1. `docs/REQUISITOS_PROFESSOR.md` e o PDF original da aula 21.
-2. `docs/CONTEXTO_DO_JOGO.md`.
-3. `docs/ROTEIRO_DO_PLANEJAMENTO.md`.
-4. `docs/MATERIAIS.md` e os slides associados às decisões técnicas.
-5. Print do SIGAA e vídeo quando forem relevantes para conferir enunciado e aparência.
+2. `docs/CONTEXTO_DO_JOGO.md` e `PLANEJAMENTO.md`.
+3. `docs/ROTEIRO_DO_PLANEJAMENTO.md` e `docs/MATERIAIS.md`.
+4. Slides, print do SIGAA e vídeo quando necessários à conferência técnica.
 
-Os requisitos do professor devem ser conferidos nos materiais originais. Sugestões de design e decisões de um protótipo não são exigências do enunciado.
+Separar exigências do professor de escolhas de design. Preservar os materiais originais em `docs/materiais/`, as fontes utilizadas e a rastreabilidade dos requisitos. Os arquivos das aulas permanecem locais; seu manifesto é versionado. Não incorporar código dos protótipos anteriores.
 
-## Preferências expressas pelo grupo
+## Estrutura e convenções
 
-- Preservar a ideia de cobrança de faltas em um ambiente 3D em OpenGL/GLUT.
-- Trabalhar com mira e funções predefinidas com parâmetros, permitindo percursos laterais não realistas. A restrição original a A/B/C para altura foi revista; não aplicá-la automaticamente a todas as funções.
-- Atualizar a prévia em tempo real quando o número informado for válido.
-- Não usar controle de potência.
-- Cinco fases: seno inicial, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado irregular. Seleção de três cobradores ainda pendente.
-- Na bancada atual, X é lateral, Y altura e Z avanço; progresso normalizado pelo avanço em Z, com velocidade em Z fixa e velocidade total variável. Altura automática nas fases 1/2/4/5; na terceira, A/B verticais ajustáveis. C=r ancora a bola no chão, não é deslocamento lateral. Não voltar silenciosamente ao antigo domínio por distancia horizontal percorrida.
-- Usar os slides do professor como base técnica e manter o projeto compreensível para apresentação da dupla.
+O código em português está na `main`. A refatoração `eed0aa6`, baseada na v0.9 `8fa4e8f`, foi integrada por avanço direto; `refatoracao/codigo-portugues` permanece como referência. Manter identificadores próprios em português, sem acentos, e comentários técnicos claros. Preservar nomes das APIs C++/OpenGL/FreeGLUT, `main`, notação matemática e contratos de diagnóstico `--smoke-test`/`SMOKE_*`.
 
-## Ambiente e execução
+- `src/principal.cpp`: inicialização, callbacks, relógio e desenho da cena.
+- `src/mecanica.hpp/.cpp`: trajetória, prévia, colisões e simulação de `Cobranca`.
+- `src/goleiro.cpp`: máquina de estados de `Goleiro` e colisão móvel.
+- `src/partida.hpp/.cpp`: catálogo de fases, `Partida`, tentativas e `RegistroCobranca`.
+- `src/apresentacao.hpp/.cpp`: geometria da interface e `FaixaGol`.
+- `src/desenho_interface.hpp/.cpp` e `src/painel.cpp`: primitivas 2D, texto e painel, no namespace `falta::tela`.
+- `testes/testes_*.cpp`: oito suítes do núcleo e da apresentação.
 
-Confirme a pasta de trabalho e o ambiente reais. O usuário utiliza Windows e relatou MSYS2 UCRT64/FreeGLUT. Verifique o que está instalado antes de definir comandos. Testar em Linux não comprova que o programa compila e abre no Windows. Uma pasta GitHub não substitui a configuração das bibliotecas no computador de cada integrante.
+O núcleo não depende de OpenGL. A interface consulta regras; não conta gols ou tentativas. Não criar aliases dos antigos tipos ingleses para contornar referências desatualizadas. Mapa de símbolos e verificação em `docs/REFATORACAO_PORTUGUES.md` e `docs/evidencias/VERIFICACAO_TRADUCAO.md`.
 
-Centralize o trabalho no projeto aberto. Preserve os materiais originais. Registre diferenças de plataforma e evite ambiguidade com símbolos de bibliotecas, como a função WinAPI `Arc`.
+## Regras e matemática atuais
 
-## Registro do trabalho
+Cinco fases: introdução ao seno, lateral esquerda, cobrança ao ângulo, zigue-zague e percurso combinado irregular. Não reintroduzir a lateral simétrica nem o antigo catálogo de seis fases. Três tentativas por fase; um gol permite avançar; vitória na quinta; derrota reinicia a campanha. Edição e espera não consomem tentativas. Não cancelar voo nem renovar contadores ao preparar outra bola.
 
-Mantenha decisões e progresso em arquivos do repositório, com requisitos rastreáveis, etapas, dependências e critérios de aceite. Diferencie trabalho planejado, implementado e verificado. Relate o que foi testado e em qual plataforma.
+X é lateral, Y é altura e Z é avanço. `u=vZ*t/D`, com velocidade em Z fixa e velocidade total variável. `X=x0+D*u*tan(theta)+L(u)` e `Z=D*(1-u)`. Sem controle de potência. Na terceira, `Y=r+A*u²+B*u`, A em [−12;−1], B em [1;12], C=r=0,14 fixo. Nas demais, `Y=r+4*u*(1,2-u)`. Não confundir A/B verticais com o coeficiente lateral. `Mundo.xInicial` participa da posição, prévia, cobrador e câmera.
 
-Use português claro. Faça perguntas quando uma resposta do grupo alterar a proposta, o modelo matemático ou a arquitetura. Evite escolher esses pontos silenciosamente. O remoto da dupla é `https://github.com/Gustasssdev/Kick-Function`, origin/main. Em 04/12/2026, o usuário autorizou expressamente publicar o checkpoint de todo o código e planejamento. Preservar o histórico e não alterar visibilidade por conta própria. Fora desse envio solicitado, não publicar trabalho novo sem autorização aplicável. Originais das aulas ficam locais; código, docs e evidências são versionados.
+Uma única avaliação matemática atende prévia e voo. Valores válidos atualizam imediatamente; campos incompletos preservam a última prévia válida com aviso e bloqueiam o chute. Colisões consideram a esfera inteira, a curvatura entre amostras e o movimento relativo; tolerância conservadora de 0,001 m. Priorizar o primeiro evento cronológico. Simulação em passos de 1/120 s.
 
-## Estado de continuidade: prévia/rastro e quinta irregular v0.8
+## IA, patrulhas e recuperação
 
-Implementação autorizada após debate: prévia completa nas fases 1–2, parcial nas três seguintes e gradualmente menor; distribuição irregular SOMENTE na quinta; última cobrança azul preservada entre tentativas. Não reintroduzir seis fases ou a lateral simétrica removida.
+O goleiro observa apenas posição e velocidade da bola após o chute e sua entrada na região de percepção. Estados: pronto, observando, reagindo, defendendo e recuperando. Percepção de 8 m, reação de 0,28 s, antecipação local de 0,14 s e velocidades de 2,6/2,6/2,8/3,4/4,2 m/s por fase. Não consultar coeficientes, prévia ou posições futuras da função para decidir o movimento.
 
-`PhaseDefinition.preview`/`PreviewPolicy` configuram forte→fim em progresso normalizado: 1–2 completa até 1,2; terceira 0,28→0,72; quarta 0,10→0,46; quinta 0,06→0,30. `previewOpacity()` e `previewDashVisible()` controlam aparência. `preview(...,maxProgress)` corta os próprios dados/eventos; todas as câmeras/projeção/pontos/marcadores obedecem. Não desenhar futuros eventos fora da janela nem condicionar o alcance ao sucesso. Rascunhos preservam última prévia válida e bloqueiam chute.
+Salto somente na terceira: até 0,65 m, duração de 0,85 s, um por chute, gatilho até 3,2 m. Corpo, luvas e volume acompanham o movimento. A próxima cobrança aguarda retorno ao centro e pouso. O cálculo de colisão pode consultar a trajetória; essa consulta não faz parte da decisão da IA.
 
-`Flight.path()` registra apenas intervalos avançados e contato final; `launchTime()` guarda instante. `Match.lastShot()` copia parâmetros, tentativa, instante, resultado e pontos ao finalizar. Nova preparação preserva, lançamento válido substitui, fase/reinício limpa. Entrada inválida não apaga. Azul fino/contínuo e marcador final; amarelo forte/tracejado/desaparecendo para a previsão atual. H fora dos campos ou botão da legenda altera só visibilidade, sem perder dados/consumir tentativa. Preferência visual persiste entre fases; dados não. Ficha mostra resultado/parâmetros antigos e ciclo somente com patrulhas. Sem histórico entre execuções.
+Patrulhas determinísticas nas fases 4–5. O relógio continua na preparação e entre tentativas; zera ao trocar fase ou reiniciar a campanha. A quarta mantém 50 fixos em corredores e uma patrulha; a quinta, 24 fixos dispersos e três patrulhas. Não impor uma família de função por regra. Posições em `criarCampanhaInicial()`.
 
-Quarta preservada: 50 fixos nos três corredores, uma patrulha, goleiro 3,4 m/s; solução seno amplitude 4/frequência 1,75/mira +2°, t=1 s do ciclo. Quinta: 24 fixos X/Z dispersos, sem fileiras ou sorteio, três patrulhas e goleiro 4,2 m/s. Solução amplitude 4/frequência 2,25/mira −2°, t=1; alternativa amplitude 3,5/frequência 2,25/mira −4°. Mesma referência em t=0 encontra patrulha. Não impor família por regra ou afirmar que todas têm solução. Dados em `initialCampaign()`; patrulhas não atravessam volumes dos fixos no novo layout.
+## Prévia, histórico e painel
 
-Demais regras/modelo da v0.7 preservados. Cinco fases: frontal/seno, lateral esquerda, cobrança ao ângulo, zigue-zague, percurso combinado. Três tentativas, gol avança, vitória na quinta, derrota reinicia pela primeira. Sem reset em voo/quarta cobrança/renovação por edição; checkpoint não aprovado. `Match` controla regras, interface lê dados.
+`PoliticaPrevia` limita dados e desenho: fases 1–2 completas até u=1,2; terceira forte→fim em 0,28→0,72; quarta 0,10→0,46; quinta 0,06→0,30. Todas as vistas, projeções e marcadores respeitam a janela. Não antecipar goleiro/patrulhas nem mostrar eventos fora do trecho visível.
 
-Altura ajustável SOMENTE na terceira: Y=r+A*u²+B*u, A em [−12;−1], B em [1;12], C=r=0,14 fixo. `heightArc()` compartilha cálculo, pouso em −B/A e horizonte base 1,2; prévia visível ainda limitada pela fase. Outras fases automáticas. Solução terceira: a lateral 8/mira−12,5°/A−6/B8, pico 2,8067 m e chegada X≈−3,2581/Y≈2,11646. Contorno externo e cobertura alta. Salto reativo só na terceira: até 0,65 m/0,85 s após percepção/reação, um por chute e recuperação após pouso. IA só lê posição/velocidade observadas, nunca parâmetros/futuro. Corpo/volume em X/Y alinhados. `World.startX` obrigatório em posição/prévia/cobrador/câmera. Sem potência, avanço Z fixo.
+`Cobranca.percurso()` registra somente posições percorridas e contato final. `Partida.ultimaCobranca()` preserva parâmetros, instante, tentativa, resultado e percurso; nova preparação mantém, lançamento válido substitui, fase/reinício limpa. Azul indica passado; amarelo indica prévia atual. H/legenda/ficha só alteram visibilidade. Não há persistência entre execuções.
 
-Verificado v0.8: 566 checagens (65 mecânica + 66 IA + 66 partida + 59 barreira + 181 patrulhas/campanha + 73 altura/salto + 56 feedback). Campanha real 1→5 a 30/60/144 atualizações/s e janela OpenGL Windows, H/botão, histórico, terceira, quinta e resize. `docs/PREVIA_E_RASTRO_V08.md` e `docs/evidencias/VERIFICACAO_FEEDBACK_V08.md` são referências atuais; históricos preservados. Avaliação manual, segundo PC/entrada física/DPI, modelos/menu, relatório e pacote pendentes.
+Interface inferior recolhível, HUD superior, abas Trajetória/Altura, deslizantes, valores e mira digitáveis, ficha da última tentativa. Fórmulas ficam na documentação e dados internos no diagnóstico D. V troca câmera; T troca abas fora dos campos; Tab percorre valores visíveis; Esc fecha ficha, sai da edição ou encerra, conforme contexto. A geometria de desenho e cliques é compartilhada.
 
-Colega começará no Blender. `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MTL estático, validar importação antes de todos os movimentos. Importador/reprodução ainda pendentes. Convenções/metas são propostas de integração. Modelos OBJ em `assets/models/` são permitidos pelo Git; não confundir com objetos compilados ignorados.
+`FaixaGol` exibe GOOOOOOOL!!! por cerca de dois segundos após a transição real `BolaEmVoo`→`FaseConcluida`/`Vitoria` com `ResultadoCobranca::Gol`. Durante a faixa, bloquear R/botões de continuidade; a recuperação do goleiro continua. Depois, mostrar resultado e avanço explícito. Reinício limpa a faixa. Não disparar comemoração pela prévia.
 
-## Painel esportivo e faixa de gol v0.9 — estado atual publicado
+## Ambiente, testes e integração
 
-Dupla aprovou a prévia grafite/verde-lima e autorizou implementação. Não acrescentar fases. Interface agora inferior/recolhível, campo na largura completa, HUD superior, abas Trajetória/Altura (terceira apenas), deslizantes/valores/mira digitável e ficha Última tentativa sob consulta. Fórmulas fora da tela principal, matemática documentada. H/legenda/ficha alternam desenho sem apagar histórico; V e D preservados. T troca abas fora dos campos. Tab percorre apenas valores visíveis; cima/baixo no campo incrementa; Esc fecha ficha, sai da edição ou encerra, conforme o contexto.
+Raiz de trabalho: `CG_Reinicio`. Windows, PowerShell, MSYS2 UCRT64, G++ e FreeGLUT; caminho padrão `C:/msys64`, configurável por `-RaizMsys`. Conferir as dependências em cada PC. Testes Linux não comprovam execução Windows. Evitar conflitos com símbolos WinAPI, como `Arc`.
 
-`presentation.hpp/.cpp`: layout lógico/pixel compartilhado e `GoalBanner`. `ui_draw.hpp/.cpp`/`hud.cpp`: atlas de texto gerado em memória com Helvetica FreeGLUT, acentos, formas 2D e desenho do HUD. Não há HTML/navegador em execução, novas fontes ou motor externo. Fontes de orientação e integração: `docs/PAINEL_E_COMEMORACAO_V09.md`.
+Comandos na raiz: `./compilar.ps1 -Testar -TesteGrafico` e `./executar.ps1`. Da pasta externa: `./CG_Reinicio/executar.ps1`. `build.ps1`/`run.ps1` e aliases antigos continuam compatíveis. PATH é configurado somente no processo; saídas em `build/`, fora do Git.
 
-Faixa GOOOOOOOL!!! por dois segundos após transição real Flying→PhaseComplete/Victory com Outcome::Goal; nunca por prévia ou erro. Durante faixa, R/botões não avançam nem reiniciam; recuperação do goleiro continua. Depois resultado/continuidade explícita; quinto gol antecede vitória. UI lê resultado de Match e não conta gols/tentativas. Reinício limpa faixa. Não reintroduzir resultado sobreposto à comemoração ou disparos/avanços durante ela.
+Base verificada: oito suítes e **622 checagens**, campanha gráfica Windows com cinco gols e comemorações. A refatoração dos 19 arquivos C++ preservou fluxo, números, operadores e textos de execução; 36 capturas regeneradas coincidiram com as referências. Nove capturas antigas não usadas pela campanha atual ficaram fora da comparação. Distinguir testes automatizados de avaliação manual, segundo PC e DPI/minimização, ainda pendentes.
 
-Oito suítes, **622 checagens** (566 anteriores + 56 apresentação) passaram, assim como campanha OpenGL Windows com os cinco gols/celebrações. `--smoke-test` renderiza explicitamente no timer para permitir janela nativa oculta; execução comum continua pelo callback de exibição GLUT. Evidências em `docs/evidencias/VERIFICACAO_PAINEL_V09.md`. Matemática, colisão, IA e layout de adversários não foram alterados. Publicação solicitada pelo usuário e concluída em 08/12: checkpoint `2316e64ec8e57bd511a31f010a1518f9b05aae0a` na `main`, com push/SHA remota confirmados; esta confirmação documental acompanha em commit posterior. Oito suítes/622 checagens reconfirmadas antes do envio. Revisão manual/DPI/segundo PC, modelos/menu e entrega acadêmica continuam pendentes. Publicações futuras dependem de autorização aplicável.
+Gustavo começará no Blender. Seguir `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MTL estático, validar importação antes de todos os modelos/movimentos. Importador e reprodução ainda pendentes. Preservar `assets/` e o contrato de escala, eixos e origem; OBJ em `assets/models/` é recurso permitido, distinto de objeto compilado.
 
-## Sincronização e prazo
-
-Publicação v0.8 solicitada expressamente pelo usuário concluída em 08/12: código/testes/docs/capturas em `83fbae6570b84c4a64914baaa0e1428ac877df64`, na `main`, SHA remota confirmada. Sete suítes e 566 checagens revalidadas; a recompilação usou saída isolada em `build/publicacao-v08/` após falha ao sobrescrever o executável principal. Mecânica não alterada nesta publicação. Esta confirmação documental acompanha em commit posterior. Histórico/visibilidade pública preservados; v0.7 anterior em `821231b`/`d4c7ddc`. Publicações futuras dependem de autorização aplicável; pedidos anteriores não valem indefinidamente. Originais/compilados fora do Git.
-
-Prazo informado: **09/12/2026 às 14h**, Fortaleza, após prorrogação. Original 08/12 às 23h59 apenas histórico. Relatório SBC 2–6 páginas, nomes/matrículas, pacote/apresentação ainda pendentes. Consultar `PLANEJAMENTO.md`.
+Remoto: `https://github.com/Gustasssdev/Kick-Function`, atualmente público. Manter histórico, visibilidade e branches existentes; não usar force push. Publicar somente no escopo da solicitação vigente. Não incluir credenciais, compilados ou temporários. Registrar mudanças, testes reais e pendências; não apresentar propostas como resultados concluídos.

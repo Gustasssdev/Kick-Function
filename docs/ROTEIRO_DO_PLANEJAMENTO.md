@@ -1,35 +1,31 @@
-# Primeira etapa: planejamento do novo projeto
+# Roteiro de planejamento e revisão
 
-Este roteiro indica o que precisa ser discutido e documentado. Não é um plano de implementação já aprovado.
+Este roteiro organiza a definição e a revisão das etapas do projeto. O estado atual e as decisões consolidadas estão em `../PLANEJAMENTO.md`.
 
-## Resultado esperado
+## Conteúdo do planejamento
 
-Um `PLANEJAMENTO.md` na raiz, com:
+- Identificação do projeto, nomes completos e matrículas da dupla.
+- Matriz que relacione cada requisito do professor à funcionalidade, etapa e evidência correspondente.
+- Objetivo, controles, regras, telas e condições de vitória e derrota.
+- Modelo matemático, domínio, eixos, limites, saída da bola, pico, chegada e contato com o chão.
+- Papel de C e tratamento de campos numéricos incompletos.
+- Estrutura de fases, partida, simulação, colisões, IA, renderização, interface e recursos.
+- Estratégia de modelos, animações, texturas e referências utilizadas.
+- Compilação e execução no Windows de cada integrante.
+- Etapas pequenas, dependências, critérios de aceite e pendências.
+- Testes matemáticos, de colisões e de fluxo, além da avaliação visual.
+- Organização de evidências e do relatório SBC.
+- Divisão de trabalho, branches e integração pelo GitHub.
 
-- Identificação do projeto e da dupla, preenchida quando os dados forem fornecidos.
-- Matriz que relacione cada requisito do professor à funcionalidade prevista, à etapa e à forma de comprovação.
-- Descrição curta do jogo: objetivo, controles, regras, telas, condições de vitória e derrota.
-- Modelo matemático explicado por exemplos e verificado para saída da bola, pico, chegada ao gol e contato com o chão.
-- Definição explícita de C, dos limites de entrada e do tratamento de campos incompletos.
-- Estrutura proposta para dados de fase, estado de partida, movimento, colisões, IA, renderização, interface e recursos.
-- Estratégia de modelos 3D, animações, texturas e referências utilizadas.
-- Configuração de compilação e execução no Windows de cada integrante.
-- Etapas pequenas, com dependências, critérios de aceite, pendências e estado de execução.
-- Testes matemáticos, de colisões e de fluxo, além de verificações visuais no jogo.
-- Organização das evidências e do relatório SBC desde o desenvolvimento.
-- Fluxo da dupla: pasta local, uso ou não de GitHub, divisão de trabalho e integração.
+## Sequência de revisão
 
-## Ordem sugerida para o diálogo inicial
+1. Conferir requisitos nos materiais originais e separar obrigações de escolhas de design.
+2. Verificar ambiente, dependências e execução nos dois computadores.
+3. Definir primeiro as mudanças de matemática e regras, com exemplos numéricos.
+4. Comparar alternativas que alterem significativamente o escopo.
+5. Registrar decisões, responsáveis, dependências e informações ainda pendentes.
+6. Implementar uma etapa verificável e avaliar seu resultado antes da seguinte.
 
-1. Ler as orientações do professor e conferir os materiais disponíveis.
-2. Confirmar a pasta e o ambiente reais.
-3. Fazer poucas perguntas por rodada, começando pelas que mudam a matemática e as regras.
-4. Comparar alternativas quando houver uma escolha significativa, incluindo suas consequências.
-5. Registrar decisões e pendências sem preencher respostas que o grupo ainda não deu.
-6. Apresentar o planejamento para revisão do grupo.
+## Critério para iniciar uma etapa
 
-A primeira tarefa termina com a leitura e o planejamento. O desenvolvimento começa quando o usuário instruir a implementação de uma etapa. Alterações rotineiras dentro de uma etapa autorizada não exigem uma nova aprovação a cada arquivo.
-
-## Critério para começar a primeira implementação
-
-O grupo deve conseguir explicar o que a primeira versão fará, como será compilada, como será testada e o que ficará para depois. Uma primeira cobrança isolada pode ser uma entrega inicial, mas isso deve resultar do planejamento, e não ser presumido por existir um protótipo anterior.
+A dupla deve conseguir explicar o que será entregue, como compilar e testar, quais módulos serão afetados e quais itens ficarão para depois. Mudanças de regras ou de modelo matemático precisam ser refletidas no planejamento e nos critérios de aceite. Resultados concluídos devem ser diferenciados de propostas e de avaliações ainda pendentes.

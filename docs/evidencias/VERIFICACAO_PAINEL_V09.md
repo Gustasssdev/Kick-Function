@@ -1,6 +1,6 @@
 # Verificação do painel esportivo e da faixa de gol — v0.9
 
-08/12/2026, Fortaleza. Windows local, PowerShell, MSYS2 UCRT64 e FreeGLUT existentes. Publicação solicitada após a implementação: checkpoint `2316e64ec8e57bd511a31f010a1518f9b05aae0a` enviado à `main`, com SHA remota conferida. Esta confirmação documental acompanha em commit posterior. As oito suítes/622 checagens foram reconfirmadas antes do envio; o registro gráfico abaixo é da implementação final, sem nova alteração de código nesta publicação.
+08/12/2026, Fortaleza. Windows local, PowerShell, MSYS2 UCRT64 e FreeGLUT existentes. Publicação v0.9: checkpoint `2316e64ec8e57bd511a31f010a1518f9b05aae0a` enviado à `main`, com SHA remota conferida. Esta confirmação documental acompanha em commit posterior. As oito suítes/622 checagens foram reconfirmadas antes do envio; o registro gráfico abaixo é da implementação final, sem nova alteração de código nesta publicação.
 
 ## Compilação e testes automatizados
 
@@ -22,11 +22,11 @@ Presentation tests: 56 checks passed
 
 **622 checagens**: 566 regressões e 56 novas de apresentação. A nova suíte verifica regiões/campos sem sobreposição, viewport fora do HUD/dock, expansão do campo ao recolher, gatilho por gol real, ausência de comemoração na preparação/prévia/bloqueio, duração, resultado contado uma vez, manutenção da fase/tentativas, quinto gol, recuperação do goleiro, tempo inválido e reinício. Layouts: 1280×820, 1050×650, 800×600, 1920×1080 e 2560×1080.
 
-Uma asserção inicial da nova suíte supunha que `preview()` retornasse gol. Foi corrigida: a prévia consulta eventos fixos sem pontuar; `firstEvent(..., scoreGoals=true)` foi usado somente como previsão de teste, sem alterar a partida ou acionar a faixa. A física não foi modificada. No Windows, o atlas usa a constante OpenGL 1.1 `GL_CLAMP`, disponível nos cabeçalhos existentes.
+Uma asserção inicial da nova suíte supunha que `gerarPrevia()` retornasse gol. Foi corrigida: a prévia consulta eventos fixos sem pontuar; `primeiroEvento(..., contabilizarGols=true)` foi usado somente como previsão de teste, sem alterar a partida ou acionar a faixa. A física não foi modificada. No Windows, o atlas usa a constante OpenGL 1.1 `GL_CLAMP`, disponível nos cabeçalhos existentes.
 
 ## Execução gráfica nativa
 
-O teste foi iniciado com `Start-Process -WindowStyle Hidden`, perfil/bibliotecas normais do projeto e argumento `--smoke-test`. O próprio modo de teste desenha no timer, usa os callbacks reais de mouse/teclado/arraste e captura o framebuffer OpenGL. Não depende de a janela receber eventos de exposição. Uma primeira execução oculta, antes dessa adaptação, foi encerrada sem progresso; o teste foi repetido com sucesso após a correção. Não foi encerrada uma sessão interativa do usuário.
+O teste foi iniciado com `Start-Process -WindowStyle Hidden`, perfil/bibliotecas normais do projeto e argumento `--smoke-test`. O próprio modo de teste desenha no timer, usa os callbacks reais de mouse/teclado/arraste e captura o framebuffer OpenGL. Não depende de a janela receber eventos de exposição. Uma primeira execução oculta, antes dessa adaptação, foi encerrada sem progresso; o teste foi repetido com sucesso após a correção.
 
 ```text
 GL_VENDOR=Intel
@@ -76,6 +76,6 @@ Framebuffers reais PPM convertidos para PNG, sem alteração da composição; in
 
 ## Limites e continuidade
 
-Verificação gráfica automatizada com framebuffer real; não equivale a um teste físico de mouse/teclado, outro DPI, minimização prolongada ou computador do colega. As resoluções adicionais foram verificadas por invariantes do layout, não por captura em cada monitor. A dupla ainda deve experimentar a leitura dos textos, o arraste, o tempo da faixa e o campo durante a cobrança.
+Verificação gráfica automatizada com framebuffer real; não equivale a um teste físico de mouse/teclado, outro DPI, minimização prolongada ou computador de Gustavo. As resoluções adicionais foram verificadas por invariantes do layout, não por captura em cada monitor. A dupla ainda deve experimentar a leitura dos textos, o arraste, o tempo da faixa e o campo durante a cobrança.
 
-Modelos procedurais preservados; nenhuma alteração no trabalho de Blender do colega. Importação/animações, menu/seleção de cobradores, relatório SBC e pacote continuam pendentes. Não há novos arquivos de fontes, imagens de terceiros, dependências ou motor. A matemática, IA, colisões, dificuldade e cinco fases continuam as da v0.8.
+Modelos procedurais preservados; nenhuma alteração no trabalho de Blender de Gustavo. Importação/animações, menu/seleção de cobradores, relatório SBC e pacote continuam pendentes. Não há novos arquivos de fontes, imagens de terceiros, dependências ou motor. A matemática, IA, colisões, dificuldade e cinco fases continuam as da v0.8.

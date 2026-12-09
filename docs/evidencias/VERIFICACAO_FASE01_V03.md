@@ -55,4 +55,4 @@ Nenhum erro foi relatado por `glGetError()` nos quadros verificados. As capturas
 
 ## Limites
 
-Uma fase disponível, quatro planejadas. Dificuldade e geometria mantidas da v0.2. Uma máquina Windows verificada; avaliação manual da diversão, teclado/mouse físico, DPI/minimização e PC do colega permanecem pendentes. Personagens/design são provisórios. Menu, seleção de cobradores e relatório final ainda não foram implementados. Nenhum arquivo enviado ao GitHub.
+Uma fase disponível, quatro planejadas. Dificuldade e geometria mantidas da v0.2. Uma máquina Windows verificada; avaliação manual da diversão, teclado/mouse físico, DPI/minimização e PC de Gustavo permanecem pendentes. Personagens/design são provisórios. Menu, seleção de cobradores e relatório final ainda não foram implementados. Nenhum arquivo enviado ao GitHub.

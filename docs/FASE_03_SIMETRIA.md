@@ -2,11 +2,11 @@
 
 > Histórico da v0.5. Esta lateral direita foi retirada da campanha na v0.7 por repetir a esquerda. A terceira atual é a [cobrança ao ângulo com altura e salto](FASE_03_ALTURA_V07.md); são cinco fases. Este arquivo preserva o desenho anterior.
 
-Em 08/12/2026, a dupla confirmou que já havia revisado a fase 2 e pediu a fase 3 como sua simetria. Essa decisão substitui a proposta anterior de criar um desafio adicional nesta etapa. O equilíbrio entre fases fica para depois.
+A v0.5 acrescentou a lateral direita como simetria da segunda fase, após a revisão da barreira esquerda. Geometria e sinal dos parâmetros foram espelhados para preservar o comportamento. Esta fase foi retirada na reorganização v0.7 por repetir o mesmo aprendizado.
 
 ## Geometria e matemática
 
-A fase é refletida no plano YZ: `X → −X`. Altura Y e avanço Z permanecem iguais. `initialCampaign()` copia a definição da lateral esquerda e inverte a origem lateral, as posições X dos adversários e a mira inicial. Distância, três tentativas, arco vertical e parâmetros da IA são preservados.
+A fase é refletida no plano YZ: `X → −X`. Altura Y e avanço Z permanecem iguais. `criarCampanhaInicial()` copia a definição da lateral esquerda e inverte a origem lateral, as posições X dos adversários e a mira inicial. Distância, três tentativas, arco vertical e parâmetros da IA são preservados.
 
 | Elemento | Fase 2: X / Z | Fase 3: X / Z |
 |---|---|---|
@@ -40,4 +40,4 @@ As três famílias continuam disponíveis. O contorno é favorecido pela geometr
 
 Gol na fase 2 agora libera a fase 3. Gol na terceira encerra as três fases disponíveis. Três erros em qualquer fase causam derrota; reiniciar retorna à fase frontal. A quarta fase ainda está pendente.
 
-Evidências da implementação: [verificação Windows v0.5](evidencias/VERIFICACAO_FASE03_V05.md). A revisão manual anterior da fase 2 foi confirmada pelo usuário; a nova fase ainda precisa da avaliação da dupla.
+Evidências da implementação: [verificação Windows v0.5](evidencias/VERIFICACAO_FASE03_V05.md). Na etapa v0.5, a fase 2 já tinha revisão manual; a lateral direita ainda precisava de avaliação de jogabilidade.

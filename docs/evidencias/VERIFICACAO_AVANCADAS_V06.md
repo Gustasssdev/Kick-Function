@@ -56,4 +56,4 @@ Capturas reais de framebuffer em 1280×820, convertidas de PPM para PNG. Vistas 
 
 ## Limites
 
-Base funcional, sem avaliação manual de diversão/dificuldade das avançadas. Altura automática, modelos provisórios, sem menu/seleção de cobradores ou importação dos modelos do colega. Movimentos somente laterais, periódicos e determinísticos; prévia não antecipa móveis. Uma máquina Windows verificada; entrada física, DPI/minimização, segundo PC e integração final pendentes. Relatório SBC e pacote ainda não concluídos. Nenhum envio novo ao GitHub nesta etapa.
+Base funcional, sem avaliação manual de diversão/dificuldade das avançadas. Altura automática, modelos provisórios, sem menu/seleção de cobradores ou importação dos modelos de Gustavo. Movimentos somente laterais, periódicos e determinísticos; prévia não antecipa móveis. Uma máquina Windows verificada; entrada física, DPI/minimização, segundo PC e integração final pendentes. Relatório SBC e pacote ainda não concluídos. Nenhum envio novo ao GitHub nesta etapa.

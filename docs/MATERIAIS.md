@@ -2,7 +2,7 @@
 
 > Os PDFs, vídeo, print e extrações originais são preservados no pacote local da dupla e não são publicados no GitHub. O arquivo `materiais/MANIFESTO.json` registra a origem e os hashes. Esses materiais não são dependências para compilar ou jogar; os resumos de requisitos estão versionados.
 
-Os oito arquivos abaixo preservam o conteúdo dos materiais fornecidos nesta conversa. Os nomes foram simplificados para o projeto local.
+Os oito arquivos abaixo preservam o conteúdo dos materiais de referência da disciplina e do jogo. Os nomes foram simplificados para o projeto local.
 
 | Arquivo no pacote | Material | Origem |
 |---|---|---|
