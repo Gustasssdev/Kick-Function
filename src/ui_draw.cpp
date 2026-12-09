@@ -1,5 +1,21 @@
-#define NOMINMAX
-#include <GL/freeglut.h>
+// Bibliotecas graficas conforme o sistema operacional.
+// O jogo usa funcoes exclusivas do FreeGLUT (glutLeaveMainLoop, glutSetOption),
+// entao o FreeGLUT e necessario nos tres sistemas.
+#if defined(_WIN32)
+    // Windows: MSYS2 UCRT64 (g++ ... -lfreeglut -lopengl32 -lglu32)
+    #define NOMINMAX   // evita que min/max do windows.h quebrem std::min/std::max
+    #include <GL/freeglut.h>
+    #include <GL/glu.h>
+#elif defined(__APPLE__)
+    // macOS: freeglut via Homebrew + XQuartz
+    #define GL_SILENCE_DEPRECATION   // a Apple marca o OpenGL como obsoleto
+    #include <GL/freeglut.h>
+    #include <OpenGL/glu.h>
+#else
+    // Linux: pacotes freeglut, glu e mesa (g++ ... -lglut -lGLU -lGL)
+    #include <GL/freeglut.h>
+    #include <GL/glu.h>
+#endif
 
 #include "ui_draw.hpp"
 
