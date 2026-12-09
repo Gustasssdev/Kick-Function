@@ -21,8 +21,11 @@ bool playMusic(const std::string& path, bool loop);
 // Para a musica com fade de `fadeMs` milissegundos (0 = imediato).
 void stopMusic(int fadeMs);
 bool musicPlaying();
+// Som de fundo em laco (torcida), independente da musica, com fade de entrada.
+bool playAmbience(const std::string& path, float volume, int fadeInMs);
+void stopAmbience(int fadeMs);
 // Toca um efeito do comeco; repetir o mesmo arquivo reinicia o efeito.
-void playEffect(const std::string& path);
+void playEffect(const std::string& path, float volume = 1.0f);
 // Para o efeito com fade de `fadeMs` milissegundos (0 = imediato), se estiver tocando.
 void stopEffect(const std::string& path, int fadeMs);
 bool effectPlaying(const std::string& path);

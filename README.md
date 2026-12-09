@@ -104,7 +104,7 @@ Os PDFs e demais materiais foram copiados sem alterar seu conteúdo. O texto ext
 
 ## Sons
 
-O hino da tela inicial é a abertura da UEFA Champions League (`assets/sons/hino_inicio.mp3`) e a vinheta de gol é a da Fox Sports (`assets/sons/vinheta_gol.mp3`). Os dois arquivos foram fornecidos pela equipe e não foram criados por ela: os direitos pertencem aos detentores das obras, e o uso é acadêmico. Eles tocam com a biblioteca [miniaudio](https://github.com/mackron/miniaudio) 0.11.26 (`third_party/miniaudio.h`, domínio público ou MIT-0). Detalhes em [AUDIO_V13.md](docs/AUDIO_V13.md).
+O hino da tela inicial é a abertura da UEFA Champions League (`assets/sons/hino_inicio.mp3`) e a vinheta de gol é a da Fox Sports (`assets/sons/vinheta_gol.mp3`). Durante a partida tocam a torcida ao fundo (`torcida_ambiente.mp3`), o chute no contato com a bola (`chute.mp3`) e a vaia a cada erro (`vaia.mp3`). Os arquivos foram fornecidos pela equipe e não foram criados por ela: os direitos pertencem aos detentores das obras, e o uso é acadêmico. Eles tocam com a biblioteca [miniaudio](https://github.com/mackron/miniaudio) 0.11.26 (`third_party/miniaudio.h`, domínio público ou MIT-0). Detalhes em [AUDIO_V13.md](docs/AUDIO_V13.md).
 
 ## Código e saídas
 

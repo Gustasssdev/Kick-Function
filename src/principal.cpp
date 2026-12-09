@@ -96,8 +96,8 @@ bool cameraEncenacaoPronta = false;
 int cameraDesenhada = 0;
 std::mt19937 sorteador{std::random_device{}()};
 int sorteiosComemoracao = 0, sorteiosDerrota = 0;
-// Som: hino na tela inicial e vinheta no gol (caminhos achados em assets/sons).
-std::string somHino, somVinheta;
+// Sons: hino, torcida de fundo, chute, vinheta do gol e vaia (assets/sons).
+std::string somHino, somTorcida, somChute, somVinheta, somVaia;
 // Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
 // ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
@@ -378,12 +378,16 @@ void cobrar() {
 void executarProximaAcao() {
     if (faixaGol.ativa()) return;
     if (partida.estado() == EstadoPartida::TentativaEncerrada) {
-        if (partida.proximaTentativa()) { foco = -1; corrida.encerrar(); encenacao.encerrar(); validarEntrada(); }
+        if (partida.proximaTentativa()) {
+            audio::stopEffect(somVaia, 1000);
+            foco = -1; corrida.encerrar(); encenacao.encerrar(); validarEntrada();
+        }
         return;
     }
     bool mudou = partida.estado() == EstadoPartida::FaseConcluida ? partida.proximaFase() : partida.reiniciarCampanha();
     if (mudou) {
-        audio::stopEffect(somVinheta, 1500); // a vinheta do gol some aos poucos ao seguir
+        audio::stopEffect(somVinheta, 1500);
+        audio::stopEffect(somVaia, 1000);
         parametros = partida.fase().parametrosIniciais;
         entrada = {formatarNumero(parametros.parametroLateral), formatarNumero(parametros.frequencia), formatarNumero(parametros.alturaA), formatarNumero(parametros.alturaB), formatarNumero(parametros.miraGraus)};
         fecharMenu(); historicoAberto = false;
@@ -750,7 +754,8 @@ void alternarSom() { audio::setMuted(!audio::muted()); glutPostRedisplay(); }
 
 void iniciarCampanha() {
     if (telaAtual != TelaJogo::Inicial || !modelosProntos) return;
-    audio::stopMusic(1000); // fade de 1 s no hino ao entrar
+    audio::stopMusic(1000);
+    audio::playAmbience(somTorcida, 0.35f, 1500);
     telaAtual = TelaJogo::Jogo; comoJogarAberto = false;
     camera = 3; perseguicaoPronta = false; // a cobranca comeca na vista do cobrador
     instanteAnterior = std::chrono::steady_clock::now();
@@ -1374,7 +1379,8 @@ void atualizarTempo(int) {
     if (corrida.emCorrida() && corrida.ateContato() <= resto + 1e-9) {
         const double ateContato = std::max(0.0, corrida.ateContato());
         partida.avancar(ateContato); corrida.avancar(ateContato);
-        if (entradaValida && partida.iniciarCobranca(parametros)) corrida.lancar(); else corrida.encerrar();
+        if (entradaValida && partida.iniciarCobranca(parametros)) { corrida.lancar(); audio::playEffect(somChute); }
+        else corrida.encerrar();
         resto -= ateContato;
     }
     partida.avancar(resto); corrida.avancar(resto);
@@ -1389,10 +1395,15 @@ void atualizarTempo(int) {
     const bool golAgora = antes == EstadoPartida::BolaEmVoo &&
         (partida.estado() == EstadoPartida::FaseConcluida || partida.estado() == EstadoPartida::Vitoria) &&
         cobranca.resultado().tipoResultado == ResultadoCobranca::Gol;
-    if (golAgora) { iniciarComemoracao(); audio::playEffect(somVinheta); } // junto com a faixa GOOOOOOOL
-    else if (antes == EstadoPartida::BolaEmVoo &&
-             (partida.estado() == EstadoPartida::TentativaEncerrada || partida.estado() == EstadoPartida::Derrota))
+    const bool erroAgora = antes == EstadoPartida::BolaEmVoo &&
+        (partida.estado() == EstadoPartida::TentativaEncerrada || partida.estado() == EstadoPartida::Derrota);
+    if (golAgora) {
+        iniciarComemoracao();
+        audio::playEffect(somVinheta);
+    } else if (erroAgora) {
         iniciarDerrota(partida.estado() == EstadoPartida::Derrota);
+        audio::playEffect(somVaia);
+    }
     faixaGol.atualizar(passoFaixa, antes, partida,
                        models::gameModelsLoaded() && encenacao.comemoracao() ? cena::duracao(encenacao.animacao())
                                                                              : tela::FaixaGol::duracaoPadrao);
@@ -1438,6 +1449,9 @@ int main(int quantidadeArgumentos, char** argumentos) {
     else if (audio::init()) {
         somHino = audio::findSound("hino_inicio.mp3");
         somVinheta = audio::findSound("vinheta_gol.mp3");
+        somTorcida = audio::findSound("torcida_ambiente.mp3");
+        somChute = audio::findSound("chute.mp3");
+        somVaia = audio::findSound("vaia.mp3");
         audio::playMusic(somHino, true);
     }
     glutTimerFunc(16, atualizarTempo, 0);
