@@ -1,6 +1,6 @@
-# Código em português — branch de estudo e integração
+# Código em português — mapa para estudo e integração
 
-Refatoração autorizada pela dupla em branch separada: `refatoracao/codigo-portugues`, a partir de `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` (v0.9). A `main` conserva sua versão anterior; esta branch não deve ser mesclada automaticamente.
+Refatoração feita inicialmente em `refatoracao/codigo-portugues`, commit `eed0aa60c26570976eb0842f4b8fefcd1f2ce12f`, a partir de `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` (v0.9). Posteriormente, a dupla autorizou integrá-la à `main` porque o colega ainda iniciará a modelagem. **O código em português é agora a base da `main` e da pasta local `CG_Reinicio`.** A branch de refatoração permanece como referência; os nomes antigos estão preservados no histórico Git.
 
 O objetivo é facilitar o estudo e a apresentação. Foram traduzidos os identificadores próprios, arquivos C++, testes e referências da documentação. Comentários explicam os pontos centrais. Regras, fórmulas, coeficientes, ordem dos eventos, passos de tempo e aparência do jogo permanecem os mesmos.
 
@@ -97,7 +97,7 @@ Para incluir a campanha gráfica:
 
 ## Integração com a modelagem
 
-Arquivos de Blender, modelos, `assets/`, formato e convenções do guia de modelagem não foram alterados. Esta branch permite revisar os novos nomes antes de integrar o trabalho do colega. A separação protege a `main`; na integração futura, renomeações de arquivos/símbolos devem ser coordenadas usando este mapa. A refatoração não elimina possíveis conflitos de uma mesclagem posterior.
+Arquivos de Blender, modelos, `assets/`, formato e convenções do guia de modelagem não foram alterados. O colega pode começar a desenvolver a partir da `main` atual, usando os novos nomes descritos neste mapa. A integração da refatoração foi expressamente autorizada após a informação de que a modelagem ainda não havia começado; não houve conflitos nem alterações de jogabilidade.
 
 ## Verificação
 

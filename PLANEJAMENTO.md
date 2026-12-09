@@ -1,8 +1,8 @@
 # Planejamento do trabalho final de Computação Gráfica
 
-Atualização: 08/12/2026, Fortaleza. Versão 15: código próprio traduzido na branch `refatoracao/codigo-portugues`, com a jogabilidade v0.9 e a `main` preservadas.
+Atualização: 08/12/2026, Fortaleza. Versão 16: código próprio em português integrado à `main`, com a mesma jogabilidade v0.9 e a pasta local preparada para estudo.
 
-**Refatoração para estudo:** identificadores, arquivos, testes e referências em português. Foram mantidos C++/OpenGL/FreeGLUT, fórmulas, ordem de eventos, limites e aparência. Passaram as mesmas 622 verificações e a campanha gráfica Windows; as 36 capturas regeneradas coincidiram integralmente com a referência. Publicação autorizada somente na nova branch, sem mesclar à `main`. [Mapa de nomes/arquivos](docs/REFATORACAO_PORTUGUES.md) e [verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
+**Refatoração para estudo e modelagem:** identificadores, arquivos, testes e referências em português. Foram mantidos C++/OpenGL/FreeGLUT, fórmulas, ordem de eventos, limites e aparência. Passaram as mesmas 622 verificações e a campanha gráfica Windows; as 36 capturas regeneradas coincidiram integralmente com a referência. Após publicação inicial em branch separada, a dupla autorizou integrar/publicar na `main` e usar a pasta local nela. Integração por avanço direto de `8fa4e8f` para o código `eed0aa6`, sem conflitos; oito suítes/622 checagens reconfirmadas. [Mapa de nomes/arquivos](docs/REFATORACAO_PORTUGUES.md) e [verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
 
 **Estado: v0.9 implementada e publicada. Painel inferior grafite/verde-lima, HUD superior, abas, deslizantes e mira digitável; fórmulas fora da tela principal e histórico sob consulta. GOOOOOOOL!!! após gol real, por cerca de dois segundos, antes do resultado/continuidade e da vitória final. Cinco fases, dificuldade, prévia gradual, rastro, altura/salto e regras preservados. Passaram 622 verificações automatizadas e campanha gráfica Windows com cinco comemorações. Modelos/menu, avaliação manual e entrega acadêmica pendentes. Último checkpoint publicado: v0.9 em 2316e64, com confirmação documental posterior. Prazo informado: 09/12/2026 às 14h.**
 
@@ -106,7 +106,8 @@ São decisões da dupla: cobrança de faltas, cinco fases, funções e parâmetr
 | D33 | Não acrescentar fases neste incremento: a dificuldade atual foi considerada suficiente pela dupla. O colega continua responsável pelos modelos; concentrar o novo trabalho no painel |
 | D34 | Prévia esportiva aprovada e implementação autorizada: faixa inferior completa/recolhível, grafite e verde-lima, abas de trajetória/altura, descrição do efeito dos parâmetros sem equações prontas na tela principal, valores editáveis/deslizantes e histórico sob consulta |
 | D35 | Comemoração em português aprovada: faixa central GOOOOOOOL!!!, entrada/impacto/saída, cerca de dois segundos após gol confirmado. Depois, resultado e continuidade explícita por R/botão; no quinto gol, antecede vitória. Sem alterar contagem ou antecipar gol |
-| D36 | Traduzir código próprio para português para estudo/apresentação, com identificadores sem acentos e comentários explicativos; palavras da linguagem e APIs mantidas. Fazer em `refatoracao/codigo-portugues` e publicar somente essa branch, sem alterar/mesclar a `main` ou a modelagem do colega |
+| D36 | Etapa inicial: traduzir código próprio para português para estudo/apresentação, com identificadores sem acentos e comentários explicativos; palavras da linguagem e APIs mantidas. Publicação inicial em `refatoracao/codigo-portugues`, com modelagem preservada; a restrição original quanto à main foi substituída por D37 |
+| D37 | Colega ainda iniciará a modelagem. Usuário autorizou integrar/publicar o código em português na `main` para servir de base à dupla e deixar a pasta local `CG_Reinicio` nessa branch, pronta para estudo. Manter a branch de refatoração como referência e preservar a jogabilidade |
 
 ## 4. Perguntas e pendências para fechar o planejamento
 

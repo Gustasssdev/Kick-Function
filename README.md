@@ -1,6 +1,6 @@
 # Kick Function — trabalho final de Computação Gráfica
 
-**Branch de código em português: `refatoracao/codigo-portugues`.** A jogabilidade continua sendo a v0.9; a `main` foi preservada. Classes, funções, variáveis e arquivos próprios foram traduzidos para facilitar a apresentação. Veja o [mapa dos nomes e arquivos](docs/REFATORACAO_PORTUGUES.md) e o [registro da verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
+**Código próprio em português na `main`.** A dupla autorizou integrar a refatoração `eed0aa6`, antes publicada em `refatoracao/codigo-portugues`, para servir de base à modelagem e ao estudo. A jogabilidade continua sendo a v0.9. Classes, funções, variáveis e arquivos próprios estão em português; a pasta local `CG_Reinicio` usa a mesma versão na `main`. Veja o [mapa dos nomes e arquivos](docs/REFATORACAO_PORTUGUES.md) e o [registro da verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
 
 Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 

@@ -1,14 +1,14 @@
 # Projeto: trabalho final de Computação Gráfica
 
-## Branch de refatoração em português — contexto atual
+## Código em português na main — contexto atual
 
-O usuário solicitou tradução do código próprio e confirmou publicação SOMENTE de `refatoracao/codigo-portugues`, sem mesclar à `main`. Base: `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` (v0.9). A branch local `main` permanece nesse commit. Preservar o trabalho de modelagem e os arquivos em `assets/`; coordenar uma eventual integração posterior, sem mesclar automaticamente.
+A tradução foi validada e publicada inicialmente em `refatoracao/codigo-portugues`, commit `eed0aa60c26570976eb0842f4b8fefcd1f2ce12f`, a partir de `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` (v0.9). Depois, o usuário informou que o colega ainda iniciará a modelagem e autorizou expressamente integrar/publicar essa versão na `main` e deixar a pasta local nela para estudo. Essa autorização substitui a restrição anterior a publicar somente a branch. A integração é por avanço direto, sem conflitos, preservando o histórico; a branch de refatoração permanece como referência. Não reverter a `main` aos nomes ingleses. Preservar `assets/` e o contrato de modelagem. Publicações futuras continuam dependendo de autorização aplicável.
 
 Tipos/métodos, variáveis, comentários e arquivos próprios agora estão em português. `src/principal.cpp`, `mecanica.hpp/.cpp`, `goleiro.cpp`, `partida.hpp/.cpp`, `apresentacao.hpp/.cpp`, `desenho_interface.hpp/.cpp`, `painel.cpp`; testes em `testes/testes_*.cpp`. Classes centrais: `Partida`, `Cobranca`, `Goleiro`, `ParametrosCobranca`, `Cenario`, `Mundo`, `Evento`, `ResultadoCobranca`. `falta::tela` substitui o namespace da interface. As referências abaixo foram atualizadas aos novos símbolos; saídas históricas dos testes permanecem literais.
 
 Comandos preferenciais: `./compilar.ps1 -Testar -TesteGrafico` e `./executar.ps1`; da pasta externa, `./CG_Reinicio/executar.ps1`. `build.ps1`/`run.ps1` e aliases antigos continuam válidos. Não traduzir APIs C++/OpenGL/FreeGLUT, `main`, identificadores matemáticos convencionais ou os contratos de diagnóstico `--smoke-test`/`SMOKE_*`. Não usar aliases C++ dos tipos ingleses para contornar referências esquecidas.
 
-Mesmas 622 checagens e campanha gráfica Windows aprovadas. Auditoria dos 19 arquivos C++ preservou números, operadores, strings de execução e fluxo; 36 capturas efetivamente regeneradas ficaram idênticas às referências. Nove arquivos antigos de captura não usados pela campanha atual foram excluídos dessa contagem. [Mapa/guia](docs/REFATORACAO_PORTUGUES.md) e [evidência](docs/evidencias/VERIFICACAO_TRADUCAO.md). Esta etapa não altera lógica, balanceamento, imagens, modelo matemático ou IA.
+Mesmas 622 checagens e campanha gráfica Windows aprovadas; as oito suítes foram reconfirmadas para esta integração. Auditoria dos 19 arquivos C++ preservou números, operadores, strings de execução e fluxo; 36 capturas efetivamente regeneradas ficaram idênticas às referências. Nove arquivos antigos de captura não usados pela campanha atual foram excluídos dessa contagem. [Mapa/guia](docs/REFATORACAO_PORTUGUES.md) e [evidência](docs/evidencias/VERIFICACAO_TRADUCAO.md). Esta integração muda somente referências Git e documentação de continuidade; não altera lógica, balanceamento, imagens, modelo matemático ou IA.
 
 ## Contexto e objetivo
 
