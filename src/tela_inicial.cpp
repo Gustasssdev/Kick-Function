@@ -129,12 +129,13 @@ const std::vector<std::pair<std::string, std::string>>& linhasComoJogar() {
         {"R", "Próxima tentativa, próxima fase ou reinício"},
         {"V", "Vista: cobrador, 3D, de cima e de lado"},
         {"H / D", "Rastro real (azul) / volumes e diagnóstico"},
+        {"M", "Liga e desliga o som (também na tela inicial)"},
         {"Esc", "Fechar ficha ou painel; sem nada aberto, sair"},
     };
     return linhas;
 }
 
-void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto, bool carregando) {
+void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto, bool carregando, bool somDisponivel, bool somMudo) {
     preencher({0, 0, l.largura, l.altura}, {0, 0, 0}, .55);
 
     auto p = l.painelTitulo();
@@ -169,6 +170,7 @@ void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto, b
     definirCor(cinzaRotulo);
     escreverTexto(enter.x + enter.largura + 10, enter.y + 20, "para começar", 15);
     escreverTexto(esc.x + esc.largura + 10, esc.y + 20, "para sair", 15);
+    desenharIndicadorSom(l.som(), somDisponivel, somMudo);
 
     if (comoJogarAberto) desenharComoJogar(l);
 }

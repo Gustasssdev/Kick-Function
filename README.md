@@ -4,7 +4,7 @@
 
 Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**, com modelos do Blender e a **interface v1.1**: tela inicial (JOGAR, COMO JOGAR, SAIR) e cobrança em tela cheia na vista do cobrador, com barra de chips no topo e painéis de ajuste, círculo de mira e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
-[Interface v1.1: telas, chips e controles](docs/INTERFACE_V11.md) · [modelos do Blender](docs/MODELOS_BLENDER_V10.md) · [animações v1.2](docs/ANIMACOES_V12.md).
+[Interface v1.1: telas, chips e controles](docs/INTERFACE_V11.md) · [modelos do Blender](docs/MODELOS_BLENDER_V10.md) · [animações v1.2](docs/ANIMACOES_V12.md) · [áudio v1.3](docs/AUDIO_V13.md).
 
 [Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). O código em português foi integrado à `main` a partir de [eed0aa6](https://github.com/Gustasssdev/Kick-Function/commit/eed0aa60c26570976eb0842f4b8fefcd1f2ce12f), preservando a jogabilidade e a aparência. Oito suítes e 622 checagens foram verificadas.
 
@@ -51,6 +51,7 @@ Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam
 | Consultar última cobrança | Botão Última tentativa; ficha com resultado/parâmetros e ciclo quando pertinente |
 | Mostrar/ocultar rastro real | H fora dos campos, botão Rastro ou botão na ficha |
 | Fechar ficha / painel / jogo | Esc, nessa ordem de prioridade |
+| Ligar/desligar o som | M (também na tela inicial) ou clique no indicador do canto inferior direito |
 
 A tela inicial não consome tentativas. Três tentativas por fase, consumidas somente no disparo válido. Gol confirmado comemora por cerca de dois segundos e então permite avançar por R/botão; na quinta, antecede a vitória. Terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
 
@@ -100,6 +101,10 @@ Prazo de entrega prorrogado com o professor: **09/12/2026 às 14h**, Fortaleza. 
 
 Os PDFs e demais materiais foram copiados sem alterar seu conteúdo. O texto extraído não substitui figuras e exemplos visuais do PDF.
 
+
+## Sons
+
+O hino da tela inicial é a abertura da UEFA Champions League (`assets/sons/hino_inicio.mp3`) e a vinheta de gol é a da Fox Sports (`assets/sons/vinheta_gol.mp3`). Os dois arquivos foram fornecidos pela equipe e não foram criados por ela: os direitos pertencem aos detentores das obras, e o uso é acadêmico. Eles tocam com a biblioteca [miniaudio](https://github.com/mackron/miniaudio) 0.11.26 (`third_party/miniaudio.h`, domínio público ou MIT-0). Detalhes em [AUDIO_V13.md](docs/AUDIO_V13.md).
 
 ## Código e saídas
 

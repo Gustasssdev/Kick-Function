@@ -17,6 +17,7 @@
     #include <GL/glu.h>
 #endif
 
+#include "audio.hpp"
 #include "encenacao.hpp"
 #include "game_models.hpp"
 #include "partida.hpp"
@@ -95,6 +96,8 @@ bool cameraEncenacaoPronta = false;
 int cameraDesenhada = 0;
 std::mt19937 sorteador{std::random_device{}()};
 int sorteiosComemoracao = 0, sorteiosDerrota = 0;
+// Som: hino na tela inicial e vinheta no gol (caminhos achados em assets/sons).
+std::string somHino, somVinheta;
 // Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
 // ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
@@ -684,7 +687,8 @@ void desenharInterface() {
     prepararDesenho2D();
     const tela::EstadoPainel estado{entrada, menuAberto, historicoAberto, mostrarRastro,
                              entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera,
-                             bolaVisivel, bolaTelaX, bolaTelaY, raioBolaTela, corrida.emCorrida()};
+                             bolaVisivel, bolaTelaX, bolaTelaY, raioBolaTela, corrida.emCorrida(),
+                             audio::available(), audio::muted()};
     tela::desenharPainel(disposicao(), partida, parametros, estado, faixaGol);
 }
 
@@ -741,8 +745,11 @@ void verificarCorridaNoTeste() {
                    "corrida bloqueia edicao e novo chute ate o contato");
 }
 
+void alternarSom() { audio::setMuted(!audio::muted()); glutPostRedisplay(); }
+
 void iniciarCampanha() {
     if (telaAtual != TelaJogo::Inicial || !modelosProntos) return;
+    audio::stopMusic(1000); // fade de 1 s no hino ao entrar
     telaAtual = TelaJogo::Jogo; comoJogarAberto = false;
     camera = 3; perseguicaoPronta = false; // a cobranca comeca na vista do cobrador
     instanteAnterior = std::chrono::steady_clock::now();
@@ -763,6 +770,11 @@ void executarEtapaTelaInicialTeste() {
         verificarTesteGrafico(telaAtual == TelaJogo::Inicial && partida.estado() == EstadoPartida::Preparacao &&
                    partida.indiceFase() == 0 && partida.tentativasRestantes() == 3 && !cobranca.emVoo() &&
                    parametros.curva == TipoCurva::Seno, "tela inicial nao chuta, nao edita e nao consome tentativa");
+        verificarTesteGrafico(!audio::available() && !audio::musicPlaying(), "smoke-test nao abre o dispositivo de audio");
+        tratarTeclado('m', 0, 0);
+        verificarTesteGrafico(audio::muted() && telaAtual == TelaJogo::Inicial, "M liga o mudo na tela inicial");
+        clicarNoTeste(l.som());
+        verificarTesteGrafico(!audio::muted(), "clicar no indicador desliga o mudo");
         clicarNoTeste(l.comoJogar());
         verificarTesteGrafico(comoJogarAberto && telaAtual == TelaJogo::Inicial, "COMO JOGAR abre painel de controles");
         etapaTelaInicialTeste = 1;
@@ -1190,7 +1202,7 @@ void exibir() {
     if (telaAtual == TelaJogo::Inicial) {
         desenharMundo(0, altura, 0);
         prepararDesenho2D();
-        tela::desenharTelaInicial(disposicaoTelaInicial(), comoJogarAberto, !modelosProntos);
+        tela::desenharTelaInicial(disposicaoTelaInicial(), comoJogarAberto, !modelosProntos, audio::available(), audio::muted());
         if (!modelosProntos) telaCarregandoExibida = true;
     } else {
         const auto painel = disposicao();
@@ -1209,6 +1221,7 @@ void redimensionar(int w, int h) {
 }
 
 void tratarTecladoTelaInicial(unsigned char tecla) {
+    if (tecla == 'm' || tecla == 'M') { alternarSom(); return; }
     if (tecla == 27) {
         if (comoJogarAberto) comoJogarAberto = false;
         else glutLeaveMainLoop();
@@ -1218,6 +1231,7 @@ void tratarTecladoTelaInicial(unsigned char tecla) {
 
 void tratarMouseTelaInicial(double x, double y) {
     const auto l = disposicaoTelaInicial();
+    if (!comoJogarAberto && l.som().contem(x, y)) { alternarSom(); return; }
     if (comoJogarAberto) {
         if (l.voltarComoJogar().contem(x, y) || !l.cartaoComoJogar().contem(x, y)) comoJogarAberto = false;
     } else if (l.jogar().contem(x, y)) iniciarCampanha();
@@ -1228,6 +1242,7 @@ void tratarMouseTelaInicial(double x, double y) {
 
 void tratarTeclado(unsigned char tecla, int, int) {
     if (telaAtual == TelaJogo::Inicial) { tratarTecladoTelaInicial(tecla); return; }
+    if (tecla == 'm' || tecla == 'M') { alternarSom(); return; }
     if (tecla == 27) {
         // Esc: fecha a ficha, depois o painel do chip (saindo da edicao); so entao encerra.
         if (historicoAberto) historicoAberto = false;
@@ -1323,7 +1338,8 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
         }
         glutPostRedisplay(); return;
     }
-    if (painel.historico().contem(x, y) && (cobranca.emVoo() || partida.ultimaCobranca())) {
+    if (painel.som().contem(x, y)) alternarSom();
+    else if (painel.historico().contem(x, y) && (cobranca.emVoo() || partida.ultimaCobranca())) {
         historicoAberto = !historicoAberto; foco = -1;
     } else if (botaoRastro().contem(x, y)) { mostrarRastro = !mostrarRastro; foco = -1; }
     else if (botaoCamera().contem(x, y)) { camera = (camera + 1) % quantidadeCameras; foco = -1; }
@@ -1372,7 +1388,7 @@ void atualizarTempo(int) {
     const bool golAgora = antes == EstadoPartida::BolaEmVoo &&
         (partida.estado() == EstadoPartida::FaseConcluida || partida.estado() == EstadoPartida::Vitoria) &&
         cobranca.resultado().tipoResultado == ResultadoCobranca::Gol;
-    if (golAgora) iniciarComemoracao();
+    if (golAgora) { iniciarComemoracao(); audio::playEffect(somVinheta); } // junto com a faixa GOOOOOOOL
     else if (antes == EstadoPartida::BolaEmVoo &&
              (partida.estado() == EstadoPartida::TentativaEncerrada || partida.estado() == EstadoPartida::Derrota))
         iniciarDerrota(partida.estado() == EstadoPartida::Derrota);
@@ -1416,8 +1432,16 @@ int main(int quantidadeArgumentos, char** argumentos) {
     if (!testeGrafico) {
         glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
     }
+    // Som: desligado no --smoke-test (o dispositivo nem e aberto). Falhas so avisam.
+    if (testeGrafico) std::cout << "Audio: desligado no --smoke-test\n";
+    else if (audio::init()) {
+        somHino = audio::findSound("hino_inicio.mp3");
+        somVinheta = audio::findSound("vinheta_gol.mp3");
+        audio::playMusic(somHino, true);
+    }
     glutTimerFunc(16, atualizarTempo, 0);
     glutMainLoop();
+    audio::shutdown();
     if (testeGrafico && !testeGraficoConcluido && codigoSaidaTesteGrafico == 0) {
         std::cerr << "SMOKE_FAIL=janela fechada antes do fim (etapa " << etapaTesteGrafico << ")\n";
         return 1;

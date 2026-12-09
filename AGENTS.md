@@ -26,6 +26,7 @@ O código em português está na `main`. A refatoração `eed0aa6`, baseada na v
 - `src/apresentacao.hpp/.cpp`: geometria da interface e `FaixaGol`.
 - `src/desenho_interface.hpp/.cpp`, `src/painel.cpp` e `src/tela_inicial.hpp/.cpp`: primitivas 2D, texto, tela de cobrança e tela inicial, no namespace `falta::tela`.
 - `src/obj_model.*` e `src/game_models.*`: carregador OBJ/MTL (com `trajeto.txt`) e modelos do Blender, com primitivas como reserva.
+- `src/audio.hpp/.cpp`: som com miniaudio (`third_party/miniaudio.h`, implementação só em `audio.cpp`); hino na tela inicial, vinheta no gol, M para mudo; falhas só avisam; desligado no `--smoke-test`. Ver `docs/AUDIO_V13.md`.
 - `src/encenacao.hpp/.cpp`: animações v1.2 sem OpenGL (`falta::cena`): corrida do chute, comemoração/derrota, goleiro animado, câmeras. Só leem o estado; não decidem regras nem IA.
 - `testes/testes_*.cpp`: oito suítes do núcleo e da apresentação.
 

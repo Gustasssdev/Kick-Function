@@ -11,8 +11,16 @@ cd "$(dirname "$0")"
 mkdir -p build
 COMUNS=(-std=c++17 -O2 -Wall -Wextra -Wpedantic)
 NUCLEO=(src/mecanica.cpp src/goleiro.cpp src/partida.cpp src/apresentacao.cpp src/encenacao.cpp)
+# src/audio.cpp contem a implementacao da miniaudio (~18 s para compilar): o objeto
+# so e refeito quando audio.cpp, audio.hpp ou third_party/miniaudio.h mudam.
+# -isystem: avisos de dentro da miniaudio nao entram na compilacao do jogo.
+if [[ ! -f build/audio.o || src/audio.cpp -nt build/audio.o || src/audio.hpp -nt build/audio.o ||
+      third_party/miniaudio.h -nt build/audio.o ]]; then
+  g++ "${COMUNS[@]}" -isystem third_party -c src/audio.cpp -o build/audio.o
+fi
 g++ "${COMUNS[@]}" src/principal.cpp src/desenho_interface.cpp src/painel.cpp src/tela_inicial.cpp \
-    src/obj_model.cpp src/game_models.cpp "${NUCLEO[@]}" -lglut -lGLU -lGL -o build/kick-function
+    src/obj_model.cpp src/game_models.cpp "${NUCLEO[@]}" build/audio.o \
+    -lglut -lGLU -lGL -lpthread -lm -ldl -o build/kick-function
 echo "Compilacao OK: build/kick-function"
 for opcao in "$@"; do
   case "$opcao" in

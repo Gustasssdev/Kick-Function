@@ -250,6 +250,34 @@ void desenharSetaBaixo(double cx, double cy, double t, Cor c, bool paraCima) {
     preencherPoligono({{cx - t, cy - s * t * .5}, {cx + t, cy - s * t * .5}, {cx, cy + s * t * .5}}, c);
 }
 
+void desenharIndicadorSom(Retangulo r, bool disponivel, bool mudo) {
+    desenharPainelArredondado(r, grafiteEscuro, 7, true, true, .88);
+    contornarPainelArredondado(r, bordaGrafite, 7);
+    const bool ligado = disponivel && !mudo;
+    const Cor cor = ligado ? lima : cinzaRotulo;
+    const double cx = r.x + 20, cy = r.y + r.altura / 2;
+    preencher({cx - 7, cy - 3.5, 5, 7}, cor);
+    preencherPoligono({{cx - 2.5, cy - 3.5}, {cx + 4, cy - 8}, {cx + 4, cy + 8}, {cx - 2.5, cy + 3.5}}, cor);
+    glLineWidth(1.6f);
+    definirCor(cor);
+    glBegin(GL_LINES);
+    if (ligado) { // duas ondas
+        for (double raio : {4.0, 8.0})
+            for (int i = 0; i < 6; ++i) {
+                double a0 = -0.9 + 1.8 * i / 6, a1 = -0.9 + 1.8 * (i + 1) / 6;
+                glVertex2d(cx + 6 + raio * std::cos(a0), cy + raio * std::sin(a0));
+                glVertex2d(cx + 6 + raio * std::cos(a1), cy + raio * std::sin(a1));
+            }
+    } else { // X
+        glVertex2d(cx + 8, cy - 4); glVertex2d(cx + 15, cy + 4);
+        glVertex2d(cx + 15, cy - 4); glVertex2d(cx + 8, cy + 4);
+    }
+    glEnd(); glLineWidth(1);
+    const std::string rotulo = !disponivel ? "SEM SOM" : mudo ? "MUDO" : "SOM";
+    definirCor(ligado ? texto : textoSecundario); escreverTexto(r.x + 42, cy + 5, rotulo, 13, true);
+    definirCor(cinzaRotulo); escreverTexto(r.x + r.largura - 12 - larguraTexto("[M]", 12), cy + 5, "[M]", 12, true);
+}
+
 void desenharTecla(Retangulo r, const std::string& rotulo, bool destaque) {
     desenharPainelArredondado(r, destaque ? lima : grafiteClaro, 5);
     contornarPainelArredondado(r, destaque ? lima : Cor{.267f, .310f, .341f}, 5);

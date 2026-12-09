@@ -418,6 +418,7 @@ void desenharPainel(const DisposicaoInterface& l, const Partida& partida, const 
         escreverEspacado(l.largura / 2 - larguraEspacada(resumo, 12, 1.5) / 2, l.altura - 52, resumo, 12, true, 1.5);
     }
     desenharBarraTeclas(l, editavel(partida, s) ? s.entradaValida && partida.podeCobrar() : comemoracao.podeContinuar(partida));
+    desenharIndicadorSom(l.som(), s.somDisponivel, s.somMudo);
     desenharCartaoTentativa(l, partida, comemoracao);
     desenharAviso(l, partida, p, s);
     desenharMenu(l, partida, p, s);

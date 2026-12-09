@@ -56,6 +56,8 @@ struct DisposicaoInterface {
     }
     // Rodape: resumo da funcao, barra de teclas e o trecho clicavel "ESPACO Chutar".
     Retangulo barraTeclas() const { return {largura / 2 - 265, altura - 40, 530, 28}; }
+    // Indicador de som no canto inferior direito (clicar ou M alterna o mudo).
+    Retangulo som() const { return {largura - 168, altura - 42, 150, 30}; }
     Retangulo botaoCobrar() const { auto b = barraTeclas(); return {b.x + b.largura - 132, b.y, 132, b.altura}; }
     Retangulo cartaoTentativa() const { return {largura / 2 - 200, altura - 158, 400, 104}; }
     Retangulo botaoContinuar() const { auto c = cartaoTentativa(); return {c.x + 16, c.y + 56, c.largura - 32, 36}; }
@@ -81,6 +83,7 @@ struct DisposicaoTelaInicial {
     Retangulo jogar() const { return {centro() - 170, 468 + folga(), 340, 57}; }
     Retangulo comoJogar() const { return {centro() - 170, 539 + folga(), 340, 48}; }
     Retangulo sair() const { return {centro() - 170, 601 + folga(), 340, 48}; }
+    Retangulo som() const { return {largura - 168, altura - 42, 150, 30}; }
     Retangulo teclaEnter() const { return {centro() - 166, 669 + 2 * folga(), 72, 29}; }
     Retangulo teclaEsc() const { return {centro() + 42, 669 + 2 * folga(), 52, 29}; }
     Retangulo cartaoComoJogar() const { return {centro() - 340, std::max(24.0, (altura - 600) / 2), 680, 600}; }
