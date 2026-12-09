@@ -1,0 +1,28 @@
+#include "encenacao.hpp"
+
+namespace falta::cena {
+namespace {
+struct Ficha { const char* pasta; int quadros; bool laco; };
+constexpr std::array<Ficha, quantidadeAnimacoes> fichas{{
+    {"parado", 49, true}, {"corrida", 17, true}, {"chute", 50, false},
+    {"comemoracao_mortal", 60, false}, {"comemoracao_siu", 58, false}, {"comemoracao_joelhos", 62, false},
+    {"comemoracao_pele", 56, false}, {"comemoracao_bracos", 58, false},
+    {"derrota_agachado", 84, false}, {"derrota_deitado", 74, false}, {"derrota_cabisbaixo", 94, false},
+}};
+constexpr std::array<Ficha, quantidadeAnimacoesGoleiro> fichasGoleiro{{
+    {"parado", 25, true}, {"lateral", 13, true}, {"salto", 21, false}, {"defesa", 36, false},
+}};
+const Ficha& ficha(Animacao a) { return fichas[static_cast<std::size_t>(a)]; }
+const Ficha& ficha(AnimacaoGoleiro a) { return fichasGoleiro[static_cast<std::size_t>(a)]; }
+}
+
+const char* nomePasta(Animacao a) { return ficha(a).pasta; }
+const char* nomePasta(AnimacaoGoleiro a) { return ficha(a).pasta; }
+int quadrosEsperados(Animacao a) { return ficha(a).quadros; }
+int quadrosEsperados(AnimacaoGoleiro a) { return ficha(a).quadros; }
+bool emLaco(Animacao a) { return ficha(a).laco; }
+bool emLaco(AnimacaoGoleiro a) { return ficha(a).laco; }
+double duracao(Animacao a) { return (ficha(a).quadros - 1) / quadrosPorSegundo; }
+double duracao(AnimacaoGoleiro a) { return (ficha(a).quadros - 1) / quadrosPorSegundo; }
+
+} // namespace falta::cena

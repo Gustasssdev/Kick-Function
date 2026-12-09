@@ -35,13 +35,21 @@ bool fileExists(const std::string& path);
 // Compila um .obj numa display list. Retorna 0 se o arquivo nao abrir.
 GLuint compileObj(const std::string& objPath, const ColorOverrides& overrides = {});
 
+using Point3 = std::array<double, 3>;
+// Le <pasta>/trajeto.txt: linhas "quadro x y z" com a posicao do quadril em cada
+// quadro (OpenGL, metros, relativa a origem do modelo). Indice 0 = quadro 1.
+// Linhas com # sao comentarios. Retorna vazio se o arquivo nao abrir.
+std::vector<Point3> loadTrajectory(const std::string& path);
+
 // Sequencia de quadros exportada pelo Blender: <pasta>/<prefixo>0001.obj ...
+// e, se existir, o trajeto.txt da mesma pasta.
 class Animation {
 public:
     bool load(const std::string& folder, const std::string& prefix,
               const ColorOverrides& overrides = {});
     bool empty() const { return frames_.empty(); }
     int count() const { return static_cast<int>(frames_.size()); }
+    const std::vector<Point3>& trajectory() const { return trajectory_; }
     // Desenha o quadro do instante `seconds`. Em loop, o ultimo quadro do
     // arquivo (copia do primeiro) e ignorado para nao engasgar.
     void drawLoop(double seconds, double fps = 24.0) const;
@@ -51,6 +59,7 @@ public:
     void drawFrame(int index) const; // 0 = primeiro arquivo
 private:
     std::vector<GLuint> frames_;
+    std::vector<Point3> trajectory_;
 };
 
 } // namespace falta::models

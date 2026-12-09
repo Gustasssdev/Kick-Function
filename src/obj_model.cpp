@@ -118,9 +118,25 @@ GLuint compileObj(const std::string& objPath, const ColorOverrides& overrides) {
     return list;
 }
 
+std::vector<Point3> loadTrajectory(const std::string& path) {
+    std::vector<Point3> points;
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream s(line);
+        int frame = 0; Point3 p{};
+        if (!(s >> frame >> p[0] >> p[1] >> p[2]) || frame < 1) continue;
+        if (static_cast<std::size_t>(frame) > points.size()) points.resize(static_cast<std::size_t>(frame), p);
+        points[static_cast<std::size_t>(frame - 1)] = p;
+    }
+    return points;
+}
+
 bool Animation::load(const std::string& folder, const std::string& prefix,
                      const ColorOverrides& overrides) {
     frames_.clear();
+    trajectory_ = loadTrajectory(folder + "/trajeto.txt");
     for (int i = 1; i < 1000; ++i) {
         char name[64];
         std::snprintf(name, sizeof name, "%s%04d.obj", prefix.c_str(), i);

@@ -1,7 +1,10 @@
 #include "game_models.hpp"
 
+#include "encenacao.hpp"
 #include "obj_model.hpp"
 
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -10,16 +13,20 @@ namespace falta::models {
 
 namespace {
 
-constexpr double kickContactFrame = 13; // quadro da animacao em que o pe toca a bola
+constexpr double kickContactFrame = 31; // quadro da animacao em que o pe toca a bola
 const double pi = std::acos(-1.0);
 
 struct Assets {
     bool loaded = false;
-    Animation shooterIdle, shooterKick;
-    Animation opponentIdle, patrolRun;
-    Animation keeperIdle;
+    // Cobrador (verde): todas as animacoes do atacante, na ordem de cena::Animacao.
+    std::array<Animation, cena::quantidadeAnimacoes> shooter;
+    Animation opponentIdle, patrolRun;   // adversario parado (vermelho) e patrulha (laranja)
+    std::array<Animation, cena::quantidadeAnimacoesGoleiro> keeper;
     GLuint standsFrame = 0, standsCrowd = 0;
 } assets;
+
+Animation& shooterAnim(cena::Animacao a) { return assets.shooter[static_cast<std::size_t>(a)]; }
+Animation& keeperAnim(cena::AnimacaoGoleiro a) { return assets.keeper[static_cast<std::size_t>(a)]; }
 
 std::string findBase() {
     for (std::string base : {"assets/models", "../assets/models", "../../assets/models"})
@@ -51,16 +58,35 @@ bool loadGameModels() {
     const ColorOverrides patrol{{"camisa", {0.98f, 0.55f, 0.12f}}, {"meiao", {0.98f, 0.55f, 0.12f}},
                                 {"shorts", {0.15f, 0.15f, 0.18f}}};
     const std::string atk = base + "/atacante/", gk = base + "/goleiro/";
-    bool ok = assets.shooterIdle.load(atk + "parado", "parado", shooter);
-    ok = assets.shooterKick.load(atk + "chute", "chute", shooter) && ok;
+    const auto inicio = std::chrono::steady_clock::now();
+    bool ok = true;
+    auto conferir = [&](const Animation& a, const std::string& pasta, int esperado) {
+        if (a.empty()) { std::cout << "Modelos: faltam quadros em " << pasta << '\n'; ok = false; return; }
+        if (a.count() != esperado || static_cast<int>(a.trajectory().size()) != esperado)
+            std::cout << "Modelos: " << pasta << " com " << a.count() << " quadros e " << a.trajectory().size()
+                      << " pontos de trajeto (esperado " << esperado << ")\n";
+    };
+    for (int i = 0; i < cena::quantidadeAnimacoes; ++i) {
+        auto a = static_cast<cena::Animacao>(i);
+        const std::string pasta = cena::nomePasta(a);
+        shooterAnim(a).load(atk + pasta, pasta, shooter);
+        conferir(shooterAnim(a), "atacante/" + pasta, cena::quadrosEsperados(a));
+    }
+    for (int i = 0; i < cena::quantidadeAnimacoesGoleiro; ++i) {
+        auto a = static_cast<cena::AnimacaoGoleiro>(i);
+        const std::string pasta = cena::nomePasta(a);
+        keeperAnim(a).load(gk + pasta, pasta);
+        conferir(keeperAnim(a), "goleiro/" + pasta, cena::quadrosEsperados(a));
+    }
     ok = assets.opponentIdle.load(atk + "parado", "parado") && ok;
     ok = assets.patrolRun.load(atk + "corrida", "corrida", patrol) && ok;
-    ok = assets.keeperIdle.load(gk + "parado", "parado") && ok;
     assets.standsFrame = compileObj(base + "/arquibancada/arquibancada_estrutura.obj");
     assets.standsCrowd = compileObj(base + "/arquibancada/arquibancada_torcida.obj");
     assets.loaded = ok;
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
     std::cout << "Modelos: " << (ok ? "carregados de " : "incompletos em ") << base
-              << (assets.standsFrame ? " (com arquibancada)" : " (sem arquibancada)") << '\n';
+              << (assets.standsFrame ? " (com arquibancada)" : " (sem arquibancada)")
+              << " em " << static_cast<int>(ms) << " ms\n";
     return ok;
 }
 
@@ -70,8 +96,8 @@ bool drawShooter(double x, double z, double idleSeconds, double kickSeconds) {
     if (!assets.loaded) return false;
     glPushMatrix();
     placed(x, 0, z, 180); // o modelo olha para +Z; o cobrador olha para o gol
-    if (kickSeconds >= 0) assets.shooterKick.drawOnce(kickSeconds, static_cast<int>(kickContactFrame));
-    else assets.shooterIdle.drawLoop(idleSeconds);
+    if (kickSeconds >= 0) shooterAnim(cena::Animacao::Chute).drawOnce(kickSeconds, static_cast<int>(kickContactFrame));
+    else shooterAnim(cena::Animacao::Parado).drawLoop(idleSeconds);
     glPopMatrix();
     return true;
 }
@@ -98,7 +124,7 @@ bool drawKeeper(double x, double z, double lift, double seconds) {
     if (!assets.loaded) return false;
     glPushMatrix();
     placed(x, lift, z, 0);
-    assets.keeperIdle.drawLoop(seconds);
+    keeperAnim(cena::AnimacaoGoleiro::Parado).drawLoop(seconds);
     glPopMatrix();
     return true;
 }

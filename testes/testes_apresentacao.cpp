@@ -1,9 +1,11 @@
 #include "../src/apresentacao.hpp"
+#include "../src/encenacao.hpp"
 
 #include <cmath>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 using namespace falta;
@@ -100,6 +102,18 @@ int main() {
             verificar(dentro(t.cartaoComoJogar(), janela) && dentro(t.voltarComoJogar(), t.cartaoComoJogar()),
                   "painel como jogar e botao voltar cabem na janela");
         }
+        // Animacoes exportadas: quantidade de quadros, lacos e duracoes a 24 quadros/s.
+        verificar(cena::quadrosEsperados(cena::Animacao::Parado) == 49 && cena::quadrosEsperados(cena::Animacao::Corrida) == 17 &&
+              cena::quadrosEsperados(cena::Animacao::Chute) == 50 && cena::quadrosEsperados(cena::AnimacaoGoleiro::Parado) == 25 &&
+              cena::quadrosEsperados(cena::AnimacaoGoleiro::Lateral) == 13 && cena::quadrosEsperados(cena::AnimacaoGoleiro::Salto) == 21 &&
+              cena::quadrosEsperados(cena::AnimacaoGoleiro::Defesa) == 36, "quadros das animacoes pedidas");
+        verificar(cena::emLaco(cena::Animacao::Parado) && cena::emLaco(cena::Animacao::Corrida) && !cena::emLaco(cena::Animacao::Chute) &&
+              cena::emLaco(cena::AnimacaoGoleiro::Parado) && cena::emLaco(cena::AnimacaoGoleiro::Lateral) &&
+              !cena::emLaco(cena::AnimacaoGoleiro::Salto), "somente parado/corrida/goleiro parado e lateral em laco");
+        verificar(std::abs(cena::duracao(cena::Animacao::Chute) - 49.0 / 24) < 1e-12 &&
+              std::abs(cena::duracao(cena::AnimacaoGoleiro::Salto) - 20.0 / 24) < 1e-12, "duracao em segundos a 24 quadros/s");
+        verificar(std::string(cena::nomePasta(cena::Animacao::ComemoracaoSiu)) == "comemoracao_siu" &&
+              std::string(cena::nomePasta(cena::AnimacaoGoleiro::Lateral)) == "lateral", "pastas das animacoes");
         tela::FaixaGol faixaGol;
         Partida tutorial;
         Evento fim; auto percurso = gerarPrevia(ParametrosCobranca{}, tutorial.fase().cenario, fim);

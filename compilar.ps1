@@ -21,7 +21,7 @@ try {
     $env:Path = $pastaFerramentas + [IO.Path]::PathSeparator + $caminhoAnterior
     New-Item -ItemType Directory -Path 'build' -Force | Out-Null
     $opcoesComuns = @('-std=c++17', '-O2', '-Wall', '-Wextra', '-Wpedantic', "-I$cabecalhos")
-    $fontesNucleo = @('src/mecanica.cpp', 'src/goleiro.cpp', 'src/partida.cpp', 'src/apresentacao.cpp')
+    $fontesNucleo = @('src/mecanica.cpp', 'src/goleiro.cpp', 'src/partida.cpp', 'src/apresentacao.cpp', 'src/encenacao.cpp')
     $argumentosJogo = $opcoesComuns + @('src/principal.cpp', 'src/desenho_interface.cpp', 'src/painel.cpp', 'src/tela_inicial.cpp', 'src/obj_model.cpp', 'src/game_models.cpp') + $fontesNucleo + @("-L$bibliotecas", '-lfreeglut', '-lopengl32', '-lglu32', '-o', 'build/kick-function.exe')
     & $compilador @argumentosJogo
     if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o jogo (codigo $LASTEXITCODE)." }

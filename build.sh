@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
 COMUNS=(-std=c++17 -O2 -Wall -Wextra -Wpedantic)
-NUCLEO=(src/mecanica.cpp src/goleiro.cpp src/partida.cpp src/apresentacao.cpp)
+NUCLEO=(src/mecanica.cpp src/goleiro.cpp src/partida.cpp src/apresentacao.cpp src/encenacao.cpp)
 g++ "${COMUNS[@]}" src/principal.cpp src/desenho_interface.cpp src/painel.cpp src/tela_inicial.cpp \
     src/obj_model.cpp src/game_models.cpp "${NUCLEO[@]}" -lglut -lGLU -lGL -o build/kick-function
 echo "Compilacao OK: build/kick-function"

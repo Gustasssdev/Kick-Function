@@ -134,7 +134,7 @@ const std::vector<std::pair<std::string, std::string>>& linhasComoJogar() {
     return linhas;
 }
 
-void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto) {
+void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto, bool carregando) {
     preencher({0, 0, l.largura, l.altura}, {0, 0, 0}, .55);
 
     auto p = l.painelTitulo();
@@ -156,7 +156,11 @@ void desenharTelaInicial(const DisposicaoTelaInicial& l, bool comoJogarAberto) {
     desenharPlacar(l.placarTentativas(), l.numeroTentativas(), false, "TENTATIVAS", "3");
     desenharCampoMiniatura(l.campo());
 
-    desenharBotaoTitulo(l.jogar(), "JOGAR", true);
+    if (carregando) {
+        desenharPainelArredondado(l.jogar(), grafiteClaro, 8);
+        contornarPainelArredondado(l.jogar(), bordaBotao, 8, true, true, 1.5f);
+        definirCor(cinzaRotulo); textoCentralizado(l.jogar(), "Carregando...", 20, true);
+    } else desenharBotaoTitulo(l.jogar(), "JOGAR", true);
     desenharBotaoTitulo(l.comoJogar(), "COMO JOGAR", false);
     desenharBotaoTitulo(l.sair(), "SAIR", false);
 

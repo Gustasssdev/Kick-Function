@@ -56,6 +56,8 @@ TelaJogo telaAtual = TelaJogo::Inicial;
 bool comoJogarAberto = false;
 int etapaTelaInicialTeste = 0;
 bool testeGraficoConcluido = false;
+// Os modelos carregam depois do primeiro quadro, com "Carregando..." no lugar do JOGAR.
+bool modelosProntos = false, telaCarregandoExibida = false;
 int foco = -1, camera = 0, largura = 1280, altura = 820;
 double escalaInterface = 1.0;
 GLuint grama = 0;
@@ -596,7 +598,7 @@ void editarCampoNoTeste(int indice, const std::string& valor) {
 }
 
 void iniciarCampanha() {
-    if (telaAtual != TelaJogo::Inicial) return;
+    if (telaAtual != TelaJogo::Inicial || !modelosProntos) return;
     telaAtual = TelaJogo::Jogo; comoJogarAberto = false;
     camera = 3; perseguicaoPronta = false; // a cobranca comeca na vista do cobrador
     instanteAnterior = std::chrono::steady_clock::now();
@@ -605,6 +607,12 @@ void iniciarCampanha() {
 // Etapas da tela inicial: capturas, janela Como jogar, teclas ignoradas e inicio por ENTER.
 void executarEtapaTelaInicialTeste() {
     const auto l = disposicaoTelaInicial();
+    if (!modelosProntos) {
+        verificarTesteGrafico(capturarTela("build/smoke-title-loading.ppm"), "captura carregando");
+        tratarTeclado('\r', 0, 0);
+        verificarTesteGrafico(telaAtual == TelaJogo::Inicial, "ENTER aguarda o fim do carregamento");
+        return;
+    }
     if (etapaTelaInicialTeste == 0) {
         verificarTesteGrafico(capturarTela("build/smoke-title.ppm"), "captura tela inicial");
         tratarTeclado(' ', 0, 0); tratarTeclado('1', 0, 0); tratarTeclado('r', 0, 0);
@@ -983,7 +991,8 @@ void exibir() {
     if (telaAtual == TelaJogo::Inicial) {
         desenharMundo(0, altura, 0);
         prepararDesenho2D();
-        tela::desenharTelaInicial(disposicaoTelaInicial(), comoJogarAberto);
+        tela::desenharTelaInicial(disposicaoTelaInicial(), comoJogarAberto, !modelosProntos);
+        if (!modelosProntos) telaCarregandoExibida = true;
     } else {
         const auto painel = disposicao();
         desenharMundo(painel.baseViewport, painel.alturaViewport, camera);
@@ -1138,6 +1147,10 @@ void atualizarTempo(int) {
     instanteAnterior = agora;
     // Pausas longas nao fazem a bola saltar: descarta-se tempo acima de 50 ms.
     double passo = testeGrafico ? 1.0 / 60.0 : std::min(tempoDecorrido, 0.05);
+    if (!modelosProntos && telaCarregandoExibida) {
+        models::loadGameModels(); modelosProntos = true;
+        instanteAnterior = std::chrono::steady_clock::now(); passo = 0;
+    }
     auto antes = partida.estado();
     partida.avancar(passo);
     relogioAnimacao += passo;
@@ -1176,7 +1189,7 @@ int main(int quantidadeArgumentos, char** argumentos) {
     std::cout << "GL_VENDOR=" << glGetString(GL_VENDOR) << '\n'
               << "GL_RENDERER=" << glGetString(GL_RENDERER) << '\n'
               << "GL_VERSION=" << glGetString(GL_VERSION) << std::endl;
-    prepararTextura(); tela::prepararFonte(); models::loadGameModels(); atualizarPrevia();
+    prepararTextura(); tela::prepararFonte(); atualizarPrevia();
     glutDisplayFunc(testeGrafico ? +[] {} : exibir); glutReshapeFunc(redimensionar);
     // Na verificacao grafica as entradas sao simuladas: teclas e cliques reais na janela sao ignorados.
     if (!testeGrafico) {
