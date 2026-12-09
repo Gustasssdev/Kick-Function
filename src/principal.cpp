@@ -76,7 +76,7 @@ std::function<void()> verificacaoNoContato;
 bool corridaVerificadaNoTeste = false;
 int corridasVerificadasNoTeste = 0;
 bool goleiroLateralNoTeste = false, goleiroEspelhadoNoTeste = false;
-bool cameraVoltouNoTeste = false;
+bool cameraVoltouNoTeste = false, deitadoNoTeste = false;
 bool saltoCapturadoNoTeste = false;
 int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
@@ -94,7 +94,7 @@ Vetor3 olhoEncenacao{}, alvoEncenacao{};
 bool cameraEncenacaoPronta = false;
 int cameraDesenhada = 0;
 std::mt19937 sorteador{std::random_device{}()};
-int sorteiosComemoracao = 0;
+int sorteiosComemoracao = 0, sorteiosDerrota = 0;
 // Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
 // ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
@@ -127,11 +127,35 @@ void iniciarComemoracao() {
     cameraEncenacaoPronta = false;
 }
 
-// A camera automatica vale enquanto dura a faixa do gol (o tempo da comemoracao).
-bool cameraEncenacaoAtiva() { return encenacao.ativa() && encenacao.comemoracao() && faixaGol.ativa(); }
+// Erro sem gol: agachado/cabisbaixo onde o chute terminou, olhando o gol;
+// derrota da campanha: deitado. No teste, alterna agachado e cabisbaixo.
+void iniciarDerrota(bool derrotaCampanha) {
+    const double u = testeGrafico ? (derrotaCampanha ? 0.0 : (sorteiosDerrota++ % 2 == 0 ? 0.25 : 0.75))
+                                  : std::uniform_real_distribution<double>(0.0, 1.0)(sorteador);
+    const Vetor3 p = fimDoChute();
+    encenacao.iniciar(cena::sortearDerrota(u, derrotaCampanha), p.x, p.z, 180);
+    cameraEncenacaoPronta = false;
+}
+
+// A camera automatica vale enquanto dura a faixa do gol (o tempo da comemoracao)
+// ou enquanto a animacao de derrota toca; depois volta a vista escolhida.
+bool cameraEncenacaoAtiva() {
+    return encenacao.ativa() && (encenacao.comemoracao() ? faixaGol.ativa() : encenacao.tocando());
+}
 
 void atualizarCameraEncenacao(double passo) {
     if (!encenacao.ativa()) { cameraEncenacaoPronta = false; return; }
+    if (!encenacao.comemoracao()) { // derrota: camera fixa
+        const bool deitado = encenacao.animacao() == cena::Animacao::DerrotaDeitado;
+        const auto olho = cena::olhoDerrota(encenacao.origemX(), encenacao.origemZ(), deitado);
+        // Queda do quadril no trajeto do deitado: 0,88 m em pe ate 0,13 m no chao.
+        const double queda = (0.88 - models::shooterHip(encenacao.animacao(), encenacao.tempo()).y) / 0.75;
+        const auto alvo = cena::alvoDerrota(encenacao.origemX(), encenacao.origemZ(), deitado, queda);
+        olhoEncenacao = {std::clamp(olho.x, -14.2, 14.2), olho.y, std::clamp(olho.z, -7.0, 31.0)};
+        alvoEncenacao = {alvo.x, alvo.y, alvo.z};
+        cameraEncenacaoPronta = true;
+        return;
+    }
     const auto quadril = cena::paraMundo(encenacao.origemX(), encenacao.origemZ(), encenacao.guinada(),
                                          models::shooterHip(encenacao.animacao(), encenacao.tempo()));
     // Suaviza so o quadril; o olho fica a distancia fixa dele, sem ficar para tras.
@@ -779,6 +803,17 @@ void executarEtapaTesteGrafico() {
     } else if (encenacao.tocando() && encenacao.comemoracao()) {
         verificarTesteGrafico(faixaGol.ativa() && !podeContinuar(), "faixa e bloqueio de avanco duram toda a comemoracao");
     }
+    if (partida.estado() == EstadoPartida::TentativaEncerrada || partida.estado() == EstadoPartida::Derrota) {
+        const bool campanha = partida.estado() == EstadoPartida::Derrota;
+        const auto a = encenacao.animacao();
+        verificarTesteGrafico(encenacao.ativa() && !encenacao.comemoracao() && encenacao.guinada() == 180 &&
+                       (campanha ? a == cena::Animacao::DerrotaDeitado
+                                 : a == cena::Animacao::DerrotaAgachado || a == cena::Animacao::DerrotaCabisbaixo) &&
+                       std::abs(encenacao.origemX() - fimDoChute().x) < 1e-12 && std::abs(encenacao.origemZ() - fimDoChute().z) < 1e-12 &&
+                       cameraDesenhada == (encenacao.tocando() ? cameraEncenacao : camera),
+                       "erro toca a derrota onde o chute terminou, com camera fixa enquanto toca");
+        if (campanha) deitadoNoTeste = true;
+    }
     if (animadorGoleiro.animacao() == cena::AnimacaoGoleiro::Lateral) {
         verificarTesteGrafico(std::abs(cobranca.goleiro().velocidade()) > cena::velocidadeMinimaLateral &&
                        !cobranca.goleiro().noAr(), "lateral somente com |velocidade| > 0,3 m/s no chao");
@@ -1131,6 +1166,8 @@ void executarEtapaTesteGrafico() {
         std::cout << "SMOKE_KEEPER_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         verificarTesteGrafico(sorteiosComemoracao == 5 && cameraVoltouNoTeste && !encenacao.ativa(), "cinco comemoracoes diferentes e camera restaurada");
         std::cout << "SMOKE_GOAL_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        verificarTesteGrafico(sorteiosDerrota == 5 && deitadoNoTeste, "cinco erros com agachado/cabisbaixo e derrota da campanha deitado");
+        std::cout << "SMOKE_DEFEAT_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_KICK_RUNUP=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_GOAL_CELEBRATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_SPORTS_PANEL=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
@@ -1336,6 +1373,9 @@ void atualizarTempo(int) {
         (partida.estado() == EstadoPartida::FaseConcluida || partida.estado() == EstadoPartida::Vitoria) &&
         cobranca.resultado().tipoResultado == ResultadoCobranca::Gol;
     if (golAgora) iniciarComemoracao();
+    else if (antes == EstadoPartida::BolaEmVoo &&
+             (partida.estado() == EstadoPartida::TentativaEncerrada || partida.estado() == EstadoPartida::Derrota))
+        iniciarDerrota(partida.estado() == EstadoPartida::Derrota);
     faixaGol.atualizar(passoFaixa, antes, partida,
                        models::gameModelsLoaded() && encenacao.comemoracao() ? cena::duracao(encenacao.animacao())
                                                                              : tela::FaixaGol::duracaoPadrao);

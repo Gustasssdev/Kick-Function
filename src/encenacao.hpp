@@ -102,6 +102,18 @@ PontoCena olhoComemoracao(PontoCena quadril, double guinadaGraus, bool atras);
 // A camera do siu fica atras: ele corre de costas e gira 180 graus para posar.
 inline bool cameraAtrasNaComemoracao(Animacao animacao) { return animacao == Animacao::ComemoracaoSiu; }
 
+// Derrota: erro sem gol sorteia agachado ou cabisbaixo (50% cada, u em [0; 1));
+// o terceiro erro da fase (derrota da campanha) usa deitado.
+Animacao sortearDerrota(double u, bool derrotaCampanha);
+// Camera fixa da derrota: de frente para o cobrador (que olha o gol, -Z), na
+// diagonal (40 graus, do lado de x), a 3,5 m e 1,3 m de altura, mirando o
+// quadril. Deitado: 2 m de altura; a mira desce com o quadril (0 = em pe,
+// 1 = deitado) ate o chao a frente dele, para o corpo ficar acima do cartao de
+// fim das tentativas, no centro da tela.
+inline constexpr double distanciaCameraDerrota = 3.5, alturaCameraDerrota = 1.3, alturaCameraDeitado = 2.0;
+PontoCena olhoDerrota(double x, double z, bool deitado = false);
+PontoCena alvoDerrota(double x, double z, bool deitado = false, double queda = 1.0);
+
 // Animacao do goleiro a partir do estado que a IA ja produziu (so leitura):
 // salto enquanto noAr() (do quadro 1, altura vinda de elevacao()); lateral
 // quando |velocidade| > 0,3 m/s, espelhada para -X; senao, parado em laco.

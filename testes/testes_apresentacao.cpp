@@ -204,6 +204,30 @@ int main() {
             faixa.atualizar(.02, EstadoPartida::FaseConcluida, q, 2.5);
             verificar(!faixa.ativa(), "faixa termina no fim da comemoracao");
         }
+        // Derrota: agachado/cabisbaixo 50% cada; deitado na derrota da campanha; camera a 3,5 m.
+        {
+            using A = cena::Animacao;
+            int agachado = 0, cabisbaixo = 0;
+            for (int i = 0; i < 1000; ++i) {
+                auto a = cena::sortearDerrota((i + 0.5) / 1000, false);
+                agachado += a == A::DerrotaAgachado; cabisbaixo += a == A::DerrotaCabisbaixo;
+            }
+            verificar(agachado == 500 && cabisbaixo == 500, "erro sem gol: agachado e cabisbaixo 50% cada");
+            verificar(cena::sortearDerrota(0.1, true) == A::DerrotaDeitado && cena::sortearDerrota(0.9, true) == A::DerrotaDeitado,
+                  "terceiro erro da fase (derrota da campanha) e deitado");
+            auto olho = cena::olhoDerrota(-6.0, 20.0);
+            verificar(std::abs(std::hypot(olho.x + 6.0, olho.z - 20.0) - 3.5) < 1e-9 && olho.z < 20.0 && olho.x < -6.0 && olho.y == 1.3,
+                  "camera da derrota a 3,5 m, de frente (rumo ao gol) e na diagonal");
+            auto direita = cena::olhoDerrota(4.0, 20.0);
+            verificar(direita.x > 4.0 && direita.z < 20.0, "diagonal do lado do proprio x");
+            auto alvo = cena::alvoDerrota(-6.0, 20.0);
+            verificar(alvo.x == -6.0 && alvo.z == 20.0 && alvo.y == 0.7, "camera mira o quadril");
+            auto emPe = cena::alvoDerrota(-6.0, 20.0, true, 0.0), noChao = cena::alvoDerrota(-6.0, 20.0, true, 1.0);
+            auto olhoDeitado = cena::olhoDerrota(-6.0, 20.0, true);
+            verificar(emPe.x == -6.0 && emPe.y == 0.7 && noChao.y == 0.0 && olhoDeitado.y == 2.0 &&
+                  std::abs(std::hypot(noChao.x + 6.0, noChao.z - 20.0) - 0.34 * 3.5) < 1e-9,
+                  "deitado: mira desce com o quadril ate o chao a frente dele");
+        }
         tela::FaixaGol faixaGol;
         Partida tutorial;
         Evento fim; auto percurso = gerarPrevia(ParametrosCobranca{}, tutorial.fase().cenario, fim);

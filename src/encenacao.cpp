@@ -91,6 +91,26 @@ PontoCena olhoComemoracao(PontoCena quadril, double guinadaGraus, bool atras) {
             quadril.z + sentido * distanciaCameraComemoracao * std::cos(a)};
 }
 
+Animacao sortearDerrota(double u, bool derrotaCampanha) {
+    if (derrotaCampanha) return Animacao::DerrotaDeitado;
+    return u < 0.5 ? Animacao::DerrotaAgachado : Animacao::DerrotaCabisbaixo;
+}
+
+PontoCena olhoDerrota(double x, double z, bool deitado) {
+    // Frente do cobrador = -Z; gira 40 graus para o lado do proprio x, olhando
+    // para o lado oposto do campo (arquibancada ao fundo).
+    const double a = (180.0 + (x < 0 ? 40.0 : -40.0)) * std::acos(-1.0) / 180.0;
+    return {x + distanciaCameraDerrota * std::sin(a), deitado ? alturaCameraDeitado : alturaCameraDerrota,
+            z + distanciaCameraDerrota * std::cos(a)};
+}
+
+PontoCena alvoDerrota(double x, double z, bool deitado, double queda) {
+    if (!deitado) return {x, 0.7, z};
+    const double f = std::isfinite(queda) ? std::clamp(queda, 0.0, 1.0) : 1.0;
+    const auto olho = olhoDerrota(x, z, true);
+    return {x + (olho.x - x) * 0.34 * f, 0.7 * (1 - f), z + (olho.z - z) * 0.34 * f};
+}
+
 void AnimadorGoleiro::atualizar(double segundos, bool noAr, double velocidadeLateral) {
     if (!std::isfinite(segundos) || segundos < 0) segundos = 0;
     tempoSalto_ = noAr ? (tempoSalto_ < 0 ? 0.0 : tempoSalto_ + segundos) : -1.0;
