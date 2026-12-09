@@ -25,7 +25,8 @@ O código em português está na `main`. A refatoração `eed0aa6`, baseada na v
 - `src/partida.hpp/.cpp`: catálogo de fases, `Partida`, tentativas e `RegistroCobranca`.
 - `src/apresentacao.hpp/.cpp`: geometria da interface e `FaixaGol`.
 - `src/desenho_interface.hpp/.cpp`, `src/painel.cpp` e `src/tela_inicial.hpp/.cpp`: primitivas 2D, texto, tela de cobrança e tela inicial, no namespace `falta::tela`.
-- `src/obj_model.*` e `src/game_models.*`: carregador OBJ/MTL e modelos do Blender, com primitivas como reserva.
+- `src/obj_model.*` e `src/game_models.*`: carregador OBJ/MTL (com `trajeto.txt`) e modelos do Blender, com primitivas como reserva.
+- `src/encenacao.hpp/.cpp`: animações v1.2 sem OpenGL (`falta::cena`): corrida do chute, comemoração/derrota, goleiro animado, câmeras. Só leem o estado; não decidem regras nem IA.
 - `testes/testes_*.cpp`: oito suítes do núcleo e da apresentação.
 
 O núcleo não depende de OpenGL. A interface consulta regras; não conta gols ou tentativas. Não criar aliases dos antigos tipos ingleses para contornar referências desatualizadas. Mapa de símbolos e verificação em `docs/REFATORACAO_PORTUGUES.md` e `docs/evidencias/VERIFICACAO_TRADUCAO.md`.
@@ -62,7 +63,9 @@ Raiz de trabalho: `CG_Reinicio`. Windows, PowerShell, MSYS2 UCRT64, G++ e FreeGL
 
 Comandos na raiz: `./compilar.ps1 -Testar -TesteGrafico` e `./executar.ps1`. Da pasta externa: `./CG_Reinicio/executar.ps1`. `build.ps1`/`run.ps1` e aliases antigos continuam compatíveis. PATH é configurado somente no processo; saídas em `build/`, fora do Git.
 
-Base verificada: oito suítes e **622 checagens**, campanha gráfica Windows com cinco gols e comemorações. Interface v1.1: **690 checagens** e smoke com 18 etapas no Linux (`./build.sh --test`/`--smoke`); Windows pendente. A refatoração dos 19 arquivos C++ preservou fluxo, números, operadores e textos de execução; 36 capturas regeneradas coincidiram com as referências. Nove capturas antigas não usadas pela campanha atual ficaram fora da comparação. Distinguir testes automatizados de avaliação manual, segundo PC e DPI/minimização, ainda pendentes.
+Animações v1.2 (`docs/ANIMACOES_V12.md`): Espaço inicia a corrida e a bola sai no quadro 31 (1,25 s), com edição bloqueada; goleiro parado/lateral (espelhada para −X)/salto; gol sorteia comemoração (pelé 40%, mortal/siu/joelhos/braços 15%) com câmera automática e faixa do mesmo tempo; erro sorteia agachado/cabisbaixo (50%) e a derrota da campanha usa deitado, com câmera fixa. Smoke confere tentativas no contato, com as mesmas condições.
+
+Base verificada: oito suítes e **622 checagens**, campanha gráfica Windows com cinco gols e comemorações. Interface v1.1: **690 checagens** e smoke com 18 etapas no Linux. Animações v1.2: **734 checagens** e smoke com 22 etapas no Linux (`./build.sh --test`/`--smoke`); Windows pendente. A refatoração dos 19 arquivos C++ preservou fluxo, números, operadores e textos de execução; 36 capturas regeneradas coincidiram com as referências. Nove capturas antigas não usadas pela campanha atual ficaram fora da comparação. Distinguir testes automatizados de avaliação manual, segundo PC e DPI/minimização, ainda pendentes.
 
 Gustavo começará no Blender. Seguir `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MTL estático, validar importação antes de todos os modelos/movimentos. Importador e reprodução ainda pendentes. Preservar `assets/` e o contrato de escala, eixos e origem; OBJ em `assets/models/` é recurso permitido, distinto de objeto compilado.
 

@@ -37,6 +37,8 @@ Verificado no CachyOS (Mesa, Intel Iris Xe, sessão gráfica real): `./build.sh 
 
 ## Pendências
 
+Atualização v1.2: as três primeiras foram resolvidas em [ANIMACOES_V12.md](ANIMACOES_V12.md). A bola sai no contato do pé (quadro 31), o cobrador corre a partir da posição parada certa e o goleiro usa lateral e salto. O mergulho (`defesa`) continua sem uso.
+
 - A bola ainda sai no instante do disparo. Hoje a animação começa no contato; sincronizar a saída da bola com o pé exige mexer em `Partida`/`Cobranca`.
 - Após o chute, o cobrador segura o último quadro, que está 0,30 m à frente da posição parada, e volta à posição na próxima tentativa.
 - Mergulho do goleiro não usado (ver acima).

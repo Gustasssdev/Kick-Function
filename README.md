@@ -4,7 +4,7 @@
 
 Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**, com modelos do Blender e a **interface v1.1**: tela inicial (JOGAR, COMO JOGAR, SAIR) e cobrança em tela cheia na vista do cobrador, com barra de chips no topo e painéis de ajuste, círculo de mira e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
 
-[Interface v1.1: telas, chips e controles](docs/INTERFACE_V11.md) · [modelos do Blender](docs/MODELOS_BLENDER_V10.md).
+[Interface v1.1: telas, chips e controles](docs/INTERFACE_V11.md) · [modelos do Blender](docs/MODELOS_BLENDER_V10.md) · [animações v1.2](docs/ANIMACOES_V12.md).
 
 [Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). O código em português foi integrado à `main` a partir de [eed0aa6](https://github.com/Gustasssdev/Kick-Function/commit/eed0aa60c26570976eb0842f4b8fefcd1f2ce12f), preservando a jogabilidade e a aparência. Oito suítes e 622 checagens foram verificadas.
 
@@ -71,6 +71,8 @@ Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia
 ## Verificação e continuidade
 
 **Interface v1.1 (09/12/2026, Linux, Mesa Intel Iris Xe):** `./build.sh --test` com oito suítes e **690 checagens** (apresentação: 124) e `./build.sh --smoke` com **18 etapas PASS**, incluindo `SMOKE_TITLE_SCREEN` e `SMOKE_CHIP_MENUS`. Windows ainda não testado nesta versão. [Registro](docs/INTERFACE_V11.md).
+
+**Animações v1.2 (09/12/2026, Linux, Mesa Intel Iris Xe):** chute com corrida (bola sai no quadro 31, 1,25 s), goleiro parado/lateral/salto, cinco comemorações sorteadas e três derrotas, com câmeras automáticas. `./build.sh --test` com **734 checagens** (apresentação: 168) e `./build.sh --smoke` com **22 etapas PASS**. Windows ainda não testado. [Registro e roteiro de teste manual](docs/ANIMACOES_V12.md).
 
 Até a v0.9: `./build.ps1 -Test -Smoke` executa oito suítes e campanha gráfica nativa. **622 checagens passaram**: as 566 anteriores e 56 de apresentação, com layout e temporização/precedência do gol. A campanha completa passou em OpenGL Intel UHD Graphics 4.6 no Windows, incluindo as cinco comemorações. [Registro v0.9](docs/evidencias/VERIFICACAO_PAINEL_V09.md); [histórico v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
 
