@@ -24,7 +24,9 @@ bool drawOpponent(double x, double z, double seconds);
 // Adversario em patrulha lateral; direction > 0 anda para +X.
 bool drawPatrol(double x, double z, double direction, double seconds);
 // Goleiro olhando para o cobrador; lift = altura do salto reativo.
-bool drawKeeper(double x, double z, double lift, double seconds);
+// animation: parado/lateral em laco, salto do quadro 1 (segura o ultimo).
+// mirrored espelha em X (lateral para -X; GL_NORMALIZE corrige as normais).
+bool drawKeeper(double x, double z, double lift, cena::AnimacaoGoleiro animation, double seconds, bool mirrored = false);
 // Arquibancadas atras do gol e nas laterais; celebrate em [0,1] faz a
 // torcida pular (0 = parada).
 bool drawStands(double celebrate, double seconds);

@@ -133,11 +133,13 @@ bool drawPatrol(double x, double z, double direction, double seconds) {
     return true;
 }
 
-bool drawKeeper(double x, double z, double lift, double seconds) {
+bool drawKeeper(double x, double z, double lift, cena::AnimacaoGoleiro animation, double seconds, bool mirrored) {
     if (!assets.loaded) return false;
     glPushMatrix();
     placed(x, lift, z, 0);
-    keeperAnim(cena::AnimacaoGoleiro::Parado).drawLoop(seconds);
+    if (mirrored) glScaled(-1, 1, 1);
+    const Animation& a = keeperAnim(animation);
+    if (cena::emLaco(animation)) a.drawLoop(seconds); else a.drawOnce(seconds);
     glPopMatrix();
     return true;
 }

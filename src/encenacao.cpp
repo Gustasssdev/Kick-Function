@@ -56,4 +56,15 @@ void CorridaChute::lancar() {
 
 void CorridaChute::encerrar() { tempo_ = -1.0; lancada_ = false; }
 
+void AnimadorGoleiro::atualizar(double segundos, bool noAr, double velocidadeLateral) {
+    if (!std::isfinite(segundos) || segundos < 0) segundos = 0;
+    tempoSalto_ = noAr ? (tempoSalto_ < 0 ? 0.0 : tempoSalto_ + segundos) : -1.0;
+    velocidade_ = std::isfinite(velocidadeLateral) ? velocidadeLateral : 0.0;
+}
+
+AnimacaoGoleiro AnimadorGoleiro::animacao() const {
+    if (tempoSalto_ >= 0) return AnimacaoGoleiro::Salto;
+    return std::abs(velocidade_) > velocidadeMinimaLateral ? AnimacaoGoleiro::Lateral : AnimacaoGoleiro::Parado;
+}
+
 } // namespace falta::cena

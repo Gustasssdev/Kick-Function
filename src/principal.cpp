@@ -74,6 +74,7 @@ bool goleiroCapturadoNoTeste = false;
 std::function<void()> verificacaoNoContato;
 bool corridaVerificadaNoTeste = false;
 int corridasVerificadasNoTeste = 0;
+bool goleiroLateralNoTeste = false, goleiroEspelhadoNoTeste = false;
 bool saltoCapturadoNoTeste = false;
 int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
@@ -81,6 +82,8 @@ auto instanteAnterior = std::chrono::steady_clock::now();
 double relogioAnimacao = 0.0;
 // Animacao do chute: a corrida comeca no Espaco e a bola so sai no quadro 31.
 cena::CorridaChute corrida;
+// Animacao do goleiro: so le noAr()/velocidade() da IA, nada decide.
+cena::AnimadorGoleiro animadorGoleiro;
 // Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
 // ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
@@ -529,7 +532,8 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
         glEnd(); glEnable(GL_LIGHTING);
     }
     if (cenarioAtual().goleiro.habilitado &&
-        !models::drawKeeper(cobranca.goleiro().x(), cenarioAtual().goleiro.z, cobranca.goleiro().elevacao(), relogioAnimacao))
+        !models::drawKeeper(cobranca.goleiro().x(), cenarioAtual().goleiro.z, cobranca.goleiro().elevacao(),
+                            animadorGoleiro.animacao(), animadorGoleiro.tempo(relogioAnimacao), animadorGoleiro.espelhado()))
         desenharJogador(cobranca.goleiro().x(), cenarioAtual().goleiro.z, false, true, false, cobranca.goleiro().elevacao());
     const Vetor3 cobrador = posicaoCobrador();
     if (!models::drawShooter(cobrador.x, cobrador.z, 180, animacaoCobrador(), tempoCobrador()))
@@ -691,6 +695,12 @@ void executarEtapaTesteGrafico() {
         tratarTeclado('r', 0, 0); clicarNoTeste(botaoResultado()); clicarNoTeste(botaoCobrar());
         verificarTesteGrafico(partida.indiceFase() == fase && partida.tentativasUsadas() == tentativas,
                    "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
+    }
+    if (animadorGoleiro.animacao() == cena::AnimacaoGoleiro::Lateral) {
+        verificarTesteGrafico(std::abs(cobranca.goleiro().velocidade()) > cena::velocidadeMinimaLateral &&
+                       !cobranca.goleiro().noAr(), "lateral somente com |velocidade| > 0,3 m/s no chao");
+        goleiroLateralNoTeste = true;
+        if (animadorGoleiro.espelhado()) goleiroEspelhadoNoTeste = true;
     }
     if (corrida.emCorrida()) {
         verificarCorridaNoTeste();
@@ -871,6 +881,10 @@ void executarEtapaTesteGrafico() {
         if (!saltoCapturadoNoTeste && cobranca.emVoo() && cobranca.goleiro().elevacao() > .25) {
             saltoCapturadoNoTeste = true;
             verificarTesteGrafico(capturarTela("build/smoke-corner-jump.ppm"), "captura salto observado");
+            verificarTesteGrafico(animadorGoleiro.animacao() == cena::AnimacaoGoleiro::Salto && !animadorGoleiro.espelhado() &&
+                           animadorGoleiro.tempo(relogioAnimacao) > 0 &&
+                           animadorGoleiro.tempo(relogioAnimacao) < cenarioAtual().goleiro.duracaoSalto,
+                           "salto do goleiro toca a animacao de salto desde o quadro 1");
         }
         if (partida.estado() == EstadoPartida::TentativaEncerrada) {
             verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Defesa && cobranca.goleiro().saltou() &&
@@ -1030,6 +1044,8 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(goleiroCapturadoNoTeste, "goleiro defendeu durante teste");
         verificarTesteGrafico(quantidadeFaixasCapturadas == 5 && !faixaGol.ativa(), "cinco gols celebrados uma vez; reinicio limpa faixa");
         verificarTesteGrafico(corridasVerificadasNoTeste == 11 && !corrida.ativa(), "onze chutes com corrida e bola no contato");
+        verificarTesteGrafico(goleiroLateralNoTeste && goleiroEspelhadoNoTeste, "goleiro usou lateral para +X e espelhada para -X");
+        std::cout << "SMOKE_KEEPER_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_KICK_RUNUP=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_GOAL_CELEBRATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_SPORTS_PANEL=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
@@ -1225,6 +1241,7 @@ void atualizarTempo(int) {
     // Bola de volta a preparacao (proxima tentativa, fase ou reinicio): cobrador parado.
     if (corrida.lancada() && !cobranca.emVoo() && !cobranca.encerrada()) corrida.encerrar();
     relogioAnimacao += passo;
+    animadorGoleiro.atualizar(passo, cobranca.goleiro().noAr(), cobranca.goleiro().velocidade());
     atualizarPerseguicao(passo);
     faixaGol.atualizar(testeGrafico ? passo : tempoDecorrido, antes, partida);
     // A verificacao tambem pode usar uma janela oculta, sem depender de eventos

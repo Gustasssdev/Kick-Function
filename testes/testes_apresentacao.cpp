@@ -139,6 +139,25 @@ int main() {
             corrida.encerrar();
             verificar(!corrida.ativa() && corrida.iniciar(), "encerrar volta ao cobrador parado");
         }
+        // Goleiro: salto > lateral > parado, espelho so na lateral para -X.
+        {
+            cena::AnimadorGoleiro g;
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Parado && !g.espelhado() && g.tempo(7.0) == 7.0, "goleiro comeca parado no relogio de laco");
+            g.atualizar(0.1, false, 0.3);
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Parado, "0,3 m/s ainda e parado");
+            g.atualizar(0.1, false, 0.31);
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Lateral && !g.espelhado(), "lateral para +X sem espelho");
+            g.atualizar(0.1, false, -2.6);
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Lateral && g.espelhado(), "lateral para -X espelhada");
+            g.atualizar(0.1, true, -2.6);
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Salto && !g.espelhado() && g.tempo(7.0) == 0.0, "salto comeca no quadro 1");
+            g.atualizar(0.5, true, 0.0);
+            verificar(std::abs(g.tempo(7.0) - 0.5) < 1e-12, "tempo do salto avanca");
+            g.atualizar(0.1, false, 0.0);
+            verificar(g.animacao() == cena::AnimacaoGoleiro::Parado && g.tempo(7.0) == 7.0, "pouso volta ao parado");
+            g.atualizar(0.1, true, 0.0);
+            verificar(g.tempo(7.0) == 0.0, "novo salto recomeca do quadro 1");
+        }
         tela::FaixaGol faixaGol;
         Partida tutorial;
         Evento fim; auto percurso = gerarPrevia(ParametrosCobranca{}, tutorial.fase().cenario, fim);

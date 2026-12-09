@@ -67,4 +67,20 @@ private:
     bool lancada_ = false;
 };
 
+// Animacao do goleiro a partir do estado que a IA ja produziu (so leitura):
+// salto enquanto noAr() (do quadro 1, altura vinda de elevacao()); lateral
+// quando |velocidade| > 0,3 m/s, espelhada para -X; senao, parado em laco.
+inline constexpr double velocidadeMinimaLateral = 0.3;
+class AnimadorGoleiro {
+public:
+    void atualizar(double segundos, bool noAr, double velocidadeLateral);
+    void reiniciar() { tempoSalto_ = -1.0; velocidade_ = 0.0; }
+    AnimacaoGoleiro animacao() const;
+    // Tempo para desenhar: o do salto, ou o relogio geral para os lacos.
+    double tempo(double relogioLaco) const { return tempoSalto_ >= 0 ? tempoSalto_ : relogioLaco; }
+    bool espelhado() const { return animacao() == AnimacaoGoleiro::Lateral && velocidade_ < 0; }
+private:
+    double tempoSalto_ = -1.0, velocidade_ = 0.0;
+};
+
 } // namespace falta::cena
