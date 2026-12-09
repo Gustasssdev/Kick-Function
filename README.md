@@ -2,7 +2,9 @@
 
 **Código em português na `main`.** A base de jogabilidade é a v0.9, com classes, funções, variáveis e arquivos próprios em português. Veja o [mapa dos nomes e arquivos](docs/REFATORACAO_PORTUGUES.md) e o [registro da verificação](docs/evidencias/VERIFICACAO_TRADUCAO.md).
 
-Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**. Painel esportivo grafite/verde-lima na faixa inferior, abas, deslizantes e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+Base **v0.9 em C++17/OpenGL/FreeGLUT, com cinco fases**, com modelos do Blender e a **interface v1.1**: tela inicial (JOGAR, COMO JOGAR, SAIR) e cobrança em tela cheia na vista do cobrador, com barra de chips no topo e painéis de ajuste, círculo de mira e faixa **GOOOOOOOL!!!** após gol confirmado. Escolha função, parâmetros e mira; prévia gradual e rastro da última cobrança preservados. Altura/salto na terceira; seno e patrulhas nas duas finais, com jogadores dispersos somente na quinta.
+
+[Interface v1.1: telas, chips e controles](docs/INTERFACE_V11.md) · [modelos do Blender](docs/MODELOS_BLENDER_V10.md).
 
 [Painel, controles e comemoração v0.9](docs/PAINEL_E_COMEMORACAO_V09.md). O código em português foi integrado à `main` a partir de [eed0aa6](https://github.com/Gustasssdev/Kick-Function/commit/eed0aa60c26570976eb0842f4b8fefcd1f2ce12f), preservando a jogabilidade e a aparência. Oito suítes e 622 checagens foram verificadas.
 
@@ -27,27 +29,30 @@ Da pasta externa `CG_Falta_Matematica`, execute `./CG_Reinicio/executar.ps1`. Na
 .\executar.ps1
 ```
 
+No Linux: `./build.sh --test`, `./build.sh --smoke` e `./build.sh --run` (pacotes freeglut, glu e mesa).
+
 Requer MSYS2 UCRT64 com G++/FreeGLUT em `C:\msys64` por padrão; scripts aceitam `-RaizMsys`. Os atalhos `build.ps1`/`run.ps1` e opções antigas continuam compatíveis. PATH configurado somente no processo, compilação em `build/`. A execução no Windows de Gustavo ainda precisa ser validada.
 
 ## Controles e regras
 
 | Ação | Controle |
 |---|---|
-| Escolher reta/quadrática/seno | Botões ou 1/2/3 fora dos campos |
-| Trajetória / altura | Abas ou T fora dos campos; altura ajustável na terceira |
-| Editar parâmetro ou mira | Clique e digite; ponto/vírgula; deslizantes, +/− ou setas cima/baixo no campo |
-| Recolher/reabrir painel | Botão; automático durante voo/resultado |
-| Percorrer campos / sair da edição | Tab / Enter; prévia atualiza antes do Enter |
-| Mira horizontal | Setas fora dos campos ou botões |
-| Cobrar | Espaço ou botão |
-| Próxima tentativa/fase ou reinício | R ou botão contextual |
-| Vista 3D / XZ / YZ | V |
+| Começar / sair (tela inicial) | ENTER ou JOGAR / ESC ou SAIR; COMO JOGAR mostra os controles |
+| Abrir o painel de um valor | Clique no chip da barra superior; clicar de novo fecha |
+| Escolher reta/quadrática/seno | 1/2/3 fora dos campos, ou F (menu de funções) e o botão |
+| Editar parâmetro ou mira | Clique no valor do painel e digite; ponto/vírgula; −/+, deslizante ou setas cima/baixo |
+| Percorrer valores / sair da edição | Tab (abre o painel do próximo valor) / Enter; prévia atualiza antes do Enter |
+| Altura A e B (terceira fase) | Chips ALTURA A/B ou T |
+| Mira horizontal | Setas esquerda/direita fora dos campos ou chip MIRA |
+| Cobrar | Espaço ou ESPAÇO na barra de teclas; fecha o painel aberto |
+| Próxima tentativa/fase ou reinício | R ou botão do cartão de resultado |
+| Vista cobrador / 3D / de cima / de lado | V ou botão de vista; a cobrança começa na vista do cobrador |
 | Volumes e diagnóstico | D fora dos campos |
 | Consultar última cobrança | Botão Última tentativa; ficha com resultado/parâmetros e ciclo quando pertinente |
-| Mostrar/ocultar rastro real | H fora dos campos, legenda azul ou botão na ficha |
-| Fechar ficha / sair da edição / fechar jogo | Esc, conforme o contexto |
+| Mostrar/ocultar rastro real | H fora dos campos, botão Rastro ou botão na ficha |
+| Fechar ficha / painel / jogo | Esc, nessa ordem de prioridade |
 
-Três tentativas por fase, consumidas somente no disparo válido. Gol confirmado comemora por cerca de dois segundos e então permite avançar por R/botão; na quinta, antecede a vitória. Terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
+A tela inicial não consome tentativas. Três tentativas por fase, consumidas somente no disparo válido. Gol confirmado comemora por cerca de dois segundos e então permite avançar por R/botão; na quinta, antecede a vitória. Terceiro erro em qualquer fase reinicia pela primeira. Sem cancelamento em voo ou renovação por edição. Nova cobrança aguarda recuperação do goleiro, incluindo aterrissagem na terceira. Sem potência.
 
 Na terceira: `Y(u)=A*u²+B*u+r`, A entre −12 e −1, B entre 1 e 12, raio fixo 0,14 m. Campos A/B verticais são distintos do pequeno a lateral. Nas demais fases, altura automática. Rascunhos mantêm a última prévia e bloqueiam chute.
 
@@ -65,7 +70,9 @@ Somente a quinta tem arranjo irregular fixo; a quarta preserva corredores. [Guia
 
 ## Verificação e continuidade
 
-`./build.ps1 -Test -Smoke` executa oito suítes e campanha gráfica nativa. **622 checagens passaram**: as 566 anteriores e 56 de apresentação, com layout e temporização/precedência do gol. A campanha completa passou em OpenGL Intel UHD Graphics 4.6 no Windows, incluindo as cinco comemorações. [Registro v0.9](docs/evidencias/VERIFICACAO_PAINEL_V09.md); [histórico v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
+**Interface v1.1 (09/12/2026, Linux, Mesa Intel Iris Xe):** `./build.sh --test` com oito suítes e **690 checagens** (apresentação: 124) e `./build.sh --smoke` com **18 etapas PASS**, incluindo `SMOKE_TITLE_SCREEN` e `SMOKE_CHIP_MENUS`. Windows ainda não testado nesta versão. [Registro](docs/INTERFACE_V11.md).
+
+Até a v0.9: `./build.ps1 -Test -Smoke` executa oito suítes e campanha gráfica nativa. **622 checagens passaram**: as 566 anteriores e 56 de apresentação, com layout e temporização/precedência do gol. A campanha completa passou em OpenGL Intel UHD Graphics 4.6 no Windows, incluindo as cinco comemorações. [Registro v0.9](docs/evidencias/VERIFICACAO_PAINEL_V09.md); [histórico v0.8](docs/evidencias/VERIFICACAO_FEEDBACK_V08.md).
 
 [Planejamento](PLANEJAMENTO.md) e [continuidade](AGENTS.md) registram decisões e pendências. Código próprio, sem reaproveitar protótipos. Lucas Assunção trabalha na jogabilidade e integração; Gustavo, na modelagem pelo Blender. Os personagens atuais são procedurais; importação e animações externas ainda estão pendentes.
 

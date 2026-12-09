@@ -24,7 +24,8 @@ O código em português está na `main`. A refatoração `eed0aa6`, baseada na v
 - `src/goleiro.cpp`: máquina de estados de `Goleiro` e colisão móvel.
 - `src/partida.hpp/.cpp`: catálogo de fases, `Partida`, tentativas e `RegistroCobranca`.
 - `src/apresentacao.hpp/.cpp`: geometria da interface e `FaixaGol`.
-- `src/desenho_interface.hpp/.cpp` e `src/painel.cpp`: primitivas 2D, texto e painel, no namespace `falta::tela`.
+- `src/desenho_interface.hpp/.cpp`, `src/painel.cpp` e `src/tela_inicial.hpp/.cpp`: primitivas 2D, texto, tela de cobrança e tela inicial, no namespace `falta::tela`.
+- `src/obj_model.*` e `src/game_models.*`: carregador OBJ/MTL e modelos do Blender, com primitivas como reserva.
 - `testes/testes_*.cpp`: oito suítes do núcleo e da apresentação.
 
 O núcleo não depende de OpenGL. A interface consulta regras; não conta gols ou tentativas. Não criar aliases dos antigos tipos ingleses para contornar referências desatualizadas. Mapa de símbolos e verificação em `docs/REFATORACAO_PORTUGUES.md` e `docs/evidencias/VERIFICACAO_TRADUCAO.md`.
@@ -51,7 +52,7 @@ Patrulhas determinísticas nas fases 4–5. O relógio continua na preparação 
 
 `Cobranca.percurso()` registra somente posições percorridas e contato final. `Partida.ultimaCobranca()` preserva parâmetros, instante, tentativa, resultado e percurso; nova preparação mantém, lançamento válido substitui, fase/reinício limpa. Azul indica passado; amarelo indica prévia atual. H/legenda/ficha só alteram visibilidade. Não há persistência entre execuções.
 
-Interface inferior recolhível, HUD superior, abas Trajetória/Altura, deslizantes, valores e mira digitáveis, ficha da última tentativa. Fórmulas ficam na documentação e dados internos no diagnóstico D. V troca câmera; T troca abas fora dos campos; Tab percorre valores visíveis; Esc fecha ficha, sai da edição ou encerra, conforme contexto. A geometria de desenho e cliques é compartilhada.
+Interface v1.1 (`docs/INTERFACE_V11.md`): o jogo abre na tela inicial (`TelaJogo`); ENTER/JOGAR inicia, COMO JOGAR mostra controles, ESC/SAIR encerra. A cobrança ocupa a janela inteira, começa na vista do cobrador e usa barra de chips no topo; cada chip abre um painel (valor digitável, −/+, deslizante, dica), um por vez; o chip FUNÇÃO mostra as funções e a fórmula escolhida. Mini-placar, botões de vista/rastro/última tentativa, círculo de mira e barra de teclas. Dados internos no diagnóstico D. V alterna quatro vistas; F abre funções; T abre os painéis de altura; Tab percorre valores visíveis abrindo seus painéis; Esc fecha ficha, painel ou encerra, conforme contexto. A geometria de desenho e cliques é compartilhada.
 
 `FaixaGol` exibe GOOOOOOOL!!! por cerca de dois segundos após a transição real `BolaEmVoo`→`FaseConcluida`/`Vitoria` com `ResultadoCobranca::Gol`. Durante a faixa, bloquear R/botões de continuidade; a recuperação do goleiro continua. Depois, mostrar resultado e avanço explícito. Reinício limpa a faixa. Não disparar comemoração pela prévia.
 
@@ -61,7 +62,7 @@ Raiz de trabalho: `CG_Reinicio`. Windows, PowerShell, MSYS2 UCRT64, G++ e FreeGL
 
 Comandos na raiz: `./compilar.ps1 -Testar -TesteGrafico` e `./executar.ps1`. Da pasta externa: `./CG_Reinicio/executar.ps1`. `build.ps1`/`run.ps1` e aliases antigos continuam compatíveis. PATH é configurado somente no processo; saídas em `build/`, fora do Git.
 
-Base verificada: oito suítes e **622 checagens**, campanha gráfica Windows com cinco gols e comemorações. A refatoração dos 19 arquivos C++ preservou fluxo, números, operadores e textos de execução; 36 capturas regeneradas coincidiram com as referências. Nove capturas antigas não usadas pela campanha atual ficaram fora da comparação. Distinguir testes automatizados de avaliação manual, segundo PC e DPI/minimização, ainda pendentes.
+Base verificada: oito suítes e **622 checagens**, campanha gráfica Windows com cinco gols e comemorações. Interface v1.1: **690 checagens** e smoke com 18 etapas no Linux (`./build.sh --test`/`--smoke`); Windows pendente. A refatoração dos 19 arquivos C++ preservou fluxo, números, operadores e textos de execução; 36 capturas regeneradas coincidiram com as referências. Nove capturas antigas não usadas pela campanha atual ficaram fora da comparação. Distinguir testes automatizados de avaliação manual, segundo PC e DPI/minimização, ainda pendentes.
 
 Gustavo começará no Blender. Seguir `docs/GUIA_MODELAGEM.md`: primeiro `.blend`+OBJ/MTL estático, validar importação antes de todos os modelos/movimentos. Importador e reprodução ainda pendentes. Preservar `assets/` e o contrato de escala, eixos e origem; OBJ em `assets/models/` é recurso permitido, distinto de objeto compilado.
 
