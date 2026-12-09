@@ -29,6 +29,12 @@ Os patches foram escritos sobre a v0.9 com nomes em inglês. Na integração à 
 
 Linux (Ubuntu 24.04, Mesa llvmpipe, Xvfb): compilação sem avisos com `-Wall -Wextra -Wpedantic`, oito suítes de testes OK e `--smoke-test` com todas as etapas `PASS` e os modelos carregados. Capturas conferidas: fase 1 parada e durante o chute. **Não testado no Windows**: o `compilar.ps1` (chamado também pelo atalho `build.ps1`) recebeu os dois arquivos novos, mas falta compilar no MSYS2.
 
+## Modelos regenerados no Blender 3.6
+
+`tools/blender/jogador.py` e `tools/blender/arquibancada.py` foram executados com Blender 3.6.23 em modo `--background`; os dois terminaram com `VERIFICACAO: OK`. Os OBJ/MTL gerados substituíram `assets/models/atacante`, `goleiro` e `arquibancada` (314 arquivos, mesmos nomes; a geometria é a mesma da exportação anterior em 4.2, mudando cabeçalhos e atributos de material). As cenas completas, com esqueleto e ações, ficaram em `assets/blend/jogador.blend` e `assets/blend/arquibancada.blend`.
+
+Verificado no CachyOS (Mesa, Intel Iris Xe, sessão gráfica real): `./build.sh --test` com oito suítes e 622 checagens, e `./build.sh --smoke` com 16 etapas `PASS` e os modelos carregados, antes e depois da troca dos arquivos.
+
 ## Pendências
 
 - A bola ainda sai no instante do disparo. Hoje a animação começa no contato; sincronizar a saída da bola com o pé exige mexer em `Partida`/`Cobranca`.
