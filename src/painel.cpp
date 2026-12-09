@@ -233,6 +233,8 @@ void desenharInformacoes(const DisposicaoInterface& l, const Partida& partida, c
     }
 }
 
+bool editavel(const Partida& partida, const EstadoPainel& s) { return partida.podeEditar() && !s.corridaChute; }
+
 void desenharChips(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
     const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
     const int n = static_cast<int>(chips.size());
@@ -241,7 +243,7 @@ void desenharChips(const DisposicaoInterface& l, const Partida& partida, const P
     contornarPainelArredondado(barra, bordaGrafite, 10, true, true, 1.2f);
     for (int k = 0; k < n; ++k) {
         const int campo = chips[k]; auto c = l.chip(k, n);
-        const bool aberto = s.menuAberto == campo && partida.podeEditar(), erro = campoComErro(campo, s);
+        const bool aberto = s.menuAberto == campo && editavel(partida, s), erro = campoComErro(campo, s);
         desenharPainelArredondado(c, aberto ? lima : grafiteClaro, 7);
         contornarPainelArredondado(c, erro ? vermelho : aberto ? lima : bordaGrafite, 7, true, true, erro ? 1.6f : 1.0f);
         Cor corRotulo = aberto ? Cor{.18f, .25f, .08f} : cinzaRotulo, corValor = aberto ? textoSobreLima : texto;
@@ -252,7 +254,7 @@ void desenharChips(const DisposicaoInterface& l, const Partida& partida, const P
         definirCor(erro && !aberto ? vermelho : corValor); escreverTexto(c.x + 12, c.y + 40, valor, tamanho, true);
         desenharSetaBaixo(c.x + 12 + larguraTexto(valor, tamanho) + 11, c.y + 35, 4, corValor, aberto);
     }
-    if (!partida.podeEditar()) desenharPainelArredondado(barra, grafiteEscuro, 10, true, true, .45);
+    if (!editavel(partida, s)) desenharPainelArredondado(barra, grafiteEscuro, 10, true, true, .45);
 }
 
 void desenharDeslizante(Retangulo t, double proporcao) {
@@ -263,7 +265,7 @@ void desenharDeslizante(Retangulo t, double proporcao) {
 }
 
 void desenharMenu(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
-    if (s.menuAberto == semMenu || !partida.podeEditar()) return;
+    if (s.menuAberto == semMenu || !editavel(partida, s)) return;
     const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
     auto encontrado = std::find(chips.begin(), chips.end(), s.menuAberto);
     if (encontrado == chips.end()) return;
@@ -379,10 +381,10 @@ void desenharCartaoTentativa(const DisposicaoInterface& l, const Partida& partid
 void desenharAviso(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
     std::string mensagem; Cor cor = amarelo;
     if (!s.entradaValida) { mensagem = "Entrada incompleta ou fora da faixa. Última prévia mantida; chute bloqueado."; cor = vermelho; }
-    else if (partida.podeEditar() && !partida.cobranca().goleiro().pronto()) mensagem = "Aguarde o goleiro voltar à posição.";
+    else if (editavel(partida, s) && !partida.cobranca().goleiro().pronto()) mensagem = "Aguarde o goleiro voltar à posição.";
     if (mensagem.empty()) return;
     double y = 92;
-    if (s.menuAberto != semMenu && partida.podeEditar()) {
+    if (s.menuAberto != semMenu && editavel(partida, s)) {
         const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
         auto encontrado = std::find(chips.begin(), chips.end(), s.menuAberto);
         if (encontrado != chips.end())
@@ -408,13 +410,13 @@ void desenharPainel(const DisposicaoInterface& l, const Partida& partida, const 
     if (!s.mostrarRastro) { definirCor(textoSecundario); preencher({l.rastro().x + 18, l.rastro().y + l.rastro().altura / 2, l.rastro().largura - 36, 1.5}, textoSecundario); }
     else preencher({l.rastro().x + 8, l.rastro().y + 12, 3, l.rastro().altura - 24}, azul);
 
-    if (partida.podeEditar()) {
+    if (editavel(partida, s)) {
         desenharAnelMira(p, s);
         definirCor(texto);
         const std::string resumo = resumoFuncao(p);
         escreverEspacado(l.largura / 2 - larguraEspacada(resumo, 12, 1.5) / 2, l.altura - 52, resumo, 12, true, 1.5);
     }
-    desenharBarraTeclas(l, partida.podeEditar() ? s.entradaValida && partida.podeCobrar() : comemoracao.podeContinuar(partida));
+    desenharBarraTeclas(l, editavel(partida, s) ? s.entradaValida && partida.podeCobrar() : comemoracao.podeContinuar(partida));
     desenharCartaoTentativa(l, partida, comemoracao);
     desenharAviso(l, partida, p, s);
     desenharMenu(l, partida, p, s);

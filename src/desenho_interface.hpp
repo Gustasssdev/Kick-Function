@@ -61,6 +61,9 @@ struct EstadoPainel {
     int foco, campoInvalido, camera;
     // Posicao da bola projetada na tela (coordenadas logicas) para o circulo de mira.
     bool bolaVisivel; double bolaX, bolaY, raioBola;
+    // Corrida do cobrador antes do contato: a partida ainda esta em preparacao,
+    // mas a edicao e o novo chute ficam bloqueados.
+    bool corridaChute = false;
 };
 void desenharPainel(const DisposicaoInterface& disposicao, const Partida& partida, const ParametrosCobranca& parametros,
              const EstadoPainel& estado, const FaixaGol& comemoracao);

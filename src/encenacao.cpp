@@ -1,5 +1,8 @@
 #include "encenacao.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace falta::cena {
 namespace {
 struct Ficha { const char* pasta; int quadros; bool laco; };
@@ -24,5 +27,33 @@ bool emLaco(Animacao a) { return ficha(a).laco; }
 bool emLaco(AnimacaoGoleiro a) { return ficha(a).laco; }
 double duracao(Animacao a) { return (ficha(a).quadros - 1) / quadrosPorSegundo; }
 double duracao(AnimacaoGoleiro a) { return (ficha(a).quadros - 1) / quadrosPorSegundo; }
+
+PontoCena paraMundo(double origemX, double origemZ, double guinadaGraus, PontoCena p) {
+    const double a = guinadaGraus * std::acos(-1.0) / 180.0, c = std::cos(a), s = std::sin(a);
+    return {origemX + p.x * c + p.z * s, p.y, origemZ - p.x * s + p.z * c};
+}
+
+PontoCena posicaoCobradorParado(double bolaX, double bolaZ) {
+    return {bolaX - recuoLateralCobrador, 0.0, bolaZ + recuoCobrador};
+}
+
+bool CorridaChute::iniciar() {
+    if (ativa()) return false;
+    tempo_ = 0.0; lancada_ = false;
+    return true;
+}
+
+void CorridaChute::avancar(double segundos) {
+    if (!ativa() || !std::isfinite(segundos) || segundos <= 0) return;
+    tempo_ += segundos;
+    if (!lancada_) tempo_ = std::min(tempo_, instanteContatoChute);
+}
+
+void CorridaChute::lancar() {
+    if (!emCorrida()) return;
+    tempo_ = instanteContatoChute; lancada_ = true;
+}
+
+void CorridaChute::encerrar() { tempo_ = -1.0; lancada_ = false; }
 
 } // namespace falta::cena

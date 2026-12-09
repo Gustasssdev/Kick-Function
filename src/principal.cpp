@@ -17,6 +17,7 @@
     #include <GL/glu.h>
 #endif
 
+#include "encenacao.hpp"
 #include "game_models.hpp"
 #include "partida.hpp"
 #include "apresentacao.hpp"
@@ -28,6 +29,7 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -67,20 +69,39 @@ bool testeGrafico = false;
 int quadroTesteGrafico = 0, codigoSaidaTesteGrafico = 0;
 int etapaTesteGrafico = 0;
 bool goleiroCapturadoNoTeste = false;
+// Corrida do chute no teste: verificacoes que dependem da bola ter saido rodam
+// no contato (quadro 31), sem mudar suas condicoes.
+std::function<void()> verificacaoNoContato;
+bool corridaVerificadaNoTeste = false;
+int corridasVerificadasNoTeste = 0;
 bool saltoCapturadoNoTeste = false;
 int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
-// Relogios dos modelos do Blender: relogioAnimacao anima respiracao/corrida/torcida;
-// relogioChute conta desde a saida da bola (< 0 = cobrador parado).
-double relogioAnimacao = 0.0, relogioChute = -1.0;
-// Vista do cobrador (camera 3): atras do jogador antes do chute e seguindo a
-// bola em voo, com suavizacao para nao dar trancos.
+// Relogio dos modelos do Blender (respiracao, corrida das patrulhas, torcida).
+double relogioAnimacao = 0.0;
+// Animacao do chute: a corrida comeca no Espaco e a bola so sai no quadro 31.
+cena::CorridaChute corrida;
+// Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
+// ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
 Vetor3 olhoPerseguicao{}, alvoPerseguicao{};
 bool perseguicaoPronta = false;
 
+// Origem do cobrador parado (o modelo gira 180 graus para olhar o gol).
 Vetor3 posicaoCobrador() {
-    return {cenarioAtual().mundo.xInicial - 0.25, 0.0, cenarioAtual().mundo.distancia + 0.75};
+    const auto p = cena::posicaoCobradorParado(cenarioAtual().mundo.xInicial, cenarioAtual().mundo.distancia);
+    return {p.x, 0.0, p.z};
+}
+
+// Animacao e tempo do cobrador no momento.
+cena::Animacao animacaoCobrador() { return corrida.ativa() ? cena::Animacao::Chute : cena::Animacao::Parado; }
+double tempoCobrador() { return corrida.ativa() ? corrida.tempo() : relogioAnimacao; }
+
+// Quadril do cobrador no chao (trajeto.txt levado ao mundo): a camera o acompanha na corrida.
+Vetor3 quadrilCobrador() {
+    const Vetor3 s = posicaoCobrador();
+    const auto q = cena::paraMundo(s.x, s.z, 180, models::shooterHip(animacaoCobrador(), tempoCobrador()));
+    return {q.x, 0.0, q.z};
 }
 
 // Direcao horizontal do cobrador para o gol, girada por metade da mira para a
@@ -95,9 +116,8 @@ Vetor3 direcaoChute() {
 
 void calcularPerseguicaoDesejada(Vetor3& olho, Vetor3& alvo) {
     Vetor3 d = direcaoChute(), esquerda{d.z, 0.0, -d.x};
-    // Nos primeiros instantes do chute a camera fica parada para mostrar a
-    // animacao do cobrador; depois passa a seguir a bola.
-    bool seguindo = (cobranca.emVoo() || cobranca.encerrada()) && relogioChute > 0.30;
+    // Ate o contato a camera segue o cobrador; depois que a bola sai, segue a bola.
+    bool seguindo = cobranca.emVoo() || cobranca.encerrada();
     if (seguindo) {
         Vetor3 bola = calcularPosicao(cobranca.parametros(), cenarioAtual().mundo, cobranca.progresso());
         olho = bola - d * 4.2 + esquerda * 0.3 + Vetor3{0, 1.6 + bola.y * 0.5, 0};
@@ -105,8 +125,8 @@ void calcularPerseguicaoDesejada(Vetor3& olho, Vetor3& alvo) {
         olho.z = std::max(olho.z, 5.5);
         alvo = bola + d * 2.5 + Vetor3{0, 0.4, 0};
     } else {
-        // Camera atras da bola, com o cobrador a esquerda.
-        Vetor3 s = posicaoCobrador();
+        // Camera atras do cobrador (parado ou correndo para a bola).
+        Vetor3 s = quadrilCobrador();
         olho = s - d * 3.4 - esquerda * 0.15 + Vetor3{0, 2.1, 0};
         alvo = s + d * 10.0 + Vetor3{0, 0.8, 0};
     }
@@ -115,7 +135,7 @@ void calcularPerseguicaoDesejada(Vetor3& olho, Vetor3& alvo) {
 void atualizarPerseguicao(double passo) {
     Vetor3 olho, alvo;
     calcularPerseguicaoDesejada(olho, alvo);
-    if (!perseguicaoPronta || (!cobranca.emVoo() && !cobranca.encerrada()) || relogioChute <= 0.30) {
+    if (!perseguicaoPronta || (!corrida.ativa() && !cobranca.emVoo() && !cobranca.encerrada())) {
         olhoPerseguicao = olho; alvoPerseguicao = alvo; perseguicaoPronta = true;
         return;
     }
@@ -129,6 +149,8 @@ void tratarArraste(int px, int py);
 void tratarTeclaEspecial(int tecla, int, int);
 
 tela::DisposicaoInterface disposicao() { return {largura, altura}; }
+// Durante a corrida do chute a bola ainda nao saiu, mas nada pode ser editado.
+bool edicaoLiberada() { return partida.podeEditar() && !corrida.emCorrida(); }
 bool podeContinuar() { return faixaGol.podeContinuar(partida); }
 
 std::string formatarNumero(double valor, int precisao = 2) {
@@ -174,7 +196,7 @@ Retangulo botaoFuncao(int i) { return menuAberto == tela::menuFuncao ? disposica
 
 void fecharMenu() { menuAberto = tela::semMenu; foco = -1; campoArrastado = -1; }
 void abrirMenu(int menu) {
-    if (!partida.podeEditar() || posicaoChip(menu) < 0) return;
+    if (!edicaoLiberada() || posicaoChip(menu) < 0) return;
     menuAberto = menu; foco = -1;
 }
 void alternarMenu(int menu) { if (menuAberto == menu) fecharMenu(); else abrirMenu(menu); }
@@ -224,7 +246,7 @@ void validarEntrada() {
 }
 
 void escolherFuncao(TipoCurva curva) {
-    if (!partida.podeEditar()) return;
+    if (!edicaoLiberada()) return;
     parametros.curva = curva;
     parametros.parametroLateral = curva == TipoCurva::Quadratica ? -3.0 : 2.8;
     parametros.frequencia = 0.75;
@@ -235,7 +257,7 @@ void escolherFuncao(TipoCurva curva) {
 }
 
 void alterarParametro(int i, double direcao) {
-    if (!partida.podeEditar() || !campoHabilitado(i)) return;
+    if (!edicaoLiberada() || !campoHabilitado(i)) return;
     auto numeroInterpretado = interpretarNumero(entrada[i]);
     const std::array<double, 5> valores{parametros.parametroLateral, parametros.frequencia, parametros.alturaA, parametros.alturaB, parametros.miraGraus};
     double atual = numeroInterpretado.value_or(valores[i]);
@@ -246,16 +268,18 @@ void alterarParametro(int i, double direcao) {
 }
 
 void alterarMira(double delta) {
-    if (!partida.podeEditar()) return;
+    if (!edicaoLiberada()) return;
     parametros.miraGraus = std::clamp(parametros.miraGraus + delta, -20.0, 20.0);
     entrada[4] = formatarNumero(parametros.miraGraus);
     validarEntrada();
 }
 
+// Espaco/botao: comeca a corrida do cobrador; a bola sai no contato (atualizarTempo).
 void cobrar() {
-    if (!entradaValida || !partida.podeCobrar()) return;
+    if (!entradaValida || !partida.podeCobrar() || corrida.emCorrida()) return;
     fecharMenu(); historicoAberto = false;
-    if (partida.iniciarCobranca(parametros)) instanteAnterior = std::chrono::steady_clock::now();
+    corrida.encerrar(); // o chute anterior pode ainda segurar o ultimo quadro
+    if (corrida.iniciar()) instanteAnterior = std::chrono::steady_clock::now();
 }
 
 void executarProximaAcao() {
@@ -507,9 +531,8 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
     if (cenarioAtual().goleiro.habilitado &&
         !models::drawKeeper(cobranca.goleiro().x(), cenarioAtual().goleiro.z, cobranca.goleiro().elevacao(), relogioAnimacao))
         desenharJogador(cobranca.goleiro().x(), cenarioAtual().goleiro.z, false, true, false, cobranca.goleiro().elevacao());
-    // O modelo animado fica mais perto da bola para o pe alcanca-la no chute.
-    if (!models::drawShooter(cenarioAtual().mundo.xInicial - 0.25, cenarioAtual().mundo.distancia + 0.75,
-                             relogioAnimacao, relogioChute))
+    const Vetor3 cobrador = posicaoCobrador();
+    if (!models::drawShooter(cobrador.x, cobrador.z, 180, animacaoCobrador(), tempoCobrador()))
         desenharJogador(cenarioAtual().mundo.xInicial - 0.7, cenarioAtual().mundo.distancia + 1.0, true);
     desenharTrajetoria(); desenharBola();
     if (mostrarVolumes) {
@@ -562,7 +585,7 @@ void desenharInterface() {
     prepararDesenho2D();
     const tela::EstadoPainel estado{entrada, menuAberto, historicoAberto, mostrarRastro,
                              entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera,
-                             bolaVisivel, bolaTelaX, bolaTelaY, raioBolaTela};
+                             bolaVisivel, bolaTelaX, bolaTelaY, raioBolaTela, corrida.emCorrida()};
     tela::desenharPainel(disposicao(), partida, parametros, estado, faixaGol);
 }
 
@@ -595,6 +618,28 @@ void editarCampoNoTeste(int indice, const std::string& valor) {
     if (menuAberto != indice) clicarNoTeste(chip(indice));
     clicarNoTeste(campo(indice));
     for (unsigned char c : valor) tratarTeclado(c, 0, 0);
+}
+
+// Chamado logo apos Espaco/cobrar(): a corrida comeca, a bola fica parada e nenhuma
+// tentativa e consumida; `verificacao` roda quando a bola sai.
+void aguardarContatoNoTeste(std::function<void()> verificacao) {
+    verificarTesteGrafico(corrida.emCorrida() && corrida.tempo() == 0 && partida.estado() == EstadoPartida::Preparacao &&
+                   !cobranca.emVoo(), "chute inicia a corrida sem lancar a bola");
+    verificacaoNoContato = std::move(verificacao);
+}
+
+// Uma vez por corrida: edicao, Tab, funcao e novo chute ficam bloqueados ate o contato.
+void verificarCorridaNoTeste() {
+    if (corridaVerificadaNoTeste || corrida.tempo() < 0.5) return;
+    corridaVerificadaNoTeste = true; ++corridasVerificadasNoTeste;
+    const auto curva = parametros.curva; const auto mira = parametros.miraGraus;
+    const auto usadas = partida.tentativasUsadas(); const double tempo = corrida.tempo();
+    tratarTeclado(curva == TipoCurva::Reta ? '1' : '3', 0, 0); tratarTeclado('\t', 0, 0); tratarTeclado('f', 0, 0);
+    tratarTeclaEspecial(GLUT_KEY_LEFT, 0, 0); clicarNoTeste(chip(1)); cobrar(); tratarTeclado(' ', 0, 0);
+    verificarTesteGrafico(parametros.curva == curva && parametros.miraGraus == mira && foco == -1 &&
+                   menuAberto == tela::semMenu && partida.tentativasUsadas() == usadas && corrida.emCorrida() &&
+                   corrida.tempo() == tempo && partida.estado() == EstadoPartida::Preparacao,
+                   "corrida bloqueia edicao e novo chute ate o contato");
 }
 
 void iniciarCampanha() {
@@ -647,7 +692,16 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(partida.indiceFase() == fase && partida.tentativasUsadas() == tentativas,
                    "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
     }
-    if (quadroTesteGrafico < 4) {
+    if (corrida.emCorrida()) {
+        verificarCorridaNoTeste();
+    } else if (verificacaoNoContato) {
+        corridaVerificadaNoTeste = false;
+        verificarTesteGrafico(corrida.lancada() && cobranca.emVoo() &&
+                       corrida.tempo() >= cena::instanteContatoChute && corrida.tempo() <= cena::instanteContatoChute + 1.0 / 60 + 1e-9,
+                       "bola sai no quadro 31 do chute (1,25 s)");
+        auto verificacao = std::move(verificacaoNoContato); verificacaoNoContato = nullptr;
+        verificacao();
+    } else if (quadroTesteGrafico < 4) {
         if (quadroTesteGrafico == 0)
             verificarTesteGrafico(camera == 3 && disposicao().alturaViewport == altura && menuAberto == tela::semMenu,
                        "cobranca comeca na vista do cobrador, com a cena na janela inteira");
@@ -689,14 +743,14 @@ void executarEtapaTesteGrafico() {
         tratarTeclado('r', 0, 0);
         verificarTesteGrafico(partida.tentativasRestantes() == 3, "R durante preparacao");
         cobrar(); cobrar();
-        verificarTesteGrafico(partida.tentativasUsadas() == 1, "disparo contado uma vez");
         verificarTesteGrafico(menuAberto == tela::semMenu, "chutar fecha o painel aberto");
+        aguardarContatoNoTeste([] { verificarTesteGrafico(partida.tentativasUsadas() == 1, "disparo contado uma vez"); });
     } else if (etapaTesteGrafico == 0 && partida.estado() == EstadoPartida::FaseConcluida) {
         verificarTesteGrafico(capturarTela("build/smoke-phase-win.ppm"), "captura conclusao da primeira fase");
         verificarTesteGrafico(partida.tentativasRestantes() == 2, "gol na primeira tentativa");
         tratarTeclado('1', 0, 0); tratarTeclado(' ', 0, 0);
-        verificarTesteGrafico(parametros.curva == TipoCurva::Seno && partida.tentativasUsadas() == 1 && !cobranca.emVoo(),
-                   "conclusao bloqueia edicao e novo chute");
+        verificarTesteGrafico(parametros.curva == TipoCurva::Seno && partida.tentativasUsadas() == 1 && !cobranca.emVoo() &&
+                   !corrida.emCorrida(), "conclusao bloqueia edicao e novo chute");
         if (!cobranca.goleiro().pronto()) {
             tratarTeclado('r', 0, 0);
             verificarTesteGrafico(partida.estado() == EstadoPartida::FaseConcluida, "aguarda retorno antes de avancar");
@@ -711,7 +765,7 @@ void executarEtapaTesteGrafico() {
         etapaTesteGrafico = 21;
     } else if (etapaTesteGrafico == 21) {
         verificarTesteGrafico(capturarTela("build/smoke-phase2-wall.ppm"), "captura barreira e rota direta");
-        cobrar();
+        cobrar(); aguardarContatoNoTeste([] {});
         etapaTesteGrafico = 22;
     } else if (etapaTesteGrafico == 22 && partida.estado() == EstadoPartida::TentativaEncerrada) {
         verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
@@ -731,7 +785,7 @@ void executarEtapaTesteGrafico() {
         etapaTesteGrafico = 25;
     } else if (etapaTesteGrafico == 25) {
         verificarTesteGrafico(capturarTela("build/smoke-phase2-curve.ppm"), "captura curva externa");
-        cobrar();
+        cobrar(); aguardarContatoNoTeste([] {});
         etapaTesteGrafico = 26;
     } else if (etapaTesteGrafico == 26 && partida.estado() == EstadoPartida::FaseConcluida) {
         verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Gol && partida.indiceFase() == 1 &&
@@ -747,7 +801,7 @@ void executarEtapaTesteGrafico() {
         etapaTesteGrafico = 31;
     } else if (etapaTesteGrafico == 31) {
         verificarTesteGrafico(capturarTela("build/smoke-corner-wall.ppm"), "captura arco baixo bloqueado");
-        cobrar();
+        cobrar(); aguardarContatoNoTeste([] {});
         etapaTesteGrafico = 32;
     } else if (etapaTesteGrafico == 32 && partida.estado() == EstadoPartida::TentativaEncerrada) {
         verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
@@ -755,7 +809,7 @@ void executarEtapaTesteGrafico() {
         clicarNoTeste(botaoContinuar());
         double yAnterior = pontosPrevia.back().y;
         editarCampoNoTeste(2, "-"); cobrar();
-        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && partida.tentativasRestantes() == 2 &&
+        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && !corrida.emCorrida() && partida.tentativasRestantes() == 2 &&
                    pontosPrevia.back().y == yAnterior, "A incompleto conserva previa e bloqueia chute");
         tratarTeclado('\t', 0, 0);
         verificarTesteGrafico(foco == 3, "Tab percorre campos verticais com reta selecionada");
@@ -806,7 +860,7 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(largura == 1050 && altura == 650, "painel de quatro campos redimensionado");
         verificarTesteGrafico(capturarTela("build/smoke-corner-resize.ppm"), "captura controles verticais reduzidos");
         camera = 0;
-        cobrar();
+        cobrar(); aguardarContatoNoTeste([] {});
         etapaTesteGrafico = 35;
     } else if (etapaTesteGrafico == 35) {
         if (cobranca.emVoo()) {
@@ -840,7 +894,7 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(partida.ultimaCobranca() && partida.ultimaCobranca()->tentativa == 2 &&
                    partida.ultimaCobranca()->resultado.tipoResultado == ResultadoCobranca::Defesa, "defesa registrada antes da ultima tentativa");
         verificarTesteGrafico(capturarTela("build/smoke-corner-curve.ppm"), "captura curva e altura ajustadas");
-        cobrar(); etapaTesteGrafico = 39;
+        cobrar(); aguardarContatoNoTeste([] {}); etapaTesteGrafico = 39;
     } else if (etapaTesteGrafico == 39 && partida.estado() == EstadoPartida::FaseConcluida) {
         verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Gol && partida.tentativasRestantes() == 0 && saltoCapturadoNoTeste,
                    "gol no angulo na terceira tentativa avanca para zigue-zague");
@@ -870,12 +924,17 @@ void executarEtapaTesteGrafico() {
         camera = 0;
         etapaTesteGrafico = 42;
     } else if (etapaTesteGrafico == 42) {
-        const double ciclo = std::fmod(cobranca.tempoCenario(), 4.0);
-        if (ciclo >= 1.0 - 1e-9 && ciclo < 1.025 && partida.podeCobrar()) {
+        // O Espaco vem 1,25 s antes para a bola sair no mesmo ponto do ciclo (1,0 s) das patrulhas.
+        const double ciclo = std::fmod(cobranca.tempoCenario(), 4.0), cicloEspaco = 1.0 - cena::instanteContatoChute + 4.0;
+        if (ciclo >= cicloEspaco - 1e-9 && ciclo < cicloEspaco + 0.025 && partida.podeCobrar()) {
             verificarTesteGrafico(capturarTela("build/smoke-phase" + std::to_string(partida.indiceFase() + 1) + "-curve.ppm"),
                        "captura momento de cobranca avancada");
             tratarTeclado(' ', 0, 0);
-            verificarTesteGrafico(partida.tentativasUsadas() == 1, "esperar ciclo nao consome tentativa");
+            aguardarContatoNoTeste([] {
+                const double cicloSaida = std::fmod(cobranca.tempoCenario(), 4.0);
+                verificarTesteGrafico(cicloSaida >= 1.0 - 1e-9 && cicloSaida < 1.025 + 1.0 / 60, "bola sai no ciclo previsto das patrulhas");
+                verificarTesteGrafico(partida.tentativasUsadas() == 1, "esperar ciclo nao consome tentativa");
+            });
             etapaTesteGrafico = 43;
         }
     } else if (etapaTesteGrafico == 43 && telaResultado()) {
@@ -892,7 +951,7 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(partida.podeEditar() && partida.tentativasRestantes() == 3, "reiniciar vitoria");
         editarCampoNoTeste(0, "-");
         cobrar();
-        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && partida.tentativasRestantes() == 3,
+        verificarTesteGrafico(!entradaValida && !cobranca.emVoo() && !corrida.emCorrida() && partida.tentativasRestantes() == 3,
                    "entrada invalida nao consome tentativa");
         etapaTesteGrafico = 2;
     } else if (etapaTesteGrafico == 2) {
@@ -908,7 +967,7 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(largura == 1050 && altura == 650, "redimensionamento");
         verificarTesteGrafico(capturarTela("build/smoke-resize.ppm"), "captura redimensionamento");
         tratarTeclado(' ', 0, 0);
-        verificarTesteGrafico(partida.tentativasRestantes() == 2, "primeiro chute da nova campanha");
+        aguardarContatoNoTeste([] { verificarTesteGrafico(partida.tentativasRestantes() == 2, "primeiro chute da nova campanha"); });
         etapaTesteGrafico = 4;
     } else if (etapaTesteGrafico == 4 && partida.estado() == EstadoPartida::TentativaEncerrada) {
         verificarTesteGrafico(cobranca.resultado().tipoResultado == ResultadoCobranca::Adversario && partida.tentativasRestantes() == 2,
@@ -921,12 +980,12 @@ void executarEtapaTesteGrafico() {
         editarCampoNoTeste(1, "1.5"); tratarTeclado('\r', 0, 0);
         if (!cobranca.goleiro().pronto()) {
             cobrar();
-            verificarTesteGrafico(!cobranca.emVoo() && partida.tentativasRestantes() == 2, "retorno bloqueia chute sem consumir");
+            verificarTesteGrafico(!cobranca.emVoo() && !corrida.emCorrida() && partida.tentativasRestantes() == 2, "retorno bloqueia chute sem consumir");
         }
         etapaTesteGrafico = 5;
     } else if (etapaTesteGrafico == 5 && partida.podeCobrar()) {
         tratarTeclado(' ', 0, 0);
-        verificarTesteGrafico(partida.tentativasRestantes() == 1, "segundo chute consome tentativa");
+        aguardarContatoNoTeste([] { verificarTesteGrafico(partida.tentativasRestantes() == 1, "segundo chute consome tentativa"); });
         etapaTesteGrafico = 6;
     } else if (etapaTesteGrafico == 6) {
         if (!goleiroCapturadoNoTeste && cobranca.emVoo() && cobranca.progresso() > .90 &&
@@ -946,13 +1005,13 @@ void executarEtapaTesteGrafico() {
         }
     } else if (etapaTesteGrafico == 7 && partida.podeCobrar()) {
         tratarTeclado(' ', 0, 0);
-        verificarTesteGrafico(partida.tentativasRestantes() == 0, "ultima tentativa em andamento");
+        aguardarContatoNoTeste([] { verificarTesteGrafico(partida.tentativasRestantes() == 0, "ultima tentativa em andamento"); });
         etapaTesteGrafico = 8;
     } else if (etapaTesteGrafico == 8 && partida.estado() == EstadoPartida::Derrota) {
         verificarTesteGrafico(capturarTela("build/smoke-phase-defeat.ppm"), "captura derrota");
         tratarTeclado('3', 0, 0); tratarTeclado(' ', 0, 0);
-        verificarTesteGrafico(parametros.curva == TipoCurva::Reta && !cobranca.emVoo() && partida.tentativasUsadas() == 3,
-                   "nao existe quarta tentativa");
+        verificarTesteGrafico(parametros.curva == TipoCurva::Reta && !cobranca.emVoo() && !corrida.emCorrida() &&
+                   partida.tentativasUsadas() == 3, "nao existe quarta tentativa");
         if (!cobranca.goleiro().pronto()) {
             tratarTeclado('r', 0, 0);
             verificarTesteGrafico(partida.estado() == EstadoPartida::Derrota, "reinicio aguarda retorno");
@@ -970,6 +1029,8 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(capturarTela("build/smoke-phase-restart.ppm"), "captura reinicio");
         verificarTesteGrafico(goleiroCapturadoNoTeste, "goleiro defendeu durante teste");
         verificarTesteGrafico(quantidadeFaixasCapturadas == 5 && !faixaGol.ativa(), "cinco gols celebrados uma vez; reinicio limpa faixa");
+        verificarTesteGrafico(corridasVerificadasNoTeste == 11 && !corrida.ativa(), "onze chutes com corrida e bola no contato");
+        std::cout << "SMOKE_KICK_RUNUP=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_GOAL_CELEBRATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_SPORTS_PANEL=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_CAMPAIGN_RESTART=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
@@ -1035,7 +1096,7 @@ void tratarTeclado(unsigned char tecla, int, int) {
         else glutLeaveMainLoop();
         glutPostRedisplay(); return;
     }
-    if (foco >= 0 && partida.podeEditar()) {
+    if (foco >= 0 && edicaoLiberada()) {
         if (tecla == '\t' || tecla == '\r') {
             foco = tecla == '\r' ? -1 : proximoCampo(foco);
             if (foco >= 0) menuAberto = foco;
@@ -1062,10 +1123,10 @@ void tratarTeclado(unsigned char tecla, int, int) {
     if (tecla == 'h' || tecla == 'H') mostrarRastro = !mostrarRastro;
     if (tecla == 'f' || tecla == 'F') alternarMenu(tela::menuFuncao);
     // T: na terceira fase abre (ou fecha) os paineis de altura, no lugar da antiga aba Altura.
-    if ((tecla == 't' || tecla == 'T') && partida.podeEditar() && alturaAjustavel()) {
+    if ((tecla == 't' || tecla == 'T') && edicaoLiberada() && alturaAjustavel()) {
         if (menuAberto == 2 || menuAberto == 3) fecharMenu(); else abrirMenu(2);
     }
-    if (tecla == '\t' && partida.podeEditar()) {
+    if (tecla == '\t' && edicaoLiberada()) {
         foco = proximoCampo(menuAberto >= 0 ? menuAberto : -1);
         menuAberto = foco; selecionarTudo = true;
     }
@@ -1087,7 +1148,7 @@ void tratarTeclaEspecial(int tecla, int, int) {
 }
 
 void arrastarParametro(int indice, double x) {
-    if (!partida.podeEditar() || !campoHabilitado(indice)) return;
+    if (!edicaoLiberada() || !campoHabilitado(indice)) return;
     auto r = deslizante(indice);
     const auto faixa = tela::faixaCampo(indice, parametros.curva);
     double valor = faixa.inferior + std::clamp((x - r.x) / r.largura, 0.0, 1.0) * (faixa.superior - faixa.inferior);
@@ -1110,7 +1171,7 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
         glutPostRedisplay(); return;
     }
     // Painel aberto por um chip: funcao, -/+, valor editavel e deslizante.
-    if (partida.podeEditar() && menuAberto != tela::semMenu && painelMenu().contem(x, y)) {
+    if (edicaoLiberada() && menuAberto != tela::semMenu && painelMenu().contem(x, y)) {
         if (menuAberto == tela::menuFuncao) {
             for (int i = 0; i < 3; ++i) if (botaoFuncao(i).contem(x, y)) escolherFuncao(static_cast<TipoCurva>(i));
         } else {
@@ -1130,8 +1191,8 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
     else if (telaResultado() && !faixaGol.ativa() && botaoResultado().contem(x, y)) executarProximaAcao();
     else if (partida.estado() == EstadoPartida::TentativaEncerrada && botaoContinuar().contem(x, y)) executarProximaAcao();
     else if (botaoCobrar().contem(x, y)) {
-        if (partida.podeEditar()) cobrar(); else executarProximaAcao();
-    } else if (partida.podeEditar()) {
+        if (edicaoLiberada()) cobrar(); else executarProximaAcao();
+    } else if (edicaoLiberada()) {
         // Clicar no chip abre seu painel (ou fecha, se ja aberto); clicar fora dos controles fecha.
         bool chipClicado = false;
         for (int m : chipsVisiveis()) if (chip(m).contem(x, y)) { alternarMenu(m); chipClicado = true; break; }
@@ -1152,12 +1213,19 @@ void atualizarTempo(int) {
         instanteAnterior = std::chrono::steady_clock::now(); passo = 0;
     }
     auto antes = partida.estado();
-    partida.avancar(passo);
+    double resto = passo;
+    // O passo e dividido no contato: a bola sai exatamente no quadro 31 do chute.
+    if (corrida.emCorrida() && corrida.ateContato() <= resto + 1e-9) {
+        const double ateContato = std::max(0.0, corrida.ateContato());
+        partida.avancar(ateContato); corrida.avancar(ateContato);
+        if (entradaValida && partida.iniciarCobranca(parametros)) corrida.lancar(); else corrida.encerrar();
+        resto -= ateContato;
+    }
+    partida.avancar(resto); corrida.avancar(resto);
+    // Bola de volta a preparacao (proxima tentativa, fase ou reinicio): cobrador parado.
+    if (corrida.lancada() && !cobranca.emVoo() && !cobranca.encerrada()) corrida.encerrar();
     relogioAnimacao += passo;
     atualizarPerseguicao(passo);
-    if (cobranca.emVoo()) relogioChute = relogioChute < 0 ? 0.0 : relogioChute + passo;
-    else if (cobranca.encerrada() && relogioChute >= 0) relogioChute += passo;
-    else relogioChute = -1.0;
     faixaGol.atualizar(testeGrafico ? passo : tempoDecorrido, antes, partida);
     // A verificacao tambem pode usar uma janela oculta, sem depender de eventos
     // de exposicao do Windows para renderizar/ler o framebuffer real.

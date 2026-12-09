@@ -4,6 +4,7 @@
 // fisica da bola ou decisoes da IA do goleiro: so le o estado da partida.
 
 #include <array>
+#include <limits>
 #include <string>
 
 namespace falta::cena {
@@ -30,5 +31,40 @@ bool emLaco(AnimacaoGoleiro animacao);             // parado e lateral
 // Duracao de uma animacao tocada uma vez (do quadro 1 ao ultimo), em segundos.
 double duracao(Animacao animacao);
 double duracao(AnimacaoGoleiro animacao);
+
+// Ponto do mundo (X lateral, Y altura, Z avanco).
+struct PontoCena { double x = 0, y = 0, z = 0; };
+// Leva um ponto local do modelo (que olha para +Z) para o mundo: gira em torno
+// de Y por `guinadaGraus` (como glRotated) e soma a origem (origemX, 0, origemZ).
+PontoCena paraMundo(double origemX, double origemZ, double guinadaGraus, PontoCena local);
+
+// Chute com corrida: no Blender a bola fica em (-0,82; 2,80) na referencia do
+// modelo; girado 180 graus para olhar o gol, o cobrador parado fica em
+// (bola.x - 0,82; bola.z + 2,80). O pe toca a bola no quadro 31.
+inline constexpr double recuoLateralCobrador = 0.82, recuoCobrador = 2.80;
+inline constexpr int quadroContatoChute = 31;
+inline constexpr double instanteContatoChute = (quadroContatoChute - 1) / quadrosPorSegundo; // 1,25 s
+PontoCena posicaoCobradorParado(double bolaX, double bolaZ);
+
+// Relogio da animacao de chute. iniciar() comeca no quadro 1; durante a corrida
+// (antes do contato) a bola nao saiu e a interface bloqueia edicao e novo chute.
+// No contato, quem chama lanca a bola na partida e registra com lancar().
+class CorridaChute {
+public:
+    bool iniciar();                       // false se ja existe um chute em andamento
+    void avancar(double segundos);        // nunca passa do contato antes de lancar()
+    void lancar();                        // bola saiu: segue a animacao ate o fim
+    void encerrar();                      // volta ao cobrador parado
+    bool ativa() const { return tempo_ >= 0; }
+    bool emCorrida() const { return tempo_ >= 0 && !lancada_; }
+    bool lancada() const { return tempo_ >= 0 && lancada_; }
+    double tempo() const { return tempo_; } // segundos desde o quadro 1 (< 0 = parado)
+    double ateContato() const {
+        return emCorrida() ? instanteContatoChute - tempo_ : std::numeric_limits<double>::infinity();
+    }
+private:
+    double tempo_ = -1.0;
+    bool lancada_ = false;
+};
 
 } // namespace falta::cena

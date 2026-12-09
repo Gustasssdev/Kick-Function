@@ -3,6 +3,8 @@
 // retorna false quando o modelo nao foi carregado, para o jogo desenhar a
 // versao com primitivas no lugar.
 
+#include "encenacao.hpp"
+
 namespace falta::models {
 
 // Chamar uma vez, depois de criar a janela (precisa do contexto OpenGL).
@@ -10,9 +12,13 @@ namespace falta::models {
 bool loadGameModels();
 bool gameModelsLoaded();
 
-// Cobrador olhando para o gol (-Z). kickSeconds < 0 = parado; >= 0 = tempo
-// desde a saida da bola (a animacao comeca no quadro do contato com a bola).
-bool drawShooter(double x, double z, double idleSeconds, double kickSeconds);
+// Cobrador (verde) com origem em (x, 0, z), girado `yawDegrees` em torno de Y
+// (o modelo olha para +Z; 180 = olhando para o gol). Animacoes em laco
+// (parado, corrida) repetem; as demais seguram o ultimo quadro.
+bool drawShooter(double x, double z, double yawDegrees, cena::Animacao animation, double seconds);
+// Posicao do quadril do cobrador no instante `seconds` da animacao, na
+// referencia do modelo (trajeto.txt, interpolado). Sem modelos: (0; 0,88; 0).
+cena::PontoCena shooterHip(cena::Animacao animation, double seconds);
 // Adversario parado olhando para o cobrador (+Z).
 bool drawOpponent(double x, double z, double seconds);
 // Adversario em patrulha lateral; direction > 0 anda para +X.

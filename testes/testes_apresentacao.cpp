@@ -114,6 +114,31 @@ int main() {
               std::abs(cena::duracao(cena::AnimacaoGoleiro::Salto) - 20.0 / 24) < 1e-12, "duracao em segundos a 24 quadros/s");
         verificar(std::string(cena::nomePasta(cena::Animacao::ComemoracaoSiu)) == "comemoracao_siu" &&
               std::string(cena::nomePasta(cena::AnimacaoGoleiro::Lateral)) == "lateral", "pastas das animacoes");
+        // Chute com corrida: cobrador parado atras/esquerda da bola e contato no quadro 31.
+        {
+            auto parado = cena::posicaoCobradorParado(-6.0, 20.0);
+            verificar(std::abs(parado.x + 6.82) < 1e-12 && std::abs(parado.z - 22.8) < 1e-12, "cobrador parado em (bola.x-0,82; bola.z+2,80)");
+            auto bola = cena::paraMundo(parado.x, parado.z, 180, {-0.82, 0.11, 2.80});
+            verificar(std::abs(bola.x + 6.0) < 1e-12 && std::abs(bola.z - 20.0) < 1e-12 && bola.y == 0.11,
+                  "giro de 180 graus leva a bola do Blender ao ponto de saida");
+            auto lado = cena::paraMundo(1.0, 2.0, 90, {0.0, 0.0, 1.0});
+            verificar(std::abs(lado.x - 2.0) < 1e-12 && std::abs(lado.z - 2.0) < 1e-12, "giro de 90 graus aponta +Z para +X, como glRotated");
+            verificar(std::abs(cena::instanteContatoChute - 1.25) < 1e-12, "contato 30 quadros depois do inicio (1,25 s)");
+            cena::CorridaChute corrida;
+            verificar(!corrida.ativa() && corrida.tempo() < 0 && corrida.iniciar() && corrida.emCorrida() && !corrida.iniciar(),
+                  "corrida inicia uma vez e bloqueia novo inicio");
+            corrida.avancar(1.0);
+            verificar(std::abs(corrida.ateContato() - 0.25) < 1e-12, "tempo ate o contato");
+            corrida.avancar(0.9);
+            verificar(corrida.emCorrida() && corrida.tempo() == cena::instanteContatoChute, "sem lancar, a corrida para no contato");
+            corrida.lancar(); corrida.avancar(2.0);
+            verificar(corrida.lancada() && !corrida.emCorrida() && std::abs(corrida.tempo() - 3.25) < 1e-12 &&
+                  std::isinf(corrida.ateContato()), "depois do contato a animacao segue ate o fim");
+            corrida.avancar(std::nan("")); corrida.avancar(-1.0);
+            verificar(std::abs(corrida.tempo() - 3.25) < 1e-12, "passos invalidos sao ignorados");
+            corrida.encerrar();
+            verificar(!corrida.ativa() && corrida.iniciar(), "encerrar volta ao cobrador parado");
+        }
         tela::FaixaGol faixaGol;
         Partida tutorial;
         Evento fim; auto percurso = gerarPrevia(ParametrosCobranca{}, tutorial.fase().cenario, fim);

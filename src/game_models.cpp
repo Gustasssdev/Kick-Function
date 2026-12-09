@@ -3,6 +3,7 @@
 #include "encenacao.hpp"
 #include "obj_model.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -13,7 +14,6 @@ namespace falta::models {
 
 namespace {
 
-constexpr double kickContactFrame = 31; // quadro da animacao em que o pe toca a bola
 const double pi = std::acos(-1.0);
 
 struct Assets {
@@ -92,14 +92,27 @@ bool loadGameModels() {
 
 bool gameModelsLoaded() { return assets.loaded; }
 
-bool drawShooter(double x, double z, double idleSeconds, double kickSeconds) {
+bool drawShooter(double x, double z, double yawDegrees, cena::Animacao animation, double seconds) {
     if (!assets.loaded) return false;
     glPushMatrix();
-    placed(x, 0, z, 180); // o modelo olha para +Z; o cobrador olha para o gol
-    if (kickSeconds >= 0) shooterAnim(cena::Animacao::Chute).drawOnce(kickSeconds, static_cast<int>(kickContactFrame));
-    else shooterAnim(cena::Animacao::Parado).drawLoop(idleSeconds);
+    placed(x, 0, z, yawDegrees);
+    const Animation& a = shooterAnim(animation);
+    if (cena::emLaco(animation)) a.drawLoop(seconds); else a.drawOnce(seconds);
     glPopMatrix();
     return true;
+}
+
+cena::PontoCena shooterHip(cena::Animacao animation, double seconds) {
+    const auto& t = shooterAnim(animation).trajectory();
+    if (!assets.loaded || t.empty()) return {0.0, 0.88, 0.0};
+    const int n = static_cast<int>(t.size());
+    double q = std::max(0.0, seconds) * cena::quadrosPorSegundo;
+    if (cena::emLaco(animation) && n > 1) q = std::fmod(q, n - 1.0);
+    const int i = std::min(n - 1, static_cast<int>(std::floor(q)));
+    const int j = std::min(n - 1, i + 1);
+    const double f = std::clamp(q - i, 0.0, 1.0);
+    const auto& p = t[static_cast<std::size_t>(i)]; const auto& r = t[static_cast<std::size_t>(j)];
+    return {p[0] + (r[0] - p[0]) * f, p[1] + (r[1] - p[1]) * f, p[2] + (r[2] - p[2]) * f};
 }
 
 bool drawOpponent(double x, double z, double seconds) {
