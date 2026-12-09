@@ -28,6 +28,7 @@ Os dois já eram MP3 e foram copiados sem conversão. São obras de terceiros: a
 | Abertura do jogo (tela inicial) | Hino em laço, em streaming. |
 | JOGAR ou ENTER | O hino faz fade out de 1 s; a partida segue em silêncio. |
 | Início da faixa GOOOOOOOL!!! (gol confirmado) | Vinheta uma vez. Um novo gol reinicia a vinheta do começo. |
+| Próxima fase, ou reinício após a vitória (R ou botão) | A vinheta, se ainda estiver tocando, faz fade out de 1,5 s. |
 | M, ou clique no indicador do canto inferior direito | Mudo geral (música e efeitos), na tela inicial e na partida. |
 
 O indicador mostra **SOM [M]** com ondas em lima quando o som está ligado, **MUDO [M]** com um X e **SEM SOM [M]** quando o dispositivo não abriu. COMO JOGAR ganhou a linha da tecla M.
@@ -50,7 +51,7 @@ No `--smoke-test` o dispositivo não é aberto (`Audio: desligado no --smoke-tes
   - `init()`, `shutdown()`, `available()`;
   - `findSound(nome)`;
   - `playMusic(caminho, laco)`, `stopMusic(fadeMs)`, `musicPlaying()`;
-  - `playEffect(caminho)`;
+  - `playEffect(caminho)`, `stopEffect(caminho, fadeMs)`, `effectPlaying(caminho)`;
   - `setMuted(bool)`, `muted()`.
 - `src/principal.cpp`: abre o áudio e inicia o hino no `main` (fora do smoke). Faz o fade em `iniciarCampanha()`, toca a vinheta no mesmo quadro em que a faixa de gol começa e trata M e o clique no indicador. Encerra o áudio na saída do laço do GLUT.
 - `src/desenho_interface.*`: `desenharIndicadorSom`. `apresentacao.hpp`: `som()` nas duas disposições.
@@ -64,6 +65,7 @@ No CachyOS (Mesa, Intel Iris Xe, PulseAudio):
 - `./build.sh --smoke`: 22 etapas PASS.
 - Execução normal: o jogo aparece no PulseAudio como fluxo ativo (`kick-function`, `miniaudio:0`).
 - Sem `assets/sons`: só os avisos, e o jogo segue rodando.
+- Fade da vinheta, num programa à parte com o dispositivo aberto e mudo: continua tocando no meio do fade, para no fim e toca de novo inteira no gol seguinte.
 
 A audição do hino, do fade, da vinheta e do mudo fica para o teste manual. **Windows não testado.**
 
@@ -77,6 +79,6 @@ A audição do hino, do fade, da vinheta e do mudo fica para o teste manual. **W
 1. `./build.sh --run`: a tela inicial abre com o hino em laço. Espere mais de 19 s para ouvir o reinício do laço.
 2. Aperte M: o hino some e o indicador muda para MUDO. Aperte M de novo ou clique no indicador para voltar.
 3. ENTER ou JOGAR: o hino diminui até sumir em cerca de 1 s.
-4. Faça o gol da fase 1: a vinheta da Fox toca quando a faixa GOOOOOOOL!!! entra.
+4. Faça o gol da fase 1: a vinheta da Fox toca quando a faixa GOOOOOOOL!!! entra. Ao fim da comemoração, aperte R ou o botão de próxima fase: a vinheta diminui até sumir em cerca de 1,5 s. No gol seguinte, ela volta a tocar inteira.
 5. Na partida, com M ligado, faça outro gol: nada toca. Desligue o mudo e confira que o som volta.
 6. Rode a partir de outra pasta sem `assets/sons`, ou renomeie a pasta: o terminal mostra os avisos e o jogo funciona em silêncio.

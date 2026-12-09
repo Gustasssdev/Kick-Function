@@ -105,8 +105,24 @@ void playEffect(const std::string& caminho) {
         efeito = std::move(som);
     }
     ma_sound_stop(efeito.get());
+    // Um fade de saida anterior deixaria o volume em zero e uma parada agendada.
+    ma_sound_reset_stop_time_and_fade(efeito.get());
     ma_sound_seek_to_pcm_frame(efeito.get(), 0);
     ma_sound_start(efeito.get());
+}
+
+void stopEffect(const std::string& caminho, int fadeMs) {
+    if (!estado.aberto) return;
+    auto efeito = estado.efeitos.find(caminho);
+    if (efeito == estado.efeitos.end() || !ma_sound_is_playing(efeito->second.get())) return;
+    if (fadeMs <= 0) ma_sound_stop(efeito->second.get());
+    else ma_sound_stop_with_fade_in_milliseconds(efeito->second.get(), static_cast<ma_uint64>(fadeMs));
+}
+
+bool effectPlaying(const std::string& caminho) {
+    if (!estado.aberto) return false;
+    auto efeito = estado.efeitos.find(caminho);
+    return efeito != estado.efeitos.end() && ma_sound_is_playing(efeito->second.get());
 }
 
 void setMuted(bool mudo) {

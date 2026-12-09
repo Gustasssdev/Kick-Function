@@ -383,6 +383,7 @@ void executarProximaAcao() {
     }
     bool mudou = partida.estado() == EstadoPartida::FaseConcluida ? partida.proximaFase() : partida.reiniciarCampanha();
     if (mudou) {
+        audio::stopEffect(somVinheta, 1500); // a vinheta do gol some aos poucos ao seguir
         parametros = partida.fase().parametrosIniciais;
         entrada = {formatarNumero(parametros.parametroLateral), formatarNumero(parametros.frequencia), formatarNumero(parametros.alturaA), formatarNumero(parametros.alturaB), formatarNumero(parametros.miraGraus)};
         fecharMenu(); historicoAberto = false;

@@ -23,6 +23,9 @@ void stopMusic(int fadeMs);
 bool musicPlaying();
 // Toca um efeito do comeco; repetir o mesmo arquivo reinicia o efeito.
 void playEffect(const std::string& path);
+// Para o efeito com fade de `fadeMs` milissegundos (0 = imediato), se estiver tocando.
+void stopEffect(const std::string& path, int fadeMs);
+bool effectPlaying(const std::string& path);
 
 // Mudo geral (musica e efeitos). Vale mesmo sem dispositivo.
 void setMuted(bool muted);
