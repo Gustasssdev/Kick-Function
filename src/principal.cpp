@@ -62,6 +62,56 @@ auto instanteAnterior = std::chrono::steady_clock::now();
 // Relogios dos modelos do Blender: relogioAnimacao anima respiracao/corrida/torcida;
 // relogioChute conta desde a saida da bola (< 0 = cobrador parado).
 double relogioAnimacao = 0.0, relogioChute = -1.0;
+// Vista do cobrador (camera 3): atras do jogador antes do chute e seguindo a
+// bola em voo, com suavizacao para nao dar trancos.
+constexpr int quantidadeCameras = 4;
+Vetor3 olhoPerseguicao{}, alvoPerseguicao{};
+bool perseguicaoPronta = false;
+
+Vetor3 posicaoCobrador() {
+    return {cenarioAtual().mundo.xInicial - 0.25, 0.0, cenarioAtual().mundo.distancia + 0.75};
+}
+
+// Direcao horizontal do cobrador para o gol, girada por metade da mira para a
+// camera acompanhar o ajuste sem perder o gol de vista.
+Vetor3 direcaoChute() {
+    Vetor3 s = posicaoCobrador();
+    double dx = -s.x, dz = -s.z, comprimento = std::hypot(dx, dz);
+    dx /= comprimento; dz /= comprimento;
+    double a = parametros.miraGraus * 0.5 * std::acos(-1.0) / 180.0;
+    return {dx * std::cos(a) - dz * std::sin(a), 0.0, dx * std::sin(a) + dz * std::cos(a)};
+}
+
+void calcularPerseguicaoDesejada(Vetor3& olho, Vetor3& alvo) {
+    Vetor3 d = direcaoChute(), esquerda{d.z, 0.0, -d.x};
+    // Nos primeiros instantes do chute a camera fica parada para mostrar a
+    // animacao do cobrador; depois passa a seguir a bola.
+    bool seguindo = (cobranca.emVoo() || cobranca.encerrada()) && relogioChute > 0.30;
+    if (seguindo) {
+        Vetor3 bola = calcularPosicao(cobranca.parametros(), cenarioAtual().mundo, cobranca.progresso());
+        olho = bola - d * 4.2 + esquerda * 0.3 + Vetor3{0, 1.6 + bola.y * 0.5, 0};
+        // Para antes do gol e assiste ao final da jogada.
+        olho.z = std::max(olho.z, 5.5);
+        alvo = bola + d * 2.5 + Vetor3{0, 0.4, 0};
+    } else {
+        // Camera atras da bola, com o cobrador a esquerda.
+        Vetor3 s = posicaoCobrador();
+        olho = s - d * 3.4 - esquerda * 0.15 + Vetor3{0, 2.1, 0};
+        alvo = s + d * 10.0 + Vetor3{0, 0.8, 0};
+    }
+}
+
+void atualizarPerseguicao(double passo) {
+    Vetor3 olho, alvo;
+    calcularPerseguicaoDesejada(olho, alvo);
+    if (!perseguicaoPronta || (!cobranca.emVoo() && !cobranca.encerrada()) || relogioChute <= 0.30) {
+        olhoPerseguicao = olho; alvoPerseguicao = alvo; perseguicaoPronta = true;
+        return;
+    }
+    double k = std::min(1.0, passo * 4.0);
+    olhoPerseguicao = olhoPerseguicao + (olho - olhoPerseguicao) * k;
+    alvoPerseguicao = alvoPerseguicao + (alvo - alvoPerseguicao) * k;
+}
 void tratarTeclado(unsigned char tecla, int, int);
 void tratarMouse(int botaoMouse, int estado, int px, int py);
 void tratarArraste(int px, int py);
@@ -411,6 +461,7 @@ void desenharMundo() {
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     double proporcaoTela = static_cast<double>(largura) / painel.alturaViewport;
     if (camera == 0) gluPerspective(47, proporcaoTela, 0.1, 120);
+    else if (camera == 3) gluPerspective(55, proporcaoTela, 0.05, 120);
     else {
         double meiaAltura = camera == 1 ? 17.5 : std::max(5.0, 17.0 / proporcaoTela);
         glOrtho(-meiaAltura * proporcaoTela, meiaAltura * proporcaoTela, -meiaAltura, meiaAltura, 0.1, 120);
@@ -418,6 +469,11 @@ void desenharMundo() {
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
     if (camera == 0) gluLookAt(cenarioAtual().mundo.xInicial * 0.65, 16, 40,
                               cenarioAtual().mundo.xInicial * 0.18, 0.8, 11, 0, 1, 0);
+    else if (camera == 3) {
+        if (!perseguicaoPronta) atualizarPerseguicao(0.0);
+        gluLookAt(olhoPerseguicao.x, olhoPerseguicao.y, olhoPerseguicao.z,
+                  alvoPerseguicao.x, alvoPerseguicao.y, alvoPerseguicao.z, 0, 1, 0);
+    }
     else if (camera == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
     else gluLookAt(42, 4, 12, 0, 4, 12, 0, 1, 0);
     GLfloat luzSolar[] = {-8, 18, 16, 0};
@@ -878,7 +934,7 @@ void tratarTeclado(unsigned char tecla, int, int) {
     if (tecla == '3') escolherFuncao(TipoCurva::Seno);
     if (tecla == ' ') cobrar();
     if (tecla == 'r' || tecla == 'R') executarProximaAcao();
-    if (tecla == 'v' || tecla == 'V') camera = (camera + 1) % 3;
+    if (tecla == 'v' || tecla == 'V') camera = (camera + 1) % quantidadeCameras;
     if (tecla == 'd' || tecla == 'D') mostrarVolumes = !mostrarVolumes;
     if (tecla == 'h' || tecla == 'H') mostrarRastro = !mostrarRastro;
     if ((tecla == 't' || tecla == 'T') && partida.podeEditar() && alturaAjustavel()) {
@@ -926,7 +982,7 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
     if (painel.historico().contem(x, y) && (cobranca.emVoo() || partida.ultimaCobranca())) {
         historicoAberto = !historicoAberto; foco = -1;
     } else if (botaoRastro().contem(x, y)) { mostrarRastro = !mostrarRastro; foco = -1; }
-    else if (botaoCamera().contem(x, y)) { camera = (camera + 1) % 3; foco = -1; }
+    else if (botaoCamera().contem(x, y)) { camera = (camera + 1) % quantidadeCameras; foco = -1; }
     else if (telaResultado() && !faixaGol.ativa() && botaoResultado().contem(x, y)) executarProximaAcao();
     else if (botaoCobrar().contem(x, y)) {
         foco = -1; if (partida.podeEditar()) cobrar(); else executarProximaAcao();
@@ -962,6 +1018,7 @@ void atualizarTempo(int) {
     auto antes = partida.estado();
     partida.avancar(passo);
     relogioAnimacao += passo;
+    atualizarPerseguicao(passo);
     if (cobranca.emVoo()) relogioChute = relogioChute < 0 ? 0.0 : relogioChute + passo;
     else if (cobranca.encerrada() && relogioChute >= 0) relogioChute += passo;
     else relogioChute = -1.0;

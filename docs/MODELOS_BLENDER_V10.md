@@ -35,3 +35,7 @@ Linux (Ubuntu 24.04, Mesa llvmpipe, Xvfb): compilação sem avisos com `-Wall -W
 - Após o chute, o cobrador segura o último quadro, que está 0,30 m à frente da posição parada, e volta à posição na próxima tentativa.
 - Mergulho do goleiro não usado (ver acima).
 - Origem dos modelos: gerados por script Python no Blender (`jogador.py` e `arquibancada.py`), com auxílio de IA. Declarar no relatório.
+
+## Vista do cobrador (câmera 4, tecla V)
+
+Inspirada em jogos de cobrança de falta em terceira pessoa. Antes do chute, a câmera fica atrás da bola, a 2,1 m de altura, com o cobrador à esquerda; gira junto com metade da mira horizontal. Ao cobrar, segura o enquadramento por 0,3 s para mostrar o chute, depois segue a bola com suavização e para em z = 5,5 m para assistir ao final da jogada. As vistas 3D, de cima e de lado continuam iguais. Verificado no Linux: testes, `--smoke-test` (16 PASS) e capturas antes, durante e depois do chute.

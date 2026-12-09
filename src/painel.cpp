@@ -171,7 +171,8 @@ void desenharPainel(const DisposicaoInterface& l, const Partida& partida, const 
     definirCor(amarelo); escreverTexto(34, l.cabecalho + 40, fase.previa.fim == fase.previa.inicioDesvanecimento ? "- Prévia completa" : "- Prévia parcial", 14);
     desenharControle(l.rastro(), s.mostrarRastro ? "Azul: rastro ativo [H]" : "Azul: rastro oculto [H]");
     definirCor(azul); preencher({l.rastro().x + 5, l.rastro().y + 7, 2, 20}, azul);
-    const char* vista = s.camera == 0 ? "Vista 3D [V]" : s.camera == 1 ? "Vista de cima [V]" : "Vista de lado [V]";
+    const char* vista = s.camera == 0 ? "Vista 3D [V]" : s.camera == 1 ? "Vista de cima [V]" :
+                        s.camera == 2 ? "Vista de lado [V]" : "Vista do cobrador [V]";
     desenharControle(l.camera(), vista);
 
     if (!fase.cenario.adversariosMoveis.empty()) {
