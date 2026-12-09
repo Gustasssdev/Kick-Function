@@ -63,14 +63,16 @@ DisposicaoTelaInicial::DisposicaoTelaInicial(int larguraPixels, int alturaPixels
 }
 
 // A faixa reage a um gol ja confirmado; nao interfere na contagem nem nas colisoes.
-void FaixaGol::atualizar(double segundos, EstadoPartida anterior, const Partida& partida) {
-    if (std::isfinite(segundos) && segundos > 0) tempoDecorrido_ = std::min(duracao, tempoDecorrido_ + segundos);
+void FaixaGol::atualizar(double segundos, EstadoPartida anterior, const Partida& partida, double duracaoComemoracao) {
+    if (std::isfinite(segundos) && segundos > 0) tempoDecorrido_ = std::min(duracao_, tempoDecorrido_ + segundos);
     if (anterior == EstadoPartida::BolaEmVoo &&
         (partida.estado() == EstadoPartida::FaseConcluida || partida.estado() == EstadoPartida::Vitoria) &&
-        partida.cobranca().resultado().tipoResultado == ResultadoCobranca::Gol)
+        partida.cobranca().resultado().tipoResultado == ResultadoCobranca::Gol) {
+        duracao_ = std::isfinite(duracaoComemoracao) ? std::max(duracaoPadrao, duracaoComemoracao) : duracaoPadrao;
         tempoDecorrido_ = 0;
+    }
 }
 
-double FaixaGol::progresso() const { return std::clamp(tempoDecorrido_ / duracao, 0.0, 1.0); }
+double FaixaGol::progresso() const { return std::clamp(tempoDecorrido_ / duracao_, 0.0, 1.0); }
 
 } // namespace falta::tela

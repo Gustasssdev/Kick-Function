@@ -56,6 +56,41 @@ void CorridaChute::lancar() {
 
 void CorridaChute::encerrar() { tempo_ = -1.0; lancada_ = false; }
 
+void Encenacao::iniciar(Animacao animacao, double origemX, double origemZ, double guinadaGraus) {
+    ativa_ = true; animacao_ = animacao; tempo_ = 0.0;
+    origemX_ = origemX; origemZ_ = origemZ; guinada_ = guinadaGraus;
+}
+
+void Encenacao::avancar(double segundos) {
+    if (ativa_ && std::isfinite(segundos) && segundos > 0) tempo_ += segundos;
+}
+
+bool Encenacao::comemoracao() const {
+    return animacao_ == Animacao::ComemoracaoMortal || animacao_ == Animacao::ComemoracaoSiu ||
+           animacao_ == Animacao::ComemoracaoJoelhos || animacao_ == Animacao::ComemoracaoPele ||
+           animacao_ == Animacao::ComemoracaoBracos;
+}
+
+Animacao sortearComemoracao(double u) {
+    if (!(u >= 0)) u = 0;
+    if (u < 0.40) return Animacao::ComemoracaoPele;
+    if (u < 0.55) return Animacao::ComemoracaoMortal;
+    if (u < 0.70) return Animacao::ComemoracaoSiu;
+    if (u < 0.85) return Animacao::ComemoracaoJoelhos;
+    return Animacao::ComemoracaoBracos;
+}
+
+double guinadaComemoracao(double x) { return x < 0 ? -135.0 : 135.0; }
+
+PontoCena olhoComemoracao(PontoCena quadril, double guinadaGraus, bool atras) {
+    // Gira 45 graus da frente para o lado da lateral (guinada < 0 = esquerda),
+    // para a arquibancada oposta ficar ao fundo.
+    const double lado = guinadaGraus < 0 ? 45.0 : -45.0;
+    const double a = (guinadaGraus + lado) * std::acos(-1.0) / 180.0, sentido = atras ? -1.0 : 1.0;
+    return {quadril.x + sentido * distanciaCameraComemoracao * std::sin(a), alturaCameraComemoracao,
+            quadril.z + sentido * distanciaCameraComemoracao * std::cos(a)};
+}
+
 void AnimadorGoleiro::atualizar(double segundos, bool noAr, double velocidadeLateral) {
     if (!std::isfinite(segundos) || segundos < 0) segundos = 0;
     tempoSalto_ = noAr ? (tempoSalto_ < 0 ? 0.0 : tempoSalto_ + segundos) : -1.0;

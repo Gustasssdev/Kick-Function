@@ -158,6 +158,52 @@ int main() {
             g.atualizar(0.1, true, 0.0);
             verificar(g.tempo(7.0) == 0.0, "novo salto recomeca do quadro 1");
         }
+        // Comemoracao: sorteio 40/15/15/15/15, lateral mais proxima e camera a 4 m.
+        {
+            using A = cena::Animacao;
+            std::array<int, cena::quantidadeAnimacoes> contagem{};
+            for (int i = 0; i < 10000; ++i) ++contagem[static_cast<std::size_t>(cena::sortearComemoracao((i + 0.5) / 10000))];
+            verificar(contagem[static_cast<std::size_t>(A::ComemoracaoPele)] == 4000 && contagem[static_cast<std::size_t>(A::ComemoracaoMortal)] == 1500 &&
+                  contagem[static_cast<std::size_t>(A::ComemoracaoSiu)] == 1500 && contagem[static_cast<std::size_t>(A::ComemoracaoJoelhos)] == 1500 &&
+                  contagem[static_cast<std::size_t>(A::ComemoracaoBracos)] == 1500, "sorteio: pele 40%; mortal, siu, joelhos e bracos 15%");
+            verificar(cena::sortearComemoracao(0) == A::ComemoracaoPele && cena::sortearComemoracao(0.9999) == A::ComemoracaoBracos &&
+                  cena::sortearComemoracao(std::nan("")) == A::ComemoracaoPele, "extremos do sorteio");
+            verificar(cena::guinadaComemoracao(-0.02) == -135 && cena::guinadaComemoracao(3) == 135, "corre na diagonal para a lateral mais proxima");
+            auto frente = cena::paraMundo(0, 0, -135, {0, 0, 1});
+            verificar(frente.x < 0 && frente.z < 0, "guinada -135 aponta o +Z do modelo para a lateral esquerda, rumo ao gol");
+            cena::PontoCena quadril{-3.0, 0.9, 15.0};
+            auto olho = cena::olhoComemoracao(quadril, -135, false), atras = cena::olhoComemoracao(quadril, -135, true);
+            verificar(std::abs(std::hypot(olho.x - quadril.x, olho.z - quadril.z) - 4.0) < 1e-9 && olho.y == 1.5,
+                  "camera de comemoracao a 4 m e 1,5 m de altura");
+            const double frenteOlho = (olho.x - quadril.x) * frente.x + (olho.z - quadril.z) * frente.z;
+            verificar(std::abs(frenteOlho - 4.0 * std::cos(std::acos(-1.0) / 4)) < 1e-9 && olho.x < quadril.x,
+                  "camera na diagonal da frente, do lado da lateral");
+            verificar(std::abs(atras.x + olho.x - 2 * quadril.x) < 1e-9 && std::abs(atras.z + olho.z - 2 * quadril.z) < 1e-9 &&
+                  cena::cameraAtrasNaComemoracao(A::ComemoracaoSiu) && !cena::cameraAtrasNaComemoracao(A::ComemoracaoPele),
+                  "siu: camera atras do jogador");
+            cena::Encenacao e;
+            verificar(!e.ativa() && !e.tocando(), "sem encenacao no inicio");
+            e.iniciar(A::ComemoracaoMortal, -1, 20, -135); e.avancar(1.0);
+            verificar(e.ativa() && e.tocando() && e.comemoracao() && e.tempo() == 1.0 && e.origemX() == -1 && e.guinada() == -135,
+                  "comemoracao guarda origem, guinada e tempo");
+            e.avancar(cena::duracao(A::ComemoracaoMortal));
+            verificar(e.ativa() && !e.tocando(), "fim da animacao segura a pose final");
+            e.encerrar();
+            verificar(!e.ativa(), "encerrar limpa a encenacao");
+            tela::FaixaGol longa; Partida p;
+            finalizar(p, ParametrosCobranca{}, longa);
+            verificar(longa.ativa() && longa.duracao() == tela::FaixaGol::duracaoPadrao, "faixa padrao de dois segundos");
+            Partida q; tela::FaixaGol faixa;
+            q.iniciarCobranca(ParametrosCobranca{});
+            while (q.estado() == EstadoPartida::BolaEmVoo) {
+                auto antes = q.estado(); q.avancar(1.0 / 60); faixa.atualizar(1.0 / 60, antes, q, 2.5);
+            }
+            verificar(faixa.ativa() && faixa.duracao() == 2.5, "faixa dura o tempo da comemoracao");
+            for (int i = 0; i < 149; ++i) faixa.atualizar(1.0 / 60, EstadoPartida::FaseConcluida, q, 2.5);
+            verificar(faixa.ativa() && !faixa.podeContinuar(q), "faixa longa ainda bloqueia o avanco");
+            faixa.atualizar(.02, EstadoPartida::FaseConcluida, q, 2.5);
+            verificar(!faixa.ativa(), "faixa termina no fim da comemoracao");
+        }
         tela::FaixaGol faixaGol;
         Partida tutorial;
         Evento fim; auto percurso = gerarPrevia(ParametrosCobranca{}, tutorial.fase().cenario, fim);

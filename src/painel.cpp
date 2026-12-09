@@ -136,12 +136,13 @@ void desenharBotaoTopo(Retangulo r, const std::string& rotulo, const std::string
 
 void desenharFaixaGol(const DisposicaoInterface& l, const FaixaGol& faixaGol) {
     auto a = l.areaCampo();
-    preencher(a, fundo, .28);
+    // Faixa no terco superior e fundo pouco escurecido: a comemoracao aparece no centro.
+    preencher(a, fundo, .12);
     double p = faixaGol.progresso(), entradaFaixa = std::clamp(p / .10, 0.0, 1.0);
     double saidaFaixa = std::clamp((p - .86) / .14, 0.0, 1.0);
     double deslocamento = -l.largura * std::pow(1 - entradaFaixa, 3) + l.largura * saidaFaixa * saidaFaixa * saidaFaixa;
     double w = std::min(920.0, l.largura - 48);
-    Retangulo faixa{(l.largura - w) / 2 + deslocamento, a.y + a.altura / 2 - 76, w, 152};
+    Retangulo faixa{(l.largura - w) / 2 + deslocamento, a.y + std::max(70.0, a.altura * .24 - 76), w, 152};
     desenharSuperficie(faixa, fundo, 5);
     preencher({faixa.x, faixa.y, faixa.largura, 3}, verdeLima);
     preencher({faixa.x, faixa.y + faixa.altura - 3, faixa.largura, 3}, verdeLima);

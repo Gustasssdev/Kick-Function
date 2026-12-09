@@ -67,6 +67,41 @@ private:
     bool lancada_ = false;
 };
 
+// Encenacao do cobrador depois do chute (comemoracao do gol ou derrota): uma
+// animacao tocada uma vez a partir de uma origem e guinada; segura a pose final
+// ate encerrar() (proxima tentativa, fase ou reinicio).
+class Encenacao {
+public:
+    void iniciar(Animacao animacao, double origemX, double origemZ, double guinadaGraus);
+    void avancar(double segundos);
+    void encerrar() { ativa_ = false; tempo_ = 0.0; }
+    bool ativa() const { return ativa_; }                         // tocando ou segurando a pose
+    bool tocando() const { return ativa_ && tempo_ < duracao(animacao_); }
+    bool comemoracao() const;
+    Animacao animacao() const { return animacao_; }
+    double tempo() const { return tempo_; }
+    double origemX() const { return origemX_; }
+    double origemZ() const { return origemZ_; }
+    double guinada() const { return guinada_; }
+private:
+    bool ativa_ = false;
+    Animacao animacao_ = Animacao::Parado;
+    double tempo_ = 0.0, origemX_ = 0.0, origemZ_ = 0.0, guinada_ = 0.0;
+};
+
+// Sorteio da comemoracao com u em [0; 1): pele 40%; mortal, siu, joelhos e
+// bracos 15% cada.
+Animacao sortearComemoracao(double u);
+// Guinada para correr na diagonal (rumo ao gol) ate a lateral mais proxima:
+// x < 0 -> lateral esquerda (-135 graus); senao, direita (135 graus).
+double guinadaComemoracao(double x);
+// Olho da camera de comemoracao: a `distancia` m do quadril, na diagonal da
+// frente do jogador (do lado da lateral), ou atras dele (siu); altura fixa.
+inline constexpr double distanciaCameraComemoracao = 4.0, alturaCameraComemoracao = 1.5;
+PontoCena olhoComemoracao(PontoCena quadril, double guinadaGraus, bool atras);
+// A camera do siu fica atras: ele corre de costas e gira 180 graus para posar.
+inline bool cameraAtrasNaComemoracao(Animacao animacao) { return animacao == Animacao::ComemoracaoSiu; }
+
 // Animacao do goleiro a partir do estado que a IA ja produziu (so leitura):
 // salto enquanto noAr() (do quadro 1, altura vinda de elevacao()); lateral
 // quando |velocidade| > 0,3 m/s, espelhada para -X; senao, parado em laco.

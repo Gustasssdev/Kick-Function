@@ -89,16 +89,20 @@ struct DisposicaoTelaInicial {
 
 // Apresentacao: nao altera tentativas, resultado, fisica ou recuperacao do goleiro.
 // O evento e uma transicao real do voo para gol; uma previa nunca aciona a faixa.
+// A duracao padrao e 2 s; com a comemoracao animada, a faixa dura o tempo dela
+// (`duracaoComemoracao`, nunca menos que o padrao), definido no gol.
 class FaixaGol {
 public:
-    static constexpr double duracao = 2.0;
-    void atualizar(double segundos, EstadoPartida anterior, const Partida& partida);
-    bool ativa() const { return tempoDecorrido_ < duracao; }
+    static constexpr double duracaoPadrao = 2.0;
+    void atualizar(double segundos, EstadoPartida anterior, const Partida& partida,
+                   double duracaoComemoracao = duracaoPadrao);
+    bool ativa() const { return tempoDecorrido_ < duracao_; }
     double progresso() const;
+    double duracao() const { return duracao_; }
     bool podeContinuar(const Partida& partida) const { return !ativa() && partida.podeContinuar(); }
-    void reiniciar() { tempoDecorrido_ = duracao; }
+    void reiniciar() { tempoDecorrido_ = duracao_; }
 private:
-    double tempoDecorrido_ = duracao;
+    double duracao_ = duracaoPadrao, tempoDecorrido_ = duracaoPadrao;
 };
 
 } // namespace falta::tela

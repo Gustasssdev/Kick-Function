@@ -32,6 +32,7 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <random>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -75,6 +76,7 @@ std::function<void()> verificacaoNoContato;
 bool corridaVerificadaNoTeste = false;
 int corridasVerificadasNoTeste = 0;
 bool goleiroLateralNoTeste = false, goleiroEspelhadoNoTeste = false;
+bool cameraVoltouNoTeste = false;
 bool saltoCapturadoNoTeste = false;
 int faseFaixaCapturada = -1, quantidadeFaixasCapturadas = 0;
 auto instanteAnterior = std::chrono::steady_clock::now();
@@ -84,6 +86,15 @@ double relogioAnimacao = 0.0;
 cena::CorridaChute corrida;
 // Animacao do goleiro: so le noAr()/velocidade() da IA, nada decide.
 cena::AnimadorGoleiro animadorGoleiro;
+// Comemoracao do gol (e derrota): animacao do cobrador depois do chute, com
+// camera automatica que segue o quadril; a camera escolhida volta no fim.
+cena::Encenacao encenacao;
+constexpr int cameraEncenacao = 4;
+Vetor3 olhoEncenacao{}, alvoEncenacao{};
+bool cameraEncenacaoPronta = false;
+int cameraDesenhada = 0;
+std::mt19937 sorteador{std::random_device{}()};
+int sorteiosComemoracao = 0;
 // Vista do cobrador (camera 3): atras do jogador parado, acompanha a corrida
 // ate o contato e depois segue a bola em voo, com suavizacao.
 constexpr int quantidadeCameras = 4;
@@ -94,6 +105,58 @@ bool perseguicaoPronta = false;
 Vetor3 posicaoCobrador() {
     const auto p = cena::posicaoCobradorParado(cenarioAtual().mundo.xInicial, cenarioAtual().mundo.distancia);
     return {p.x, 0.0, p.z};
+}
+
+// Sorteio em [0; 1). No teste grafico a sequencia e fixa e cobre as cinco
+// comemoracoes, uma por gol da campanha.
+double sortearComemoracaoU() {
+    if (testeGrafico) return std::array<double, 5>{0.20, 0.47, 0.62, 0.77, 0.92}[sorteiosComemoracao++ % 5];
+    return std::uniform_real_distribution<double>(0.0, 1.0)(sorteador);
+}
+
+// Quadril do ultimo quadro do chute, no chao: dali parte a comemoracao.
+Vetor3 fimDoChute() {
+    const Vetor3 s = posicaoCobrador();
+    const auto q = cena::paraMundo(s.x, s.z, 180, models::shooterHip(cena::Animacao::Chute, cena::duracao(cena::Animacao::Chute)));
+    return {q.x, 0.0, q.z};
+}
+
+void iniciarComemoracao() {
+    const Vetor3 p = fimDoChute();
+    encenacao.iniciar(cena::sortearComemoracao(sortearComemoracaoU()), p.x, p.z, cena::guinadaComemoracao(p.x));
+    cameraEncenacaoPronta = false;
+}
+
+// A camera automatica vale enquanto dura a faixa do gol (o tempo da comemoracao).
+bool cameraEncenacaoAtiva() { return encenacao.ativa() && encenacao.comemoracao() && faixaGol.ativa(); }
+
+void atualizarCameraEncenacao(double passo) {
+    if (!encenacao.ativa()) { cameraEncenacaoPronta = false; return; }
+    const auto quadril = cena::paraMundo(encenacao.origemX(), encenacao.origemZ(), encenacao.guinada(),
+                                         models::shooterHip(encenacao.animacao(), encenacao.tempo()));
+    // Suaviza so o quadril; o olho fica a distancia fixa dele, sem ficar para tras.
+    const Vetor3 alvoDesejado{quadril.x, quadril.y, quadril.z};
+    if (!cameraEncenacaoPronta) alvoEncenacao = alvoDesejado;
+    else alvoEncenacao = alvoEncenacao + (alvoDesejado - alvoEncenacao) * std::min(1.0, passo * 8.0);
+    cameraEncenacaoPronta = true;
+    auto olho = cena::olhoComemoracao({alvoEncenacao.x, alvoEncenacao.y, alvoEncenacao.z}, encenacao.guinada(),
+                                      cena::cameraAtrasNaComemoracao(encenacao.animacao()));
+    // Nao entra nas arquibancadas laterais (x = +-15) nem atras do gol.
+    olhoEncenacao = {std::clamp(olho.x, -14.2, 14.2), olho.y, std::clamp(olho.z, -7.0, 31.0)};
+}
+
+// Na camera automatica, adversarios entre o olho e o quadril nao sao desenhados
+// (so o desenho; colisoes e regras nao mudam), para nao taparem a encenacao.
+bool tapaEncenacao(int cameraAtiva, double x, double z) {
+    if (cameraAtiva != cameraEncenacao) return false;
+    const double dx = alvoEncenacao.x - olhoEncenacao.x, dz = alvoEncenacao.z - olhoEncenacao.z;
+    const double comprimento2 = dx * dx + dz * dz;
+    if (comprimento2 < 1e-9) return false;
+    if (std::hypot(x - olhoEncenacao.x, z - olhoEncenacao.z) < 2.0) return true; // colado na lente
+    const double t = ((x - olhoEncenacao.x) * dx + (z - olhoEncenacao.z) * dz) / comprimento2;
+    if (t < -0.15 || t > 0.85) return false;
+    const double px = olhoEncenacao.x + dx * t - x, pz = olhoEncenacao.z + dz * t - z;
+    return px * px + pz * pz < 0.9 * 0.9;
 }
 
 // Animacao e tempo do cobrador no momento.
@@ -288,7 +351,7 @@ void cobrar() {
 void executarProximaAcao() {
     if (faixaGol.ativa()) return;
     if (partida.estado() == EstadoPartida::TentativaEncerrada) {
-        if (partida.proximaTentativa()) { foco = -1; validarEntrada(); }
+        if (partida.proximaTentativa()) { foco = -1; corrida.encerrar(); encenacao.encerrar(); validarEntrada(); }
         return;
     }
     bool mudou = partida.estado() == EstadoPartida::FaseConcluida ? partida.proximaFase() : partida.reiniciarCampanha();
@@ -296,7 +359,7 @@ void executarProximaAcao() {
         parametros = partida.fase().parametrosIniciais;
         entrada = {formatarNumero(parametros.parametroLateral), formatarNumero(parametros.frequencia), formatarNumero(parametros.alturaA), formatarNumero(parametros.alturaB), formatarNumero(parametros.miraGraus)};
         fecharMenu(); historicoAberto = false;
-        faixaGol.reiniciar();
+        faixaGol.reiniciar(); corrida.encerrar(); encenacao.encerrar();
         validarEntrada();
     }
 }
@@ -497,7 +560,7 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     double proporcaoTela = static_cast<double>(largura) / alturaViewport;
     if (cameraAtiva == 0) gluPerspective(47, proporcaoTela, 0.1, 120);
-    else if (cameraAtiva == 3) gluPerspective(55, proporcaoTela, 0.05, 120);
+    else if (cameraAtiva == 3 || cameraAtiva == cameraEncenacao) gluPerspective(55, proporcaoTela, 0.05, 120);
     else {
         double meiaAltura = cameraAtiva == 1 ? 17.5 : std::max(5.0, 17.0 / proporcaoTela);
         glOrtho(-meiaAltura * proporcaoTela, meiaAltura * proporcaoTela, -meiaAltura, meiaAltura, 0.1, 120);
@@ -510,6 +573,10 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
         gluLookAt(olhoPerseguicao.x, olhoPerseguicao.y, olhoPerseguicao.z,
                   alvoPerseguicao.x, alvoPerseguicao.y, alvoPerseguicao.z, 0, 1, 0);
     }
+    else if (cameraAtiva == cameraEncenacao) {
+        if (!cameraEncenacaoPronta) atualizarCameraEncenacao(0.0);
+        gluLookAt(olhoEncenacao.x, olhoEncenacao.y, olhoEncenacao.z, alvoEncenacao.x, alvoEncenacao.y, alvoEncenacao.z, 0, 1, 0);
+    }
     else if (cameraAtiva == 1) gluLookAt(0, 45, 12, 0, 0, 12, 0, 0, -1);
     else gluLookAt(42, 4, 12, 0, 4, 12, 0, 1, 0);
     GLfloat luzSolar[] = {-8, 18, 16, 0};
@@ -517,12 +584,13 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
     glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
     desenharCampo(); desenharGol();
     // Nas vistas ortograficas (cima e lado) a arquibancada lateral cobriria o campo.
-    if (cameraAtiva == 0 || cameraAtiva == 3) models::drawStands(faixaGol.ativa() ? 1.0 : 0.0, relogioAnimacao);
+    if (cameraAtiva == 0 || cameraAtiva == 3 || cameraAtiva == cameraEncenacao) models::drawStands(faixaGol.ativa() ? 1.0 : 0.0, relogioAnimacao);
     for (auto adversario : cenarioAtual().adversarios)
-        if (!models::drawOpponent(adversario.x, adversario.z, relogioAnimacao)) desenharJogador(adversario.x, adversario.z);
+        if (!tapaEncenacao(cameraAtiva, adversario.x, adversario.z) && !models::drawOpponent(adversario.x, adversario.z, relogioAnimacao)) desenharJogador(adversario.x, adversario.z);
     for (const auto& patrulha : cenarioAtual().adversariosMoveis) {
         auto adversario = posicaoAdversarioMovel(patrulha, cobranca.tempoCenario());
         double sentido = posicaoAdversarioMovel(patrulha, cobranca.tempoCenario() + 0.02).x - adversario.x;
+        if (tapaEncenacao(cameraAtiva, adversario.x, adversario.z)) continue;
         if (!models::drawPatrol(adversario.x, adversario.z, sentido, relogioAnimacao))
             desenharJogador(adversario.x, adversario.z, false, false, true);
         glDisable(GL_LIGHTING); definirCor3D(0.98f, 0.65f, 0.28f); glLineWidth(2.0f);
@@ -536,7 +604,10 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
                             animadorGoleiro.animacao(), animadorGoleiro.tempo(relogioAnimacao), animadorGoleiro.espelhado()))
         desenharJogador(cobranca.goleiro().x(), cenarioAtual().goleiro.z, false, true, false, cobranca.goleiro().elevacao());
     const Vetor3 cobrador = posicaoCobrador();
-    if (!models::drawShooter(cobrador.x, cobrador.z, 180, animacaoCobrador(), tempoCobrador()))
+    const bool desenhado = encenacao.ativa()
+        ? models::drawShooter(encenacao.origemX(), encenacao.origemZ(), encenacao.guinada(), encenacao.animacao(), encenacao.tempo())
+        : models::drawShooter(cobrador.x, cobrador.z, 180, animacaoCobrador(), tempoCobrador());
+    if (!desenhado)
         desenharJogador(cenarioAtual().mundo.xInicial - 0.7, cenarioAtual().mundo.distancia + 1.0, true);
     desenharTrajetoria(); desenharBola();
     if (mostrarVolumes) {
@@ -691,10 +762,22 @@ void executarEtapaTesteGrafico() {
         faseFaixaCapturada != static_cast<int>(partida.indiceFase())) {
         faseFaixaCapturada = static_cast<int>(partida.indiceFase()); ++quantidadeFaixasCapturadas;
         verificarTesteGrafico(capturarTela("build/smoke-goal-banner-phase" + std::to_string(partida.indiceFase() + 1) + ".ppm"), "captura faixa de gol");
+        const std::array<cena::Animacao, 5> esperadas{cena::Animacao::ComemoracaoPele, cena::Animacao::ComemoracaoMortal,
+            cena::Animacao::ComemoracaoSiu, cena::Animacao::ComemoracaoJoelhos, cena::Animacao::ComemoracaoBracos};
+        verificarTesteGrafico(encenacao.tocando() && encenacao.animacao() == esperadas[static_cast<std::size_t>((quantidadeFaixasCapturadas - 1) % 5)] &&
+                       cameraDesenhada == cameraEncenacao && std::abs(faixaGol.duracao() - cena::duracao(encenacao.animacao())) < 1e-12 &&
+                       std::abs(encenacao.guinada()) == 135.0 && (encenacao.guinada() < 0) == (encenacao.origemX() < 0),
+                       "gol toca a comemoracao sorteada rumo a lateral, com camera automatica e faixa do mesmo tempo");
         auto fase = partida.indiceFase(); auto tentativas = partida.tentativasUsadas();
         tratarTeclado('r', 0, 0); clicarNoTeste(botaoResultado()); clicarNoTeste(botaoCobrar());
         verificarTesteGrafico(partida.indiceFase() == fase && partida.tentativasUsadas() == tentativas,
                    "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
+    }
+    if (encenacao.ativa() && encenacao.comemoracao() && !faixaGol.ativa()) {
+        verificarTesteGrafico(!encenacao.tocando() && cameraDesenhada == camera, "fim da comemoracao devolve a camera escolhida");
+        cameraVoltouNoTeste = true;
+    } else if (encenacao.tocando() && encenacao.comemoracao()) {
+        verificarTesteGrafico(faixaGol.ativa() && !podeContinuar(), "faixa e bloqueio de avanco duram toda a comemoracao");
     }
     if (animadorGoleiro.animacao() == cena::AnimacaoGoleiro::Lateral) {
         verificarTesteGrafico(std::abs(cobranca.goleiro().velocidade()) > cena::velocidadeMinimaLateral &&
@@ -1046,6 +1129,8 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(corridasVerificadasNoTeste == 11 && !corrida.ativa(), "onze chutes com corrida e bola no contato");
         verificarTesteGrafico(goleiroLateralNoTeste && goleiroEspelhadoNoTeste, "goleiro usou lateral para +X e espelhada para -X");
         std::cout << "SMOKE_KEEPER_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        verificarTesteGrafico(sorteiosComemoracao == 5 && cameraVoltouNoTeste && !encenacao.ativa(), "cinco comemoracoes diferentes e camera restaurada");
+        std::cout << "SMOKE_GOAL_ANIMATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_KICK_RUNUP=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_GOAL_CELEBRATION=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_SPORTS_PANEL=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
@@ -1072,7 +1157,8 @@ void exibir() {
         if (!modelosProntos) telaCarregandoExibida = true;
     } else {
         const auto painel = disposicao();
-        desenharMundo(painel.baseViewport, painel.alturaViewport, camera);
+        cameraDesenhada = cameraEncenacaoAtiva() ? cameraEncenacao : camera;
+        desenharMundo(painel.baseViewport, painel.alturaViewport, cameraDesenhada);
         projetarBola();
         desenharInterface();
     }
@@ -1240,10 +1326,20 @@ void atualizarTempo(int) {
     partida.avancar(resto); corrida.avancar(resto);
     // Bola de volta a preparacao (proxima tentativa, fase ou reinicio): cobrador parado.
     if (corrida.lancada() && !cobranca.emVoo() && !cobranca.encerrada()) corrida.encerrar();
+    if (encenacao.ativa() && !cobranca.emVoo() && !cobranca.encerrada()) encenacao.encerrar();
     relogioAnimacao += passo;
     animadorGoleiro.atualizar(passo, cobranca.goleiro().noAr(), cobranca.goleiro().velocidade());
     atualizarPerseguicao(passo);
-    faixaGol.atualizar(testeGrafico ? passo : tempoDecorrido, antes, partida);
+    const double passoFaixa = testeGrafico ? passo : tempoDecorrido;
+    encenacao.avancar(passoFaixa);
+    const bool golAgora = antes == EstadoPartida::BolaEmVoo &&
+        (partida.estado() == EstadoPartida::FaseConcluida || partida.estado() == EstadoPartida::Vitoria) &&
+        cobranca.resultado().tipoResultado == ResultadoCobranca::Gol;
+    if (golAgora) iniciarComemoracao();
+    faixaGol.atualizar(passoFaixa, antes, partida,
+                       models::gameModelsLoaded() && encenacao.comemoracao() ? cena::duracao(encenacao.animacao())
+                                                                             : tela::FaixaGol::duracaoPadrao);
+    atualizarCameraEncenacao(passo);
     // A verificacao tambem pode usar uma janela oculta, sem depender de eventos
     // de exposicao do Windows para renderizar/ler o framebuffer real.
     if (testeGrafico) exibir(); else glutPostRedisplay();
