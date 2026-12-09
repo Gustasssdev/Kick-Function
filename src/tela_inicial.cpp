@@ -119,17 +119,17 @@ void desenharComoJogar(const DisposicaoTelaInicial& l) {
 
 const std::vector<std::pair<std::string, std::string>>& linhasComoJogar() {
     static const std::vector<std::pair<std::string, std::string>> linhas{
-        {"1 / 2 / 3", "Escolher reta, quadrática ou seno"},
-        {"Clique e digite", "Editar parâmetro ou mira (ponto ou vírgula)"},
+        {"Clique no chip", "Abrir o painel do valor: -, + e deslizante"},
+        {"Clique no valor", "Digitar o número (ponto ou vírgula)"},
+        {"F  ou  1 / 2 / 3", "Menu de funções / reta, quadrática ou seno"},
         {"Tab / Enter", "Percorrer os valores / sair da edição"},
-        {"T", "Trajetória ou altura (terceira fase)"},
-        {"Setas", "Mira horizontal; cima/baixo ajustam o campo"},
-        {"Espaço", "Cobrar a falta"},
+        {"T", "Painéis de altura A e B (terceira fase)"},
+        {"Setas", "Esquerda/direita: mira; cima/baixo: valor aberto"},
+        {"Espaço", "Chutar (fecha o painel aberto)"},
         {"R", "Próxima tentativa, próxima fase ou reinício"},
-        {"V", "Trocar a vista: 3D, cima, lado e cobrador"},
-        {"H", "Mostrar ou ocultar o rastro real (azul)"},
-        {"D", "Volumes de colisão e diagnóstico da IA"},
-        {"Esc", "Fechar ficha, sair da edição ou fechar o jogo"},
+        {"V", "Vista: cobrador, 3D, de cima e de lado"},
+        {"H / D", "Rastro real (azul) / volumes e diagnóstico"},
+        {"Esc", "Fechar ficha ou painel; sem nada aberto, sair"},
     };
     return linhas;
 }

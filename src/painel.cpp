@@ -27,9 +27,22 @@
 
 namespace falta::tela {
 namespace {
+constexpr Cor textoTecla{.788f, .820f, .839f}, trilho{.227f, .267f, .294f};
+
 std::string formatarNumero(double valor, int precisao = 2) {
     std::ostringstream saida; saida << std::fixed << std::setprecision(precisao) << valor;
     auto resultado = saida.str(); std::replace(resultado.begin(), resultado.end(), '.', ','); return resultado;
+}
+// Duas casas sem o zero final: 2,80 -> 2,8; 0,75 -> 0,75; -6,00 -> -6,0.
+std::string formatarCompacto(double valor) {
+    auto texto = formatarNumero(valor, 2);
+    if (texto.back() == '0') texto.pop_back();
+    return texto;
+}
+std::string formatarMira(double graus) {
+    auto texto = formatarNumero(graus, 1);
+    if (texto == "-0,0") texto = "0,0";
+    return (graus >= .05 ? "+" : "") + texto + "°";
 }
 std::string nomeCurva(TipoCurva curva) {
     return curva == TipoCurva::Reta ? "Reta" : curva == TipoCurva::Quadratica ? "Quadrática" : "Seno";
@@ -56,9 +69,69 @@ std::string rotuloProximaAcao(EstadoPartida estado) {
     if (estado == EstadoPartida::FaseConcluida) return "Próxima fase [R]";
     return "Próxima tentativa [R]";
 }
-Retangulo cartaoResultado(const DisposicaoInterface& l) {
-    auto a = l.areaCampo(); double w = std::min(540.0, a.largura - 48);
-    return {(a.largura - w) / 2, a.y + a.altura / 2 - 108, w, 216};
+std::string rotuloChip(int campo, TipoCurva curva) {
+    switch (campo) {
+    case menuFuncao: return "FUNÇÃO";
+    case 0: return curva == TipoCurva::Quadratica ? "CURVA a" : "AMPLITUDE";
+    case 1: return "FREQUÊNCIA";
+    case 2: return "ALTURA A";
+    case 3: return "ALTURA B";
+    default: return "MIRA";
+    }
+}
+std::string tituloMenu(int campo, TipoCurva curva) {
+    switch (campo) {
+    case 0: return curva == TipoCurva::Quadratica ? "CURVA LATERAL a" : "AMPLITUDE A";
+    case 1: return "FREQUÊNCIA f";
+    case 2: return "CURVA VERTICAL A";
+    case 3: return "SUBIDA INICIAL B";
+    default: return "MIRA HORIZONTAL";
+    }
+}
+std::string dicaMenu(int campo, TipoCurva curva) {
+    switch (campo) {
+    case 0: return curva == TipoCurva::Quadratica ? "O sinal muda o lado da curva." : "Tamanho dos desvios para os lados.";
+    case 1: return "Quantidade de movimentos de ida e volta.";
+    case 2: return "Mais negativo acentua a curva para baixo.";
+    case 3: return "Maior valor aumenta a inclinação inicial.";
+    default: return "Negativo: esquerda. Positivo: direita.";
+    }
+}
+double valorCampo(int campo, const ParametrosCobranca& p) {
+    const std::array<double, 5> valores{p.parametroLateral, p.frequencia, p.alturaA, p.alturaB, p.miraGraus};
+    return valores[static_cast<std::size_t>(std::clamp(campo, 0, 4))];
+}
+std::string textoValor(int campo, const ParametrosCobranca& p) {
+    return campo == 4 ? formatarMira(p.miraGraus) : formatarCompacto(valorCampo(campo, p));
+}
+std::string maiusculas(std::string texto) {
+    for (auto& c : texto) if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    return texto;
+}
+const std::string& entradaCampo(const EstadoPainel& s, int campo) {
+    return s.entrada[static_cast<std::size_t>(std::clamp(campo, 0, 4))];
+}
+bool campoComErro(int campo, const EstadoPainel& s) {
+    return campo >= 0 && !s.entradaValida && (s.campoInvalido == campo || s.campoInvalido < 0);
+}
+
+// Painel grafite translucido com borda, usado por placar, chips, botoes e cartoes.
+void desenharCaixa(Retangulo r, double raio = 8, double opacidade = .94, Cor cor = grafite) {
+    desenharPainelArredondado(r, cor, raio, true, true, opacidade);
+    contornarPainelArredondado(r, bordaGrafite, raio, true, true, 1.2f);
+}
+// Texto com um trecho final destacado em lima, como "Vista do cobrador [V]".
+void textoComTecla(Retangulo r, const std::string& rotulo, const std::string& tecla, double tamanho) {
+    double w1 = larguraTexto(rotulo + " ", tamanho), w2 = larguraTexto(tecla, tamanho);
+    double x = r.x + (r.largura - w1 - w2) / 2, y = r.y + r.altura / 2 + tamanho * .34;
+    definirCor(texto); escreverTexto(x, y, rotulo + " ", tamanho, true);
+    definirCor(lima); escreverTexto(x + w1, y, tecla, tamanho, true);
+}
+void desenharBotaoTopo(Retangulo r, const std::string& rotulo, const std::string& tecla, bool habilitado = true) {
+    desenharCaixa(r);
+    if (!habilitado) { definirCor(textoSecundario); textoCentralizado(r, rotulo, 14, true); return; }
+    if (tecla.empty()) { definirCor(texto); textoCentralizado(r, rotulo, 14, true); return; }
+    textoComTecla(r, rotulo, tecla, 14);
 }
 
 void desenharFaixaGol(const DisposicaoInterface& l, const FaixaGol& faixaGol) {
@@ -80,16 +153,17 @@ void desenharFaixaGol(const DisposicaoInterface& l, const FaixaGol& faixaGol) {
     glPushMatrix(); glTranslated(faixa.x + (faixa.largura - extensaoTexto) / 2, faixa.y + 96, 0);
     glScaled(tamanho / 100, -tamanho / 100, 1);
     for (unsigned char c : gol) glutStrokeCharacter(GLUT_STROKE_ROMAN, c);
-    glPopMatrix();
+    glPopMatrix(); glLineWidth(1);
     definirCor(texto); textoCentralizado({faixa.x, faixa.y + 112, faixa.largura, 26}, "BOA COBRANÇA!", 15, true);
 }
 
 void desenharHistorico(const DisposicaoInterface& l, const Partida& partida, const EstadoPainel& s) {
     const auto& f = partida.cobranca(); const auto& ultimo = partida.ultimaCobranca();
     const bool emAndamento = f.emVoo(), registrado = emAndamento || ultimo.has_value();
-    desenharControle(l.historico(), s.historicoAberto ? "Fechar histórico [Esc]" : "Última tentativa", s.historicoAberto, registrado);
+    if (s.historicoAberto) desenharBotaoTopo(l.historico(), "Fechar ficha", "[Esc]");
+    else desenharBotaoTopo(l.historico(), "Última tentativa", "", registrado);
     if (!s.historicoAberto) return;
-    auto r = l.cartaoHistorico(); desenharSuperficie(r, painel); desenharContorno(r, borda);
+    auto r = l.cartaoHistorico(); desenharCaixa(r, 10, .97);
     definirCor(texto); escreverTexto(r.x + 16, r.y + 28, emAndamento ? "Cobrança em andamento" : "Última tentativa", 19, true);
     if (!registrado) { definirCor(textoSecundario); escreverTexto(r.x + 16, r.y + 63, "Nenhuma cobrança nesta fase.", 14); return; }
     const auto& p = emAndamento ? f.parametros() : ultimo->parametros;
@@ -112,126 +186,249 @@ void desenharHistorico(const DisposicaoInterface& l, const Partida& partida, con
     desenharControle(l.rastroHistorico(), s.mostrarRastro ? "Ocultar trajetória passada [H]" : "Mostrar trajetória passada [H]", false);
 }
 
-void desenharParametros(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
-    const bool altura = s.abaAltura && partida.fase().cenario.mundo.alturaAjustavel;
-    std::vector<int> ordem = altura ? std::vector<int>{2, 3, 4} : p.curva == TipoCurva::Seno ?
-        std::vector<int>{0, 1, 4} : p.curva == TipoCurva::Quadratica ? std::vector<int>{0, 4} : std::vector<int>{4};
-    const std::array<std::string, 5> rotulos{
-        p.curva == TipoCurva::Quadratica ? "Curvatura lateral · a" : "Amplitude",
-        "Frequência · f", "Curva vertical · A", "Subida inicial · B", "Mira horizontal"};
-    const std::array<std::string, 5> dicas{
-        p.curva == TipoCurva::Quadratica ? "O sinal muda o lado da curva." : "Tamanho dos desvios para os lados.",
-        "Quantidade de movimentos de ida e volta.", "Mais negativo acentua a curva para baixo.",
-        "Maior valor aumenta a inclinação inicial.", "Negativo: esquerda. Positivo: direita."};
-    const std::array<double, 5> valores{p.parametroLateral, p.frequencia, p.alturaA, p.alturaB, p.miraGraus};
-    const double limite = p.curva == TipoCurva::Seno ? 5 : 8;
-    const std::array<double, 5> inferior{-limite, .25, -12, 1, -20}, superior{limite, 2.5, -1, 12, 20};
-    for (std::size_t posicaoCampo = 0; posicaoCampo < ordem.size(); ++posicaoCampo) {
-        int i = ordem[posicaoCampo]; auto r = l.parametro(static_cast<int>(posicaoCampo), static_cast<int>(ordem.size()));
-        auto valor = l.valor(static_cast<int>(posicaoCampo), static_cast<int>(ordem.size()));
-        definirCor(texto); escreverTexto(r.x, r.y + 19, rotulos[i], 16, true);
-        desenharSuperficie(valor, fundo, 5);
-        desenharContorno(valor, s.foco == i ? verdeLima : !s.entradaValida && (s.campoInvalido == i || s.campoInvalido < 0) ? vermelho : borda);
-        if (s.foco == i && s.selecionarTudo) preencher({valor.x + 4, valor.y + 4, valor.largura - 32, valor.altura - 8}, superficieElevada);
-        definirCor(texto);
-        double tamanho = std::min(19.0, (valor.largura - 34) / std::max(1.0, larguraTexto(s.entrada[i], 1)));
-        escreverTexto(valor.x + 6, valor.y + 24, s.entrada[i], tamanho, true);
-        if (s.foco == i && !s.selecionarTudo)
-            preencher({valor.x + 7 + larguraTexto(s.entrada[i], tamanho), valor.y + 7, 1.2, 20}, verdeLima);
-        desenharControle({valor.x + valor.largura - 24, valor.y, 24, valor.altura / 2}, "+", false);
-        desenharControle({valor.x + valor.largura - 24, valor.y + valor.altura / 2, 24, valor.altura / 2}, "-", false);
-        auto trilho = l.deslizante(static_cast<int>(posicaoCampo), static_cast<int>(ordem.size()));
-        double proporcao = std::clamp((valores[i] - inferior[i]) / (superior[i] - inferior[i]), 0.0, 1.0);
-        desenharSuperficie({trilho.x, trilho.y + 10, trilho.largura, 5}, borda, 2);
-        if (proporcao > 0) desenharSuperficie({trilho.x, trilho.y + 10, trilho.largura * proporcao, 5}, verdeLima, 2);
-        desenharSuperficie({trilho.x + trilho.largura * proporcao - 7, trilho.y + 5, 14, 14}, verdeLima, 7);
-        definirCor(textoSecundario); escreverTexto(r.x, r.y + 83, dicas[i], 13);
+// Mini-placar: marca, numero e nome da fase e um tracinho por tentativa restante.
+void desenharPlacar(const DisposicaoInterface& l, const Partida& partida) {
+    const auto& fase = partida.fase();
+    auto r = l.placar(), m = l.marcaPlacar();
+    desenharPainelArredondado(r, grafite, 8, true, true, .94);
+    desenharPainelArredondado(m, grafiteEscuro, 8);
+    preencher({m.x + m.largura - 8, m.y, 8, m.altura}, grafiteEscuro);
+    contornarPainelArredondado(r, bordaGrafite, 8, true, true, 1.2f);
+    double wKick = larguraEspacada("KICK", 17, .6), wFunction = larguraEspacada("FUNCTION", 17, .6);
+    double x = m.x + (m.largura - wKick - 6 - wFunction) / 2, base = m.y + m.altura / 2 + 6;
+    definirCor(texto); escreverEspacado(x, base, "KICK", 17, true, .6);
+    definirCor(lima); escreverEspacado(x + wKick + 6, base, "FUNCTION", 17, true, .6);
+    std::string indice = (partida.indiceFase() + 1 < 10 ? "0" : "") + std::to_string(partida.indiceFase() + 1);
+    double xInfo = m.x + m.largura + 14;
+    definirCor(cinzaRotulo); escreverEspacado(xInfo, r.y + 20, "FASE " + indice + " / " + std::to_string(partida.quantidadeFases()), 11, true, 1.4);
+    const double larguraTracos = fase.tentativas * 23.0;
+    const std::string nome = nomeFase(fase);
+    double disponivel = r.x + r.largura - 14 - larguraTracos - 10 - xInfo;
+    double tamanho = std::min(17.0, disponivel / std::max(1.0, larguraTexto(nome, 1)));
+    definirCor(texto); escreverTexto(xInfo, r.y + 43, nome, tamanho, true);
+    for (int i = 0; i < fase.tentativas; ++i)
+        desenharSuperficie({r.x + r.largura - 14 - (fase.tentativas - i) * 23.0 + 5, r.y + 30, 18, 5},
+                           i < partida.tentativasUsadas() ? bordaGrafite : lima, 2.5);
+}
+
+void desenharInformacoes(const DisposicaoInterface& l, const Partida& partida, const EstadoPainel& s) {
+    const auto& fase = partida.fase(); const auto& f = partida.cobranca();
+    auto r = l.informacoes();
+    desenharPainelArredondado(r, grafiteEscuro, 8, true, true, .78);
+    std::string previa = fase.previa.fim == fase.previa.inicioDesvanecimento ? "Prévia completa" : "Prévia parcial";
+    preencher({r.x + 12, r.y + 14, 14, 2.5}, amarelo); // traco amarelo da previa, como na cena
+    definirCor(amarelo); escreverTexto(r.x + 32, r.y + 20, previa, 13, true);
+    if (!fase.cenario.adversariosMoveis.empty()) {
+        definirCor({.98f, .65f, .28f});
+        escreverTexto(r.x + 40 + larguraTexto(previa, 13), r.y + 20,
+                      "· Patrulhas: ciclo " + formatarNumero(std::fmod(f.tempoCenario(), 4.0), 1) + " / 4 s", 13, true);
     }
+    definirCor(textoSecundario); escreverTexto(r.x + 12, r.y + 40, "Dica: " + fase.dica, 13);
+    if (s.diagnostico) {
+        auto d = l.diagnostico();
+        desenharPainelArredondado(d, grafiteEscuro, 8, true, true, .85);
+        definirCor(azul); escreverTexto(d.x + 12, d.y + 24, std::string("IA: ") + textoEstadoGoleiro(f.goleiro().estado()), 15);
+        definirCor(textoSecundario); escreverTexto(d.x + 12, d.y + 47, "X " + formatarNumero(f.goleiro().x()) + " · alvo " + formatarNumero(f.goleiro().alvo()), 14);
+        escreverTexto(d.x + 12, d.y + 70, "Salto " + formatarNumero(f.goleiro().elevacao()) + " m · D: ocultar", 14);
+    }
+}
+
+void desenharChips(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
+    const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
+    const int n = static_cast<int>(chips.size());
+    auto barra = l.barraChips(n);
+    desenharPainelArredondado(barra, grafiteEscuro, 10, true, true, .88);
+    contornarPainelArredondado(barra, bordaGrafite, 10, true, true, 1.2f);
+    for (int k = 0; k < n; ++k) {
+        const int campo = chips[k]; auto c = l.chip(k, n);
+        const bool aberto = s.menuAberto == campo && partida.podeEditar(), erro = campoComErro(campo, s);
+        desenharPainelArredondado(c, aberto ? lima : grafiteClaro, 7);
+        contornarPainelArredondado(c, erro ? vermelho : aberto ? lima : bordaGrafite, 7, true, true, erro ? 1.6f : 1.0f);
+        Cor corRotulo = aberto ? Cor{.18f, .25f, .08f} : cinzaRotulo, corValor = aberto ? textoSobreLima : texto;
+        definirCor(corRotulo); escreverEspacado(c.x + 12, c.y + 18, rotuloChip(campo, p.curva), 10, true, 1.2);
+        std::string valor = campo == menuFuncao ? nomeCurva(p.curva) :
+            (s.foco == campo || erro) ? entradaCampo(s, campo) : textoValor(campo, p);
+        double tamanho = std::min(17.0, (c.largura - 36) / std::max(1.0, larguraTexto(valor, 1)));
+        definirCor(erro && !aberto ? vermelho : corValor); escreverTexto(c.x + 12, c.y + 40, valor, tamanho, true);
+        desenharSetaBaixo(c.x + 12 + larguraTexto(valor, tamanho) + 11, c.y + 35, 4, corValor, aberto);
+    }
+    if (!partida.podeEditar()) desenharPainelArredondado(barra, grafiteEscuro, 10, true, true, .45);
+}
+
+void desenharDeslizante(Retangulo t, double proporcao) {
+    proporcao = std::clamp(proporcao, 0.0, 1.0);
+    desenharSuperficie({t.x, t.y + 10, t.largura, 4}, trilho, 2);
+    if (proporcao > 0) desenharSuperficie({t.x, t.y + 10, t.largura * proporcao, 4}, lima, 2);
+    desenharSuperficie({t.x + t.largura * proporcao - 8, t.y + 4, 16, 16}, {.97f, .98f, .97f}, 8);
+}
+
+void desenharMenu(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
+    if (s.menuAberto == semMenu || !partida.podeEditar()) return;
+    const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
+    auto encontrado = std::find(chips.begin(), chips.end(), s.menuAberto);
+    if (encontrado == chips.end()) return;
+    const int campo = s.menuAberto, n = static_cast<int>(chips.size());
+    auto m = l.menu(static_cast<int>(encontrado - chips.begin()), n, campo == menuFuncao);
+    desenharCaixa(m, 10, .97);
+    if (campo == menuFuncao) {
+        definirCor(cinzaRotulo); escreverEspacado(m.x + 16, m.y + 28, "FUNÇÃO LATERAL", 11, true, 1.4);
+        definirCor(textoSecundario); escreverTexto(m.x + m.largura - 16 - larguraTexto("teclas 1 / 2 / 3", 12), m.y + 28, "teclas 1 / 2 / 3", 12);
+        for (int i = 0; i < 3; ++i) {
+            auto b = l.funcaoMenu(m, i); bool escolhida = p.curva == static_cast<TipoCurva>(i);
+            desenharPainelArredondado(b, escolhida ? lima : grafiteClaro, 7);
+            contornarPainelArredondado(b, escolhida ? lima : bordaGrafite, 7);
+            definirCor(escolhida ? textoSobreLima : texto); textoCentralizado(b, nomeCurva(static_cast<TipoCurva>(i)), 15, true);
+        }
+        definirCor(textoSecundario); escreverTexto(m.x + 16, m.y + 110, "X(u) = x0 + D·u·tg(mira) + L(u)", 13);
+        const std::string formula = p.curva == TipoCurva::Reta ? "L(u) = 0" :
+            p.curva == TipoCurva::Quadratica ? "L(u) = a·u²" : "L(u) = A·sen(2·pi·f·u)";
+        definirCor(lima); escreverTexto(m.x + 16, m.y + 134, formula, 16, true);
+        definirCor(textoSecundario); escreverTexto(m.x + 16, m.y + 154, "u vai de 0 (bola) a 1 (linha do gol).", 12);
+        return;
+    }
+    const auto faixa = faixaCampo(campo, p.curva);
+    definirCor(cinzaRotulo); escreverEspacado(m.x + 16, m.y + 38, tituloMenu(campo, p.curva), 11, true, 1.4);
+    auto v = l.valorMenu(m);
+    const bool focado = s.foco == campo, erro = campoComErro(campo, s);
+    const std::string& digitado = entradaCampo(s, campo);
+    if (focado) {
+        desenharPainelArredondado(v, fundo, 6);
+        contornarPainelArredondado(v, erro ? vermelho : lima, 6, true, true, 1.5f);
+        if (s.selecionarTudo) preencher({v.x + 6, v.y + 8, v.largura - 12, v.altura - 16}, superficieElevada);
+        double tamanho = std::min(24.0, (v.largura - 20) / std::max(1.0, larguraTexto(digitado, 1)));
+        double x = v.x + v.largura - 10 - larguraTexto(digitado, tamanho);
+        definirCor(erro ? vermelho : lima); escreverTexto(x, v.y + 29, digitado, tamanho, true);
+        if (!s.selecionarTudo) preencher({v.x + v.largura - 8, v.y + 9, 1.4, 22}, lima);
+    } else {
+        std::string valor = erro ? digitado : textoValor(campo, p);
+        double tamanho = std::min(26.0, (v.largura - 10) / std::max(1.0, larguraTexto(valor, 1)));
+        definirCor(erro ? vermelho : lima); escreverTexto(v.x + v.largura - larguraTexto(valor, tamanho), v.y + 31, valor, tamanho, true);
+    }
+    for (auto [b, sinal] : {std::pair<Retangulo, const char*>{l.menosMenu(m), "-"}, {l.maisMenu(m), "+"}}) {
+        desenharPainelArredondado(b, grafiteClaro, 7);
+        contornarPainelArredondado(b, bordaGrafite, 7);
+        definirCor(texto); textoCentralizado(b, sinal, 22, true);
+    }
+    desenharDeslizante(l.trilhoMenu(m), (valorCampo(campo, p) - faixa.inferior) / (faixa.superior - faixa.inferior));
+    definirCor(textoSecundario); escreverTexto(m.x + 16, m.y + 128, dicaMenu(campo, p.curva), 13);
+}
+
+// Circulo de mira em volta da bola: anel branco, arco lima que gira com a mira e o angulo.
+void desenharAnelMira(const ParametrosCobranca& p, const EstadoPainel& s) {
+    if (!s.bolaVisivel) return;
+    const double raio = std::clamp(s.raioBola * 2.3, 26.0, 46.0), cx = s.bolaX, cy = s.bolaY;
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glEnable(GL_LINE_SMOOTH);
+    glColor4f(.97f, .98f, .97f, .95f); glLineWidth(2.6f * static_cast<float>(raio > 30 ? 1.0 : .8));
+    glBegin(GL_LINE_LOOP);
+    for (int i = 0; i < 64; ++i) glVertex2d(cx + raio * std::cos(2 * pi * i / 64), cy + raio * std::sin(2 * pi * i / 64));
+    glEnd();
+    definirCor(lima); glLineWidth(4.5f);
+    const double inicio = 95 - 3 * p.miraGraus, fim = 165 - 3 * p.miraGraus, r = raio - 6;
+    glBegin(GL_LINE_STRIP);
+    for (int i = 0; i <= 24; ++i) {
+        double a = (inicio + (fim - inicio) * i / 24) * pi / 180;
+        glVertex2d(cx + r * std::cos(a), cy - r * std::sin(a));
+    }
+    glEnd();
+    glDisable(GL_LINE_SMOOTH); glDisable(GL_BLEND); glLineWidth(1);
+    const std::string angulo = formatarMira(p.miraGraus);
+    double w = larguraTexto(angulo, 16) + 16;
+    Retangulo rotulo{cx + raio * .62, cy - raio * 1.12 - 14, w, 28};
+    desenharPainelArredondado(rotulo, grafiteEscuro, 6, true, true, .92);
+    definirCor(texto); textoCentralizado(rotulo, angulo, 16, true);
+}
+
+std::string resumoFuncao(const ParametrosCobranca& p) {
+    if (p.curva == TipoCurva::Reta) return "RETA";
+    if (p.curva == TipoCurva::Quadratica) return "QUADRÁTICA · a " + formatarCompacto(p.parametroLateral);
+    return "SENO · A " + formatarCompacto(p.parametroLateral);
+}
+
+void desenharBarraTeclas(const DisposicaoInterface& l, bool chuteLiberado) {
+    auto b = l.barraTeclas();
+    desenharPainelArredondado(b, grafiteEscuro, 8, true, true, .9);
+    contornarPainelArredondado(b, bordaGrafite, 8, true, true, 1.0f);
+    const std::array<std::pair<const char*, const char*>, 4> itens{{{"<>", "Mira"}, {"F", "Funções"}, {"V", "Câmera"}, {"R", "Reiniciar"}}};
+    double x = b.x + 12;
+    for (auto [tecla, acao] : itens) {
+        double w = std::string(tecla) == "<>" ? 44 : 22;
+        desenharTecla({x, b.y + 3, w, 22}, tecla);
+        definirCor(textoTecla); escreverTexto(x + w + 6, b.y + 19, acao, 13);
+        x += w + 6 + larguraTexto(acao, 13) + 14;
+    }
+    auto c = l.botaoCobrar();
+    Retangulo tecla{c.x + 4, b.y + 3, 70, 22};
+    if (chuteLiberado) desenharTecla(tecla, "ESPAÇO", true);
+    else { desenharTecla(tecla, "ESPAÇO"); }
+    definirCor(chuteLiberado ? lima : textoSecundario); escreverTexto(tecla.x + tecla.largura + 7, b.y + 19, "Chutar", 13, true);
+}
+
+void desenharCartaoTentativa(const DisposicaoInterface& l, const Partida& partida, const FaixaGol& comemoracao) {
+    if (partida.estado() != EstadoPartida::TentativaEncerrada) return;
+    auto c = l.cartaoTentativa();
+    desenharCaixa(c, 10, .96);
+    definirCor(vermelho); escreverTexto(c.x + 16, c.y + 28, maiusculas(nomeResultado(partida.cobranca().resultado().tipoResultado)), 18, true);
+    const std::string restantes = std::to_string(partida.tentativasRestantes()) +
+        (partida.tentativasRestantes() == 1 ? " tentativa restante" : " tentativas restantes");
+    definirCor(textoSecundario); escreverTexto(c.x + c.largura - 16 - larguraTexto(restantes, 13), c.y + 28, restantes, 13);
+    escreverTexto(c.x + 16, c.y + 47, "Ajuste a função e tente de novo; o rastro azul mostra o chute.", 13);
+    const bool liberado = comemoracao.podeContinuar(partida);
+    desenharControle(l.botaoContinuar(), liberado ? "Próxima tentativa [R]" : "Aguarde o goleiro voltar à posição", true, liberado);
+}
+
+void desenharAviso(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s) {
+    std::string mensagem; Cor cor = amarelo;
+    if (!s.entradaValida) { mensagem = "Entrada incompleta ou fora da faixa. Última prévia mantida; chute bloqueado."; cor = vermelho; }
+    else if (partida.podeEditar() && !partida.cobranca().goleiro().pronto()) mensagem = "Aguarde o goleiro voltar à posição.";
+    if (mensagem.empty()) return;
+    double y = 92;
+    if (s.menuAberto != semMenu && partida.podeEditar()) {
+        const auto chips = chipsVisiveis(p.curva, partida.fase().cenario.mundo.alturaAjustavel);
+        auto encontrado = std::find(chips.begin(), chips.end(), s.menuAberto);
+        if (encontrado != chips.end())
+            y = l.menu(static_cast<int>(encontrado - chips.begin()), static_cast<int>(chips.size()), s.menuAberto == menuFuncao).y +
+                (s.menuAberto == menuFuncao ? 166 : 144) + 10;
+    }
+    double w = larguraTexto(mensagem, 14) + 28;
+    Retangulo r{l.largura / 2 - w / 2, y, w, 30};
+    desenharPainelArredondado(r, grafiteEscuro, 7, true, true, .92);
+    contornarPainelArredondado(r, cor, 7);
+    definirCor(cor); textoCentralizado(r, mensagem, 14, true);
 }
 }
 
 void desenharPainel(const DisposicaoInterface& l, const Partida& partida, const ParametrosCobranca& p, const EstadoPainel& s, const FaixaGol& comemoracao) {
-    const auto& f = partida.cobranca(); const auto& fase = partida.fase();
-    preencher({0, 0, l.largura, l.cabecalho}, fundo);
-    preencher({0, l.cabecalho - 1, l.largura, 1}, borda);
-    desenharSuperficie({24, 23, 34, 34}, verdeLima, 5); definirCor(textoSobreLima); textoCentralizado({24, 23, 34, 34}, "K", 25, true);
-    definirCor(texto); escreverTexto(70, 47, "KICK", 26, true); definirCor(verdeLima); escreverTexto(138, 47, "FUNCTION", 26, true);
-    std::string indice = partida.indiceFase() + 1 < 10 ? "0" : "";
-    indice += std::to_string(partida.indiceFase() + 1);
-    definirCor(texto); escreverTexto(330, 49, indice, 31, true);
-    definirCor(textoSecundario); escreverTexto(378, 49, "/ " + std::to_string(partida.quantidadeFases()), 14);
-    escreverTexto(422, 29, "CAMPANHA", 12, true);
-    definirCor(texto); escreverTexto(422, 51, nomeFase(fase), 18, true);
-    const std::string tentativas = std::to_string(partida.tentativasRestantes()) + " tentativas restantes";
-    definirCor(texto); escreverTexto(l.largura - 24 - larguraTexto(tentativas, 15), 35, tentativas, 15);
-    for (int i = 0; i < fase.tentativas; ++i)
-        desenharSuperficie({l.largura - 24 - (fase.tentativas - i) * 29.0, 48, 23, 4}, i < partida.tentativasUsadas() ? borda : verdeLima, 2);
+    const auto& fase = partida.fase();
+    desenharPlacar(l, partida);
+    desenharInformacoes(l, partida, s);
+    desenharChips(l, partida, p, s);
+    const char* vista = s.camera == 0 ? "Vista 3D" : s.camera == 1 ? "Vista de cima" : s.camera == 2 ? "Vista de lado" : "Vista do cobrador";
+    desenharBotaoTopo(l.camera(), vista, "[V]");
+    desenharBotaoTopo(l.rastro(), "Rastro", "[H]");
+    if (!s.mostrarRastro) { definirCor(textoSecundario); preencher({l.rastro().x + 18, l.rastro().y + l.rastro().altura / 2, l.rastro().largura - 36, 1.5}, textoSecundario); }
+    else preencher({l.rastro().x + 8, l.rastro().y + 12, 3, l.rastro().altura - 24}, azul);
 
-    desenharSuperficie({24, l.cabecalho + 18, 168, 34}, fundo);
-    definirCor(amarelo); escreverTexto(34, l.cabecalho + 40, fase.previa.fim == fase.previa.inicioDesvanecimento ? "- Prévia completa" : "- Prévia parcial", 14);
-    desenharControle(l.rastro(), s.mostrarRastro ? "Azul: rastro ativo [H]" : "Azul: rastro oculto [H]");
-    definirCor(azul); preencher({l.rastro().x + 5, l.rastro().y + 7, 2, 20}, azul);
-    const char* vista = s.camera == 0 ? "Vista 3D [V]" : s.camera == 1 ? "Vista de cima [V]" :
-                        s.camera == 2 ? "Vista de lado [V]" : "Vista do cobrador [V]";
-    desenharControle(l.camera(), vista);
-
-    if (!fase.cenario.adversariosMoveis.empty()) {
-        desenharSuperficie({24, l.topoPainel() - 44, 330, 30}, fundo);
-        definirCor(amarelo); escreverTexto(35, l.topoPainel() - 24, "Patrulhas · ciclo " + formatarNumero(std::fmod(f.tempoCenario(), 4.0), 1) + " / 4 s", 14);
+    if (partida.podeEditar()) {
+        desenharAnelMira(p, s);
+        definirCor(texto);
+        const std::string resumo = resumoFuncao(p);
+        escreverEspacado(l.largura / 2 - larguraEspacada(resumo, 12, 1.5) / 2, l.altura - 52, resumo, 12, true, 1.5);
     }
-    if (s.diagnostico) {
-        desenharSuperficie({24, l.cabecalho + 66, 360, 84}, fundo);
-        definirCor(azul); escreverTexto(36, l.cabecalho + 90, std::string("IA: ") + textoEstadoGoleiro(f.goleiro().estado()), 15);
-        definirCor(textoSecundario); escreverTexto(36, l.cabecalho + 113, "X " + formatarNumero(f.goleiro().x()) + " · alvo " + formatarNumero(f.goleiro().alvo()), 14);
-        escreverTexto(36, l.cabecalho + 136, "Salto " + formatarNumero(f.goleiro().elevacao()) + " m · D: ocultar", 14);
-    }
-
-    preencher({0, l.topoPainel(), l.largura, l.painelInferior}, painel);
-    if (s.recolhido) {
-        definirCor(textoSecundario); escreverTexto(24, l.topoPainel() + 30, nomeCurva(p.curva) + " · mira " + formatarNumero(p.miraGraus, 1) + " graus", 15);
-        desenharControle(l.alternarPainel(), "Ajustar cobrança", false, partida.podeEditar());
-    } else {
-        preencher({0, l.topoPainel(), l.largura, 2}, verdeLima);
-        for (int i = 0; i < 2; ++i) {
-            auto aba = l.aba(i);
-            bool ativa = (i == 1) == s.abaAltura;
-            definirCor(ativa ? texto : textoSecundario);
-            textoCentralizado(aba, i == 0 ? "Trajetória [T]" : fase.cenario.mundo.alturaAjustavel ? "Altura [T]" : "Altura automática", 16, ativa);
-            if (ativa) preencher({aba.x, l.topoPainel() + 51, aba.largura, 3}, verdeLima);
-        }
-        desenharControle(l.alternarPainel(), "Recolher", false);
-        preencher({24, l.topoPainel() + 53, l.largura - 48, 1}, borda);
-        if (!s.abaAltura) {
-            definirCor(textoSecundario); escreverTexto(24, l.topoPainel() + 84, "Função lateral", 14);
-            for (int i = 0; i < 3; ++i) desenharControle(l.funcao(i), nomeCurva(static_cast<TipoCurva>(i)) + " [" + std::to_string(i + 1) + "]", p.curva == static_cast<TipoCurva>(i));
-            if (!fase.cenario.mundo.alturaAjustavel) { definirCor(textoSecundario); escreverTexto(l.largura - 230, l.topoPainel() + 84, "Altura automática", 14); }
-        } else { definirCor(textoSecundario); escreverTexto(24, l.topoPainel() + 85, "Ajuste a curva vertical e acompanhe a prévia.", 15); }
-        desenharParametros(l, partida, p, s);
-    }
-    preencher({0, l.altura - l.rodape, l.largura, l.rodape}, fundo);
-    preencher({0, l.altura - l.rodape, l.largura, 1}, borda);
-    const bool pronto = s.entradaValida && partida.podeCobrar();
-    std::string situacao = !s.entradaValida ? "Entrada incompleta ou fora da faixa. Última prévia mantida; chute bloqueado." :
-        comemoracao.ativa() ? "Gol confirmado!" : f.emVoo() ? "Bola em movimento. Acompanhe a cobrança." :
-        !partida.podeEditar() ? nomeResultado(f.resultado().tipoResultado) : !f.goleiro().pronto() ? "Aguarde o goleiro voltar à posição." :
-        s.abaAltura ? "A e B trabalham juntos na altura da bola." : fase.dica;
-    definirCor(!s.entradaValida ? vermelho : textoSecundario);
-    escreverTexto(24, l.altura - 44, situacao, 15);
-    definirCor(textoSecundario); escreverTexto(24, l.altura - 20, "Tab: valores  |  Enter: sair do campo  |  V: vista  |  H: rastro  |  Esc: sair", 12);
-    std::string acao = f.emVoo() ? "EM VOO..." : partida.podeEditar() ? "COBRAR [Espaço]" : rotuloProximaAcao(partida.estado());
-    desenharControle(l.acaoPrincipal(), acao, true, partida.podeEditar() ? pronto : comemoracao.podeContinuar(partida));
-
+    desenharBarraTeclas(l, partida.podeEditar() ? s.entradaValida && partida.podeCobrar() : comemoracao.podeContinuar(partida));
+    desenharCartaoTentativa(l, partida, comemoracao);
+    desenharAviso(l, partida, p, s);
+    desenharMenu(l, partida, p, s);
     desenharHistorico(l, partida, s);
     if (comemoracao.ativa()) { desenharFaixaGol(l, comemoracao); return; }
     if (partida.estado() == EstadoPartida::Vitoria || partida.estado() == EstadoPartida::Derrota || partida.estado() == EstadoPartida::FaseConcluida) {
-        auto cartao = cartaoResultado(l); preencher(l.areaCampo(), fundo, .23); desenharSuperficie(cartao, fundo); desenharContorno(cartao, borda);
+        auto cartao = l.cartaoResultado(); preencher(l.areaCampo(), fundo, .23); desenharCaixa(cartao, 10, 1.0, fundo);
         bool perdeu = partida.estado() == EstadoPartida::Derrota;
         definirCor(perdeu ? vermelho : verdeLima);
         escreverTexto(cartao.x + 24, cartao.y + 41, perdeu ? "FIM DAS TENTATIVAS" : partida.estado() == EstadoPartida::Vitoria ? "CAMPANHA CONCLUÍDA!" : "FASE CONCLUÍDA!", 25, true);
         definirCor(texto); escreverTexto(cartao.x + 24, cartao.y + 78, perdeu ? "Você usou as três tentativas." : "Gol na tentativa " + std::to_string(partida.tentativasUsadas()) + " de " + std::to_string(fase.tentativas) + ".", 18);
         definirCor(textoSecundario); escreverTexto(cartao.x + 24, cartao.y + 108, partida.estado() == EstadoPartida::FaseConcluida ? "Seu próximo desafio está pronto." : "Jogar novamente começa pela primeira fase.", 15);
         escreverTexto(cartao.x + 24, cartao.y + 132, comemoracao.podeContinuar(partida) ? "Continue pelo botão ou pela tecla R." : "Aguarde o goleiro retornar à posição.", 14);
-        desenharControle({cartao.x + 24, cartao.y + 153, cartao.largura - 48, 39}, rotuloProximaAcao(partida.estado()), true, comemoracao.podeContinuar(partida));
+        desenharControle(l.botaoResultado(), rotuloProximaAcao(partida.estado()), true, comemoracao.podeContinuar(partida));
     }
 }
 } // namespace falta::tela

@@ -45,7 +45,9 @@ bool alturaAjustavel() { return cenarioAtual().mundo.alturaAjustavel; }
 std::array<std::string, 5> entrada{"2.8", "0.75", "-4", "4.8", "0.0"};
 bool entradaValida = true, selecionarTudo = false, mostrarVolumes = false;
 bool mostrarRastro = true;
-bool abaAltura = false, controlesRecolhidos = false, historicoAberto = false;
+bool historicoAberto = false;
+// Painel aberto por um chip da barra superior: tela::semMenu, tela::menuFuncao ou indice do campo.
+int menuAberto = tela::semMenu;
 int campoArrastado = -1, campoInvalido = -1;
 tela::FaixaGol faixaGol;
 // O jogo abre na tela inicial; a campanha comeca por ENTER ou pelo botao JOGAR.
@@ -53,6 +55,7 @@ enum class TelaJogo { Inicial, Jogo };
 TelaJogo telaAtual = TelaJogo::Inicial;
 bool comoJogarAberto = false;
 int etapaTelaInicialTeste = 0;
+bool testeGraficoConcluido = false;
 int foco = -1, camera = 0, largura = 1280, altura = 820;
 double escalaInterface = 1.0;
 GLuint grama = 0;
@@ -123,8 +126,7 @@ void tratarMouse(int botaoMouse, int estado, int px, int py);
 void tratarArraste(int px, int py);
 void tratarTeclaEspecial(int tecla, int, int);
 
-bool painelRecolhido() { return controlesRecolhidos || !partida.podeEditar(); }
-tela::DisposicaoInterface disposicao() { return {largura, altura, painelRecolhido()}; }
+tela::DisposicaoInterface disposicao() { return {largura, altura}; }
 bool podeContinuar() { return faixaGol.podeContinuar(partida); }
 
 std::string formatarNumero(double valor, int precisao = 2) {
@@ -133,36 +135,47 @@ std::string formatarNumero(double valor, int precisao = 2) {
     return saida.str();
 }
 
-Retangulo botaoFuncao(int i) { return disposicao().funcao(i); }
 Retangulo botaoCamera() { return disposicao().camera(); }
 Retangulo botaoRastro() { return disposicao().rastro(); }
-Retangulo botaoCobrar() { return disposicao().acaoPrincipal(); }
-Retangulo botaoContinuar() { return botaoCobrar(); }
+Retangulo botaoCobrar() { return disposicao().botaoCobrar(); }
+Retangulo botaoContinuar() { return disposicao().botaoContinuar(); }
+Retangulo botaoResultado() { return disposicao().botaoResultado(); }
+const Retangulo foraDaTela{-2000, -2000, 0, 0};
 
+std::vector<int> chipsVisiveis() { return tela::chipsVisiveis(parametros.curva, alturaAjustavel()); }
+// Campos editaveis na ordem dos chips (Tab percorre nessa ordem).
 std::vector<int> camposVisiveis() {
-    if (abaAltura && alturaAjustavel()) return {2, 3, 4};
-    if (parametros.curva == TipoCurva::Seno) return {0, 1, 4};
-    if (parametros.curva == TipoCurva::Quadratica) return {0, 4};
-    return {4};
+    auto campos = chipsVisiveis();
+    campos.erase(std::remove(campos.begin(), campos.end(), tela::menuFuncao), campos.end());
+    return campos;
 }
+int posicaoChip(int menu) {
+    const auto chips = chipsVisiveis();
+    auto encontrado = std::find(chips.begin(), chips.end(), menu);
+    return encontrado == chips.end() ? -1 : static_cast<int>(encontrado - chips.begin());
+}
+Retangulo chip(int menu) {
+    int posicao = posicaoChip(menu);
+    return posicao < 0 ? foraDaTela : disposicao().chip(posicao, static_cast<int>(chipsVisiveis().size()));
+}
+// Painel do menu aberto; os controles de um campo so existem enquanto o seu painel esta aberto.
+Retangulo painelMenu() {
+    int posicao = posicaoChip(menuAberto);
+    if (menuAberto == tela::semMenu || posicao < 0) return foraDaTela;
+    return disposicao().menu(posicao, static_cast<int>(chipsVisiveis().size()), menuAberto == tela::menuFuncao);
+}
+Retangulo campo(int i) { return menuAberto == i ? disposicao().valorMenu(painelMenu()) : foraDaTela; }
+Retangulo botaoIncrementar(int i) { return menuAberto == i ? disposicao().maisMenu(painelMenu()) : foraDaTela; }
+Retangulo botaoDecrementar(int i) { return menuAberto == i ? disposicao().menosMenu(painelMenu()) : foraDaTela; }
+Retangulo deslizante(int i) { return menuAberto == i ? disposicao().trilhoMenu(painelMenu()) : foraDaTela; }
+Retangulo botaoFuncao(int i) { return menuAberto == tela::menuFuncao ? disposicao().funcaoMenu(painelMenu(), i) : foraDaTela; }
 
-int indiceCampoVisivel(int indice) {
-    const auto campos = camposVisiveis();
-    auto encontrado = std::find(campos.begin(), campos.end(), indice);
-    return encontrado == campos.end() ? -1 : static_cast<int>(encontrado - campos.begin());
+void fecharMenu() { menuAberto = tela::semMenu; foco = -1; campoArrastado = -1; }
+void abrirMenu(int menu) {
+    if (!partida.podeEditar() || posicaoChip(menu) < 0) return;
+    menuAberto = menu; foco = -1;
 }
-Retangulo campo(int i) {
-    int posicaoCampo = indiceCampoVisivel(i);
-    if (posicaoCampo < 0) return {-2000, -2000, 0, 0};
-    return disposicao().valor(posicaoCampo, static_cast<int>(camposVisiveis().size()));
-}
-Retangulo botaoIncrementar(int i) { auto r = campo(i); return {r.x + r.largura - 24, r.y, 24, r.altura / 2}; }
-Retangulo botaoDecrementar(int i) { auto r = botaoIncrementar(i); r.y += r.altura; return r; }
-Retangulo deslizante(int i) {
-    int posicaoCampo = indiceCampoVisivel(i);
-    if (posicaoCampo < 0) return {-2000, -2000, 0, 0};
-    return disposicao().deslizante(posicaoCampo, static_cast<int>(camposVisiveis().size()));
-}
+void alternarMenu(int menu) { if (menuAberto == menu) fecharMenu(); else abrirMenu(menu); }
 
 bool campoHabilitado(int i) {
     if (i == 4) return true;
@@ -214,7 +227,8 @@ void escolherFuncao(TipoCurva curva) {
     parametros.parametroLateral = curva == TipoCurva::Quadratica ? -3.0 : 2.8;
     parametros.frequencia = 0.75;
     entrada[0] = formatarNumero(parametros.parametroLateral); entrada[1] = formatarNumero(parametros.frequencia);
-    foco = -1; abaAltura = false; controlesRecolhidos = false;
+    foco = -1;
+    if (menuAberto != tela::semMenu && posicaoChip(menuAberto) < 0) fecharMenu();
     validarEntrada();
 }
 
@@ -223,10 +237,8 @@ void alterarParametro(int i, double direcao) {
     auto numeroInterpretado = interpretarNumero(entrada[i]);
     const std::array<double, 5> valores{parametros.parametroLateral, parametros.frequencia, parametros.alturaA, parametros.alturaB, parametros.miraGraus};
     double atual = numeroInterpretado.value_or(valores[i]);
-    double limite = parametros.curva == TipoCurva::Seno ? 5.0 : 8.0;
-    double inferior = i == 0 ? -limite : i == 1 ? 0.25 : i == 2 ? -12 : i == 3 ? 1 : -20;
-    double superior = i == 0 ? limite : i == 1 ? 2.5 : i == 2 ? -1 : i == 3 ? 12 : 20;
-    double proximo = std::clamp(atual + direcao * (i == 4 ? .5 : .25), inferior, superior);
+    const auto faixa = tela::faixaCampo(i, parametros.curva);
+    double proximo = std::clamp(atual + direcao * faixa.passo, faixa.inferior, faixa.superior);
     entrada[i] = formatarNumero(proximo);
     validarEntrada();
 }
@@ -240,22 +252,22 @@ void alterarMira(double delta) {
 
 void cobrar() {
     if (!entradaValida || !partida.podeCobrar()) return;
-    foco = -1; campoArrastado = -1; historicoAberto = false;
+    fecharMenu(); historicoAberto = false;
     if (partida.iniciarCobranca(parametros)) instanteAnterior = std::chrono::steady_clock::now();
 }
 
 void executarProximaAcao() {
     if (faixaGol.ativa()) return;
     if (partida.estado() == EstadoPartida::TentativaEncerrada) {
-        if (partida.proximaTentativa()) { foco = -1; controlesRecolhidos = false; validarEntrada(); }
+        if (partida.proximaTentativa()) { foco = -1; validarEntrada(); }
         return;
     }
     bool mudou = partida.estado() == EstadoPartida::FaseConcluida ? partida.proximaFase() : partida.reiniciarCampanha();
     if (mudou) {
         parametros = partida.fase().parametrosIniciais;
         entrada = {formatarNumero(parametros.parametroLateral), formatarNumero(parametros.frequencia), formatarNumero(parametros.alturaA), formatarNumero(parametros.alturaB), formatarNumero(parametros.miraGraus)};
-        foco = -1; campoArrastado = -1; controlesRecolhidos = false; historicoAberto = false;
-        abaAltura = alturaAjustavel(); faixaGol.reiniciar();
+        fecharMenu(); historicoAberto = false;
+        faixaGol.reiniciar();
         validarEntrada();
     }
 }
@@ -263,17 +275,6 @@ void executarProximaAcao() {
 bool telaResultado() {
     return partida.estado() == EstadoPartida::Vitoria || partida.estado() == EstadoPartida::Derrota ||
            partida.estado() == EstadoPartida::FaseConcluida;
-}
-
-Retangulo cartaoResultado() {
-    auto areaCampo = disposicao().areaCampo();
-    double larguraCartao = std::min(540.0, areaCampo.largura - 48);
-    return {(areaCampo.largura - larguraCartao) / 2, areaCampo.y + areaCampo.altura / 2 - 108, larguraCartao, 216};
-}
-
-Retangulo botaoResultado() {
-    auto cartao = cartaoResultado();
-    return {cartao.x + 24, cartao.y + 153, cartao.largura - 48, 39};
 }
 
 void definirCor3D(float r, float g, float b) { glColor3f(r, g, b); }
@@ -486,7 +487,8 @@ void desenharMundo(int baseViewport, int alturaViewport, int cameraAtiva) {
     glLightfv(GL_LIGHT0, GL_POSITION, luzSolar);
     glEnable(GL_DEPTH_TEST); glEnable(GL_LIGHTING);
     desenharCampo(); desenharGol();
-    models::drawStands(faixaGol.ativa() ? 1.0 : 0.0, relogioAnimacao);
+    // Nas vistas ortograficas (cima e lado) a arquibancada lateral cobriria o campo.
+    if (cameraAtiva == 0 || cameraAtiva == 3) models::drawStands(faixaGol.ativa() ? 1.0 : 0.0, relogioAnimacao);
     for (auto adversario : cenarioAtual().adversarios)
         if (!models::drawOpponent(adversario.x, adversario.z, relogioAnimacao)) desenharJogador(adversario.x, adversario.z);
     for (const auto& patrulha : cenarioAtual().adversariosMoveis) {
@@ -539,10 +541,26 @@ void prepararDesenho2D() {
 
 tela::DisposicaoTelaInicial disposicaoTelaInicial() { return {largura, altura}; }
 
+// Posicao da bola na tela, lida das matrizes da cena logo apos desenha-la (circulo de mira).
+bool bolaVisivel = false;
+double bolaTelaX = 0, bolaTelaY = 0, raioBolaTela = 0;
+void projetarBola() {
+    GLdouble modelo[16], projecao[16]; GLint janela[4];
+    glGetDoublev(GL_MODELVIEW_MATRIX, modelo); glGetDoublev(GL_PROJECTION_MATRIX, projecao); glGetIntegerv(GL_VIEWPORT, janela);
+    Vetor3 centro = calcularPosicao(parametros, cenarioAtual().mundo, cobranca.progresso());
+    GLdouble x, y, z, xb, yb, zb;
+    bolaVisivel = gluProject(centro.x, centro.y, centro.z, modelo, projecao, janela, &x, &y, &z) == GL_TRUE &&
+                  gluProject(centro.x, centro.y + cenarioAtual().mundo.raio, centro.z, modelo, projecao, janela, &xb, &yb, &zb) == GL_TRUE &&
+                  z > 0 && z < 1;
+    bolaTelaX = x / escalaInterface; bolaTelaY = (altura - y) / escalaInterface;
+    raioBolaTela = std::hypot(xb - x, yb - y) / escalaInterface;
+}
+
 void desenharInterface() {
     prepararDesenho2D();
-    const tela::EstadoPainel estado{entrada, abaAltura, painelRecolhido(), historicoAberto, mostrarRastro,
-                             entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera};
+    const tela::EstadoPainel estado{entrada, menuAberto, historicoAberto, mostrarRastro,
+                             entradaValida, selecionarTudo, mostrarVolumes, foco, campoInvalido, camera,
+                             bolaVisivel, bolaTelaX, bolaTelaY, raioBolaTela};
     tela::desenharPainel(disposicao(), partida, parametros, estado, faixaGol);
 }
 
@@ -570,8 +588,9 @@ void clicarNoTeste(Retangulo retanguloEntrada) {
     tratarMouse(GLUT_LEFT_BUTTON, GLUT_UP, 0, 0);
 }
 
+// Abre o painel do chip do campo (se preciso), clica no valor e digita.
 void editarCampoNoTeste(int indice, const std::string& valor) {
-    if (indice < 4) clicarNoTeste(disposicao().aba(indice >= 2 ? 1 : 0));
+    if (menuAberto != indice) clicarNoTeste(chip(indice));
     clicarNoTeste(campo(indice));
     for (unsigned char c : valor) tratarTeclado(c, 0, 0);
 }
@@ -579,6 +598,7 @@ void editarCampoNoTeste(int indice, const std::string& valor) {
 void iniciarCampanha() {
     if (telaAtual != TelaJogo::Inicial) return;
     telaAtual = TelaJogo::Jogo; comoJogarAberto = false;
+    camera = 3; perseguicaoPronta = false; // a cobranca comeca na vista do cobrador
     instanteAnterior = std::chrono::steady_clock::now();
 }
 
@@ -619,11 +639,16 @@ void executarEtapaTesteGrafico() {
         verificarTesteGrafico(partida.indiceFase() == fase && partida.tentativasUsadas() == tentativas,
                    "comemoracao bloqueia avanco/reinicio sem alterar tentativas");
     }
-    if (quadroTesteGrafico < 3) {
-        const std::array<std::string, 3> nomes{"3d", "xz", "yz"};
+    if (quadroTesteGrafico < 4) {
+        if (quadroTesteGrafico == 0)
+            verificarTesteGrafico(camera == 3 && disposicao().alturaViewport == altura && menuAberto == tela::semMenu,
+                       "cobranca comeca na vista do cobrador, com a cena na janela inteira");
+        const std::array<std::string, 4> nomes{"cobrador", "3d", "xz", "yz"};
         verificarTesteGrafico(capturarTela("build/smoke-" + nomes[quadroTesteGrafico] + ".ppm"), "captura inicial");
-        camera = (quadroTesteGrafico + 1) % 3;
-        if (quadroTesteGrafico == 2) {
+        camera = std::array<int, 4>{0, 1, 2, 0}[quadroTesteGrafico];
+        if (quadroTesteGrafico == 3) {
+            clicarNoTeste(chip(1));
+            verificarTesteGrafico(menuAberto == 1, "chip FREQUENCIA abre seu painel");
             auto trilho = deslizante(1);
             tratarMouse(GLUT_LEFT_BUTTON, GLUT_DOWN, static_cast<int>(trilho.x * escalaInterface), static_cast<int>((trilho.y + 12) * escalaInterface));
             tratarArraste(static_cast<int>((trilho.x + trilho.largura) * escalaInterface), 0);
@@ -632,19 +657,32 @@ void executarEtapaTesteGrafico() {
             editarCampoNoTeste(1, "0.75"); tratarTeclado('\r', 0, 0);
             editarCampoNoTeste(4, "-1,5"); tratarTeclado('\r', 0, 0);
             verificarTesteGrafico(entradaValida && parametros.miraGraus == -1.5, "mira editavel aceita virgula e atualiza previa");
+            verificarTesteGrafico(menuAberto == 4, "um painel por vez: editar a mira troca o painel aberto");
             for (int i = 0; i < 3; ++i) tratarTeclaEspecial(GLUT_KEY_RIGHT, 0, 0);
-            int alturaAnterior = disposicao().alturaViewport;
-            clicarNoTeste(disposicao().alternarPainel());
-            verificarTesteGrafico(painelRecolhido() && disposicao().alturaViewport > alturaAnterior, "recolher libera campo");
-            clicarNoTeste(disposicao().alternarPainel());
-            verificarTesteGrafico(!painelRecolhido() && parametros.miraGraus == 0 && parametros.frequencia == .75,
-                       "reabrir preserva calibracao e atalhos");
+            clicarNoTeste(chip(4));
+            verificarTesteGrafico(menuAberto == tela::semMenu && foco == -1, "clicar de novo no chip fecha o painel");
+            tratarTeclado('f', 0, 0);
+            verificarTesteGrafico(menuAberto == tela::menuFuncao, "F abre o menu de funcao");
+            clicarNoTeste(botaoFuncao(1));
+            verificarTesteGrafico(parametros.curva == TipoCurva::Quadratica && menuAberto == tela::menuFuncao, "botao de funcao no painel");
+            clicarNoTeste(botaoFuncao(2));
+            tratarTeclado(27, 0, 0);
+            verificarTesteGrafico(menuAberto == tela::semMenu && telaAtual == TelaJogo::Jogo, "Esc fecha o painel sem fechar o jogo");
+            tratarTeclado('\t', 0, 0);
+            verificarTesteGrafico(foco == 0 && menuAberto == 0, "Tab abre o painel do primeiro valor visivel");
+            tratarTeclado('\r', 0, 0);
+            tratarTeclaEspecial(GLUT_KEY_UP, 0, 0); tratarTeclaEspecial(GLUT_KEY_DOWN, 0, 0);
+            verificarTesteGrafico(foco == -1 && menuAberto == 0 && parametros.curva == TipoCurva::Seno &&
+                       parametros.miraGraus == 0 && parametros.frequencia == .75 && std::abs(parametros.parametroLateral - 2.8) < 1e-9,
+                       "abrir e fechar paineis preserva calibracao e atalhos");
+            std::cout << "SMOKE_CHIP_MENUS=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         }
-    } else if (quadroTesteGrafico == 3) {
+    } else if (quadroTesteGrafico == 4) {
         tratarTeclado('r', 0, 0);
         verificarTesteGrafico(partida.tentativasRestantes() == 3, "R durante preparacao");
         cobrar(); cobrar();
         verificarTesteGrafico(partida.tentativasUsadas() == 1, "disparo contado uma vez");
+        verificarTesteGrafico(menuAberto == tela::semMenu, "chutar fecha o painel aberto");
     } else if (etapaTesteGrafico == 0 && partida.estado() == EstadoPartida::FaseConcluida) {
         verificarTesteGrafico(capturarTela("build/smoke-phase-win.ppm"), "captura conclusao da primeira fase");
         verificarTesteGrafico(partida.tentativasRestantes() == 2, "gol na primeira tentativa");
@@ -929,6 +967,7 @@ void executarEtapaTesteGrafico() {
         std::cout << "SMOKE_CAMPAIGN_RESTART=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_INPUT_AND_RESIZE=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
         std::cout << "SMOKE_PREVIEW_AND_HISTORY=" << (codigoSaidaTesteGrafico == 0 ? "PASS" : "FAIL") << '\n';
+        testeGraficoConcluido = true;
         glutLeaveMainLoop();
     }
     if (++quadroTesteGrafico > 4000) {
@@ -948,6 +987,7 @@ void exibir() {
     } else {
         const auto painel = disposicao();
         desenharMundo(painel.baseViewport, painel.alturaViewport, camera);
+        projetarBola();
         desenharInterface();
     }
     if (testeGrafico) executarEtapaTesteGrafico();
@@ -980,14 +1020,16 @@ void tratarMouseTelaInicial(double x, double y) {
 void tratarTeclado(unsigned char tecla, int, int) {
     if (telaAtual == TelaJogo::Inicial) { tratarTecladoTelaInicial(tecla); return; }
     if (tecla == 27) {
+        // Esc: fecha a ficha, depois o painel do chip (saindo da edicao); so entao encerra.
         if (historicoAberto) historicoAberto = false;
-        else if (foco >= 0) foco = -1;
+        else if (menuAberto != tela::semMenu || foco >= 0) fecharMenu();
         else glutLeaveMainLoop();
         glutPostRedisplay(); return;
     }
     if (foco >= 0 && partida.podeEditar()) {
         if (tecla == '\t' || tecla == '\r') {
             foco = tecla == '\r' ? -1 : proximoCampo(foco);
+            if (foco >= 0) menuAberto = foco;
             selecionarTudo = true;
         } else if (tecla == 8 || tecla == 127) {
             if (selecionarTudo) entrada[foco].clear();
@@ -1009,20 +1051,27 @@ void tratarTeclado(unsigned char tecla, int, int) {
     if (tecla == 'v' || tecla == 'V') camera = (camera + 1) % quantidadeCameras;
     if (tecla == 'd' || tecla == 'D') mostrarVolumes = !mostrarVolumes;
     if (tecla == 'h' || tecla == 'H') mostrarRastro = !mostrarRastro;
+    if (tecla == 'f' || tecla == 'F') alternarMenu(tela::menuFuncao);
+    // T: na terceira fase abre (ou fecha) os paineis de altura, no lugar da antiga aba Altura.
     if ((tecla == 't' || tecla == 'T') && partida.podeEditar() && alturaAjustavel()) {
-        abaAltura = !abaAltura; controlesRecolhidos = false; foco = -1;
+        if (menuAberto == 2 || menuAberto == 3) fecharMenu(); else abrirMenu(2);
     }
-    if (tecla == '\t' && partida.podeEditar()) { controlesRecolhidos = false; foco = proximoCampo(-1); selecionarTudo = true; }
+    if (tecla == '\t' && partida.podeEditar()) {
+        foco = proximoCampo(menuAberto >= 0 ? menuAberto : -1);
+        menuAberto = foco; selecionarTudo = true;
+    }
     glutPostRedisplay();
 }
 
 void tratarTeclaEspecial(int tecla, int, int) {
     if (telaAtual == TelaJogo::Inicial) return;
-    if (foco >= 0) {
-        if (tecla == GLUT_KEY_UP) alterarParametro(foco, 1);
-        if (tecla == GLUT_KEY_DOWN) alterarParametro(foco, -1);
+    // Cima/baixo ajustam o campo em edicao ou, sem foco, o campo do painel aberto.
+    int campoAjustado = foco >= 0 ? foco : menuAberto;
+    if (campoAjustado >= 0 && (tecla == GLUT_KEY_UP || tecla == GLUT_KEY_DOWN)) {
+        alterarParametro(campoAjustado, tecla == GLUT_KEY_UP ? 1 : -1);
         glutPostRedisplay(); return;
     }
+    if (foco >= 0) { glutPostRedisplay(); return; }
     if (tecla == GLUT_KEY_LEFT) alterarMira(-0.5);
     if (tecla == GLUT_KEY_RIGHT) alterarMira(0.5);
     glutPostRedisplay();
@@ -1031,11 +1080,9 @@ void tratarTeclaEspecial(int tecla, int, int) {
 void arrastarParametro(int indice, double x) {
     if (!partida.podeEditar() || !campoHabilitado(indice)) return;
     auto r = deslizante(indice);
-    double limite = parametros.curva == TipoCurva::Seno ? 5 : 8;
-    const std::array<double, 5> inferior{-limite, .25, -12, 1, -20}, superior{limite, 2.5, -1, 12, 20};
-    double passo = indice == 4 ? .5 : .25;
-    double valor = inferior[indice] + std::clamp((x - r.x) / r.largura, 0.0, 1.0) * (superior[indice] - inferior[indice]);
-    valor = std::clamp(inferior[indice] + std::round((valor - inferior[indice]) / passo) * passo, inferior[indice], superior[indice]);
+    const auto faixa = tela::faixaCampo(indice, parametros.curva);
+    double valor = faixa.inferior + std::clamp((x - r.x) / r.largura, 0.0, 1.0) * (faixa.superior - faixa.inferior);
+    valor = std::clamp(faixa.inferior + std::round((valor - faixa.inferior) / faixa.passo) * faixa.passo, faixa.inferior, faixa.superior);
     entrada[indice] = formatarNumero(valor); validarEntrada();
 }
 
@@ -1053,31 +1100,33 @@ void tratarMouse(int botaoMouse, int estado, int px, int py) {
         if (painel.rastroHistorico().contem(x, y)) mostrarRastro = !mostrarRastro;
         glutPostRedisplay(); return;
     }
+    // Painel aberto por um chip: funcao, -/+, valor editavel e deslizante.
+    if (partida.podeEditar() && menuAberto != tela::semMenu && painelMenu().contem(x, y)) {
+        if (menuAberto == tela::menuFuncao) {
+            for (int i = 0; i < 3; ++i) if (botaoFuncao(i).contem(x, y)) escolherFuncao(static_cast<TipoCurva>(i));
+        } else {
+            const int i = menuAberto;
+            if (botaoIncrementar(i).contem(x, y)) alterarParametro(i, 1);
+            else if (botaoDecrementar(i).contem(x, y)) alterarParametro(i, -1);
+            else if (campo(i).contem(x, y)) { foco = i; selecionarTudo = true; }
+            else if (deslizante(i).contem(x, y)) { campoArrastado = i; foco = -1; arrastarParametro(i, x); }
+            else foco = -1;
+        }
+        glutPostRedisplay(); return;
+    }
     if (painel.historico().contem(x, y) && (cobranca.emVoo() || partida.ultimaCobranca())) {
         historicoAberto = !historicoAberto; foco = -1;
     } else if (botaoRastro().contem(x, y)) { mostrarRastro = !mostrarRastro; foco = -1; }
     else if (botaoCamera().contem(x, y)) { camera = (camera + 1) % quantidadeCameras; foco = -1; }
     else if (telaResultado() && !faixaGol.ativa() && botaoResultado().contem(x, y)) executarProximaAcao();
+    else if (partida.estado() == EstadoPartida::TentativaEncerrada && botaoContinuar().contem(x, y)) executarProximaAcao();
     else if (botaoCobrar().contem(x, y)) {
-        foco = -1; if (partida.podeEditar()) cobrar(); else executarProximaAcao();
+        if (partida.podeEditar()) cobrar(); else executarProximaAcao();
     } else if (partida.podeEditar()) {
-        if (painel.alternarPainel().contem(x, y)) { controlesRecolhidos = !controlesRecolhidos; foco = -1; }
-        else if (!painelRecolhido()) {
-            bool selecionado = false;
-            if (painel.aba(0).contem(x, y)) { abaAltura = false; foco = -1; selecionado = true; }
-            else if (painel.aba(1).contem(x, y) && alturaAjustavel()) { abaAltura = true; foco = -1; selecionado = true; }
-            else {
-                if (!abaAltura) for (int i = 0; i < 3; ++i)
-                    if (botaoFuncao(i).contem(x, y)) { escolherFuncao(static_cast<TipoCurva>(i)); selecionado = true; }
-                for (int i : camposVisiveis()) {
-                    if (botaoIncrementar(i).contem(x, y)) { alterarParametro(i, 1); selecionado = true; }
-                    else if (botaoDecrementar(i).contem(x, y)) { alterarParametro(i, -1); selecionado = true; }
-                    else if (campo(i).contem(x, y)) { foco = i; selecionarTudo = true; selecionado = true; }
-                    else if (deslizante(i).contem(x, y)) { campoArrastado = i; foco = -1; arrastarParametro(i, x); selecionado = true; }
-                }
-            }
-            if (!selecionado) foco = -1;
-        }
+        // Clicar no chip abre seu painel (ou fecha, se ja aberto); clicar fora dos controles fecha.
+        bool chipClicado = false;
+        for (int m : chipsVisiveis()) if (chip(m).contem(x, y)) { alternarMenu(m); chipClicado = true; break; }
+        if (!chipClicado) fecharMenu();
     }
     glutPostRedisplay();
 }
@@ -1129,8 +1178,15 @@ int main(int quantidadeArgumentos, char** argumentos) {
               << "GL_VERSION=" << glGetString(GL_VERSION) << std::endl;
     prepararTextura(); tela::prepararFonte(); models::loadGameModels(); atualizarPrevia();
     glutDisplayFunc(testeGrafico ? +[] {} : exibir); glutReshapeFunc(redimensionar);
-    glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
+    // Na verificacao grafica as entradas sao simuladas: teclas e cliques reais na janela sao ignorados.
+    if (!testeGrafico) {
+        glutKeyboardFunc(tratarTeclado); glutSpecialFunc(tratarTeclaEspecial); glutMouseFunc(tratarMouse); glutMotionFunc(tratarArraste);
+    }
     glutTimerFunc(16, atualizarTempo, 0);
     glutMainLoop();
+    if (testeGrafico && !testeGraficoConcluido && codigoSaidaTesteGrafico == 0) {
+        std::cerr << "SMOKE_FAIL=janela fechada antes do fim (etapa " << etapaTesteGrafico << ")\n";
+        return 1;
+    }
     return codigoSaidaTesteGrafico;
 }

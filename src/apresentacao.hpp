@@ -3,6 +3,7 @@
 #include "partida.hpp"
 
 #include <algorithm>
+#include <vector>
 
 namespace falta::tela {
 
@@ -15,25 +16,53 @@ struct Retangulo {
 
 // Uma mesma geometria para desenhar e testar cliques, em coordenadas logicas.
 // O viewport OpenGL usa pixels e origem inferior; os controles usam origem superior.
+// A escala toma 1280 x 720 como referencia: a area logica nunca e menor que isso.
+double escalaInterface(int larguraPixels, int alturaPixels);
+
+// Chips da barra superior: menuFuncao abre o seletor de funcao; 0..4 sao os campos
+// (0 lateral, 1 frequencia, 2 altura A, 3 altura B, 4 mira).
+inline constexpr int semMenu = -2, menuFuncao = -1;
+std::vector<int> chipsVisiveis(TipoCurva curva, bool alturaAjustavel);
+struct FaixaCampo { double inferior, superior, passo; };
+FaixaCampo faixaCampo(int campo, TipoCurva curva);
+
 struct DisposicaoInterface {
     double escala, largura, altura;
-    double cabecalho = 80, rodape = 78, painelInferior;
-    int baseViewport, alturaViewport;
-    DisposicaoInterface(int larguraPixels, int alturaPixels, bool recolhido);
-    double topoPainel() const { return altura - rodape - painelInferior; }
-    Retangulo areaCampo() const { return {0, cabecalho, largura, topoPainel() - cabecalho}; }
-    Retangulo aba(int indice) const;
-    Retangulo funcao(int indice) const;
-    Retangulo parametro(int posicaoCampo, int quantidade) const;
-    Retangulo valor(int posicaoCampo, int quantidade) const;
-    Retangulo deslizante(int posicaoCampo, int quantidade) const;
-    Retangulo acaoPrincipal() const { return {largura - 264, altura - rodape + 14, 240, 50}; }
-    Retangulo alternarPainel() const { return {largura - 158, topoPainel() + 10, 134, 34}; }
-    Retangulo historico() const { return {largura - 224, cabecalho + 18, 200, 34}; }
-    Retangulo camera() const { return {largura - 406, cabecalho + 18, 170, 34}; }
-    Retangulo rastro() const { return {204, cabecalho + 18, 202, 34}; }
-    Retangulo cartaoHistorico() const { return {largura - 344, cabecalho + 62, 320, 232}; }
+    int baseViewport = 0, alturaViewport;
+    DisposicaoInterface(int larguraPixels, int alturaPixels);
+    Retangulo areaCampo() const { return {0, 0, largura, altura}; }
+    // Canto superior esquerdo: marca, fase, nome e tentativas; logo abaixo, previa/dica.
+    Retangulo placar() const { return {18, 16, 384, 56}; }
+    Retangulo marcaPlacar() const { return {18, 16, 156, 56}; }
+    Retangulo informacoes() const { return {18, 80, 384, 50}; }
+    Retangulo diagnostico() const { return {18, 138, 384, 84}; }
+    // Canto superior direito: vista e rastro; ultima tentativa na segunda linha.
+    Retangulo rastro() const { return {largura - 118, 16, 100, 44}; }
+    Retangulo camera() const { return {largura - 300, 16, 172, 44}; }
+    Retangulo historico() const { return {largura - 190, 68, 172, 38}; }
+    Retangulo cartaoHistorico() const { return {largura - 338, 114, 320, 232}; }
     Retangulo rastroHistorico() const { auto r = cartaoHistorico(); return {r.x + 14, r.y + 182, r.largura - 28, 34}; }
+    // Barra de chips centralizada entre o placar e os botoes da direita.
+    Retangulo barraChips(int quantidade) const;
+    Retangulo chip(int posicao, int quantidade) const;
+    // Painel aberto por um chip (cerca de 330 px), logo abaixo dele.
+    Retangulo menu(int posicao, int quantidade, bool funcao) const;
+    Retangulo valorMenu(Retangulo m) const { return {m.x + m.largura - 136, m.y + 12, 120, 40}; }
+    Retangulo menosMenu(Retangulo m) const { return {m.x + 16, m.y + 62, 44, 42}; }
+    Retangulo maisMenu(Retangulo m) const { return {m.x + m.largura - 60, m.y + 62, 44, 42}; }
+    Retangulo trilhoMenu(Retangulo m) const { return {m.x + 72, m.y + 71, m.largura - 144, 24}; }
+    Retangulo funcaoMenu(Retangulo m, int indice) const {
+        double w = (m.largura - 48) / 3; return {m.x + 16 + indice * (w + 8), m.y + 44, w, 38};
+    }
+    // Rodape: resumo da funcao, barra de teclas e o trecho clicavel "ESPACO Chutar".
+    Retangulo barraTeclas() const { return {largura / 2 - 265, altura - 40, 530, 28}; }
+    Retangulo botaoCobrar() const { auto b = barraTeclas(); return {b.x + b.largura - 132, b.y, 132, b.altura}; }
+    Retangulo cartaoTentativa() const { return {largura / 2 - 200, altura - 158, 400, 104}; }
+    Retangulo botaoContinuar() const { auto c = cartaoTentativa(); return {c.x + 16, c.y + 56, c.largura - 32, 36}; }
+    Retangulo cartaoResultado() const {
+        double w = std::min(540.0, largura - 48); return {(largura - w) / 2, altura / 2 - 108, w, 216};
+    }
+    Retangulo botaoResultado() const { auto c = cartaoResultado(); return {c.x + 24, c.y + 153, c.largura - 48, 39}; }
 };
 
 // Tela inicial: mesma escala logica da partida; o painel do titulo fica preso ao topo

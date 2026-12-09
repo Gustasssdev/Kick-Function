@@ -56,8 +56,11 @@ void desenharSetaBaixo(double cx, double cy, double tamanho, Cor cor, bool paraC
 
 struct EstadoPainel {
     const std::array<std::string, 5>& entrada;
-    bool abaAltura, recolhido, historicoAberto, mostrarRastro, entradaValida, selecionarTudo, diagnostico;
+    int menuAberto; // semMenu, menuFuncao ou indice do campo
+    bool historicoAberto, mostrarRastro, entradaValida, selecionarTudo, diagnostico;
     int foco, campoInvalido, camera;
+    // Posicao da bola projetada na tela (coordenadas logicas) para o circulo de mira.
+    bool bolaVisivel; double bolaX, bolaY, raioBola;
 };
 void desenharPainel(const DisposicaoInterface& disposicao, const Partida& partida, const ParametrosCobranca& parametros,
              const EstadoPainel& estado, const FaixaGol& comemoracao);

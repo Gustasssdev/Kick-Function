@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 using namespace falta;
 namespace {
@@ -27,27 +28,57 @@ void finalizar(Partida& partida, const ParametrosCobranca& p, tela::FaixaGol& fa
 }
 int main() {
     try {
-        for (auto tamanho : {std::pair<int, int>{1280, 820}, {1050, 650}, {800, 600}, {1920, 1080}, {2560, 1080}}) {
-            tela::DisposicaoInterface aberto(tamanho.first, tamanho.second, false), fechado(tamanho.first, tamanho.second, true);
-            tela::Retangulo janela{0, 0, aberto.largura, aberto.altura};
-            verificar(dentro(aberto.areaCampo(), janela) && dentro(fechado.areaCampo(), janela), "campo cabe na janela com painel aberto/fechado");
-            verificar(aberto.baseViewport > 0 && aberto.baseViewport + aberto.alturaViewport < tamanho.second,
-                  "viewport nao invade HUD superior nem painel inferior");
-            verificar(fechado.alturaViewport > aberto.alturaViewport && fechado.largura == aberto.largura,
-                  "recolher libera area vertical e preserva toda a largura");
-            verificar(dentro(aberto.acaoPrincipal(), janela) && dentro(aberto.cartaoHistorico(), aberto.areaCampo()), "acao e historico cabem na janela");
-            verificar(aberto.rastro().x + aberto.rastro().largura < aberto.camera().x && aberto.camera().x + aberto.camera().largura < aberto.historico().x,
-                  "legenda, vista e historico tem alvos separados");
-            for (int quantidade : {1, 2, 3}) {
-                bool cabe = true;
-                for (int posicaoCampo = 0; posicaoCampo < quantidade; ++posicaoCampo) {
-                    auto cartao = aberto.parametro(posicaoCampo, quantidade), trilho = aberto.deslizante(posicaoCampo, quantidade), valor = aberto.valor(posicaoCampo, quantidade);
-                    cabe = cabe && dentro(trilho, {0, aberto.topoPainel(), aberto.largura, aberto.painelInferior}) &&
-                        dentro(valor, {0, aberto.topoPainel(), aberto.largura, aberto.painelInferior}) && cartao.y + cartao.altura < aberto.acaoPrincipal().y;
-                    if (posicaoCampo) cabe = cabe && aberto.parametro(posicaoCampo - 1, quantidade).x + aberto.parametro(posicaoCampo - 1, quantidade).largura < cartao.x;
+        // Chips: FUNCAO sempre primeiro; campos conforme a funcao e a fase de altura.
+        verificar(tela::chipsVisiveis(TipoCurva::Reta, false) == std::vector<int>{tela::menuFuncao, 4}, "reta mostra FUNCAO e MIRA");
+        verificar(tela::chipsVisiveis(TipoCurva::Quadratica, false) == std::vector<int>{tela::menuFuncao, 0, 4}, "quadratica mostra CURVA a");
+        verificar(tela::chipsVisiveis(TipoCurva::Seno, false) == std::vector<int>{tela::menuFuncao, 0, 1, 4}, "seno mostra AMPLITUDE e FREQUENCIA");
+        verificar(tela::chipsVisiveis(TipoCurva::Seno, true) == std::vector<int>{tela::menuFuncao, 0, 1, 4, 2, 3} &&
+              tela::chipsVisiveis(TipoCurva::Reta, true) == std::vector<int>{tela::menuFuncao, 4, 2, 3}, "terceira fase acrescenta ALTURA A e B");
+        verificar(tela::faixaCampo(0, TipoCurva::Seno).superior == 5 && tela::faixaCampo(0, TipoCurva::Quadratica).superior == 8 &&
+              tela::faixaCampo(2, TipoCurva::Reta).inferior == -12 && tela::faixaCampo(3, TipoCurva::Reta).superior == 12 &&
+              tela::faixaCampo(4, TipoCurva::Reta).passo == .5 && tela::faixaCampo(1, TipoCurva::Seno).inferior == .25,
+              "limites e passos dos campos preservados");
+        for (auto tamanho : {std::pair<int, int>{1280, 820}, {1280, 720}, {1050, 650}, {800, 600}, {1920, 1080}, {2560, 1080}}) {
+            tela::DisposicaoInterface l(tamanho.first, tamanho.second);
+            tela::Retangulo janela{0, 0, l.largura, l.altura};
+            verificar(l.baseViewport == 0 && l.alturaViewport == tamanho.second && l.largura >= 1280 - 1e-9 && l.altura >= 720 - 1e-9,
+                  "cena ocupa a janela inteira e a area logica nunca e menor que 1280 x 720");
+            verificar(dentro(l.placar(), janela) && dentro(l.marcaPlacar(), l.placar()) && dentro(l.informacoes(), janela) &&
+                  separados(l.placar(), l.informacoes()), "mini-placar e informacoes no canto superior esquerdo");
+            verificar(dentro(l.camera(), janela) && dentro(l.rastro(), janela) && dentro(l.historico(), janela) &&
+                  separados(l.camera(), l.rastro()) && separados(l.camera(), l.historico()) && separados(l.rastro(), l.historico()),
+                  "vista, rastro e ultima tentativa com alvos separados no canto direito");
+            verificar(dentro(l.cartaoHistorico(), janela) && l.cartaoHistorico().y > l.historico().y + l.historico().altura &&
+                  dentro(l.rastroHistorico(), l.cartaoHistorico()), "ficha da ultima tentativa abaixo do botao");
+            bool chipsOk = true, menusOk = true;
+            for (int n = 2; n <= 6; ++n) {
+                auto barra = l.barraChips(n);
+                chipsOk = chipsOk && dentro(barra, janela) && separados(barra, l.placar()) && separados(barra, l.camera()) &&
+                    separados(barra, l.historico());
+                for (int k = 0; k < n; ++k) {
+                    auto c = l.chip(k, n);
+                    chipsOk = chipsOk && dentro(c, barra) && c.largura >= 80 && (k == 0 || separados(l.chip(k - 1, n), c));
+                    for (bool funcao : {false, true}) {
+                        auto m = l.menu(k, n, funcao);
+                        menusOk = menusOk && dentro(m, janela) && m.y >= barra.y + barra.altura && std::abs(m.largura - 330) < 1e-9;
+                        if (funcao) {
+                            for (int i = 0; i < 3; ++i) menusOk = menusOk && dentro(l.funcaoMenu(m, i), m) && (i == 0 || separados(l.funcaoMenu(m, i - 1), l.funcaoMenu(m, i)));
+                        } else {
+                            menusOk = menusOk && dentro(l.valorMenu(m), m) && dentro(l.menosMenu(m), m) && dentro(l.maisMenu(m), m) &&
+                                dentro(l.trilhoMenu(m), m) && separados(l.menosMenu(m), l.trilhoMenu(m)) &&
+                                separados(l.trilhoMenu(m), l.maisMenu(m)) && separados(l.valorMenu(m), l.trilhoMenu(m));
+                        }
+                    }
                 }
-                verificar(cabe, "campos e deslizantes visiveis nao se sobrepoem nem invadem rodape");
             }
+            verificar(chipsOk, "chips de 2 a 6 cabem na barra sem invadir placar ou botoes");
+            verificar(menusOk, "paineis dos chips cabem na janela, abaixo da barra, com controles separados");
+            verificar(dentro(l.barraTeclas(), janela) && dentro(l.botaoCobrar(), l.barraTeclas()) &&
+                  l.barraTeclas().y + l.barraTeclas().altura <= l.altura, "barra de teclas e ESPACO no rodape");
+            verificar(dentro(l.cartaoTentativa(), janela) && dentro(l.botaoContinuar(), l.cartaoTentativa()) &&
+                  separados(l.cartaoTentativa(), l.barraTeclas()), "cartao da tentativa acima da barra de teclas");
+            verificar(dentro(l.cartaoResultado(), janela) && dentro(l.botaoResultado(), l.cartaoResultado()),
+                  "cartao de resultado e botao de continuidade na janela");
         }
         // Tela inicial: tudo dentro da janela, botoes empilhados sem sobreposicao.
         for (auto tamanho : {std::pair<int, int>{1280, 820}, {1280, 720}, {1050, 650}, {800, 600}, {1920, 1080}, {2560, 1080}, {900, 1200}}) {
