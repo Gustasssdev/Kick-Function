@@ -84,4 +84,4 @@ Durante a recuperação, a bola pode ser reiniciada e os parâmetros podem ser e
 
 O requisito R06 tem implementação e evidências nesta bancada, junto com o contato móvel de R05. Para o relatório SBC, explicar percepção → estimativa → ação, apresentar a tabela de estados e incluir uma captura de defesa e outra de gol. Ver [registro de verificação v0.2](evidencias/VERIFICACAO_GOLEIRO_V02.md).
 
-Ainda pendentes: campanha/quatro fases, modelos/animações finais, saltos/mergulhos, testes no computador do colega e relatório final. A defesa atual é por deslocamento lateral com caixa envolvente; não reproduz a anatomia detalhada das mãos/pernas. Nenhum recurso foi publicado no GitHub por esta etapa.
+Ainda pendentes: campanha/quatro fases, modelos/animações finais, saltos/mergulhos, testes no computador de Gustavo e relatório final. A defesa atual é por deslocamento lateral com caixa envolvente; não reproduz a anatomia detalhada das mãos/pernas. Nenhum recurso foi publicado no GitHub por esta etapa.

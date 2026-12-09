@@ -26,7 +26,7 @@ O executável é `build/kick-function.exe`. Os scripts acrescentam o diretório 
 .\run.ps1 -MsysRoot 'D:\msys64'
 ```
 
-Dependências: G++ UCRT64, FreeGLUT, OpenGL e GLU. Não são necessários Python, Blender ou modelos externos para jogar. Python foi usado apenas para converter capturas de teste. Clonar o repositório não instala as bibliotecas. Esta máquina já tinha as dependências; instalação no PC do colega ainda não foi verificada.
+Dependências: G++ UCRT64, FreeGLUT, OpenGL e GLU. Não são necessários Python, Blender ou modelos externos para jogar. Python foi usado apenas para converter capturas de teste. Clonar o repositório não instala as bibliotecas. Esta máquina já tinha as dependências; instalação no PC de Gustavo ainda não foi verificada.
 
 Teste gráfico automatizado que abre uma janela, executa cenários e fecha:
 
@@ -47,7 +47,7 @@ Se a política do PowerShell impedir scripts, a invocação pontual pode ser fei
 - V ou o botão de vista alterna perspectiva 3D, vista de cima XZ e vista de lado YZ. D mostra/esconde os volumes de colisão. Os atalhos de letras requerem sair do campo de edição com Enter ou clique fora.
 - Esc fecha a aplicação. Não há menu nesta versão.
 
-Campo vazio, sinal isolado, decimal ainda incompleto ou valor fora da faixa mantém a última prévia válida, muda sua cor e bloqueia a cobrança. Não existe controle de potência. O cobrador e os adversários são figuras provisórias feitas por primitivas, substituíveis pelos modelos do colega.
+Campo vazio, sinal isolado, decimal ainda incompleto ou valor fora da faixa mantém a última prévia válida, muda sua cor e bloqueia a cobrança. Não existe controle de potência. O cobrador e os adversários são figuras provisórias feitas por primitivas, substituíveis pelos modelos de Gustavo.
 
 ## Eixos e trajetória
 

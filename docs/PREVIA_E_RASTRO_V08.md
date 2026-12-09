@@ -1,6 +1,6 @@
 # Prévia gradual, última cobrança e quinta irregular — v0.8
 
-Implementação autorizada após debate da dupla: duas fases introdutórias com prévia completa; redução gradual nas três seguintes; distribuição irregular somente na quinta; registro visual da última tentativa para aprender com o resultado.
+Configuração v0.8: duas fases introdutórias com prévia completa; redução gradual nas três seguintes; distribuição irregular somente na quinta; registro visual da última tentativa para aprender com o resultado.
 
 ## O que aparece antes de cobrar
 

@@ -2,7 +2,7 @@
 
 > Na v0.8, altura, salto e soluções desta terceira foram preservados; a prévia agora desaparece antes do gol e a última cobrança fica registrada em azul. A quinta foi redistribuída, mantendo referências de solução. [Guia atual de prévia/rastro](PREVIA_E_RASTRO_V08.md).
 
-Feedback aprovado: retirar uma lateral simétrica, substituir o antigo contorno com duas patrulhas pela cobrança com altura e preservar os dois desafios de seno. Implementação autorizada em 08/12/2026.
+A v0.7 reorganiza a campanha em cinco fases: retira a lateral simétrica e substitui o antigo contorno com duas patrulhas pela cobrança com altura, preservando os dois desafios avançados de seno. A nova cobrança ocupa a terceira fase.
 
 | Fase | Desafio | Altura | Goleiro |
 |---|---|---|---|
@@ -49,7 +49,7 @@ Salto somente na terceira. O goleiro continua recebendo apenas posição/velocid
 
 Um salto por cobrança, elevação máxima 0,65 m e duração 0,85 s. Elevação em `4*L*s*(1−s)`, s de zero a um no salto. Simulação em 1/120 s, com movimento linear entre estados para a colisão relativa em X/Y. Corpo, cabeça e luvas sobem com `Goleiro.lift()`; os braços se erguem na pose provisória. O volume acompanha o corpo inteiro, inclusive a base elevada.
 
-Após o resultado, o salto termina e o goleiro retorna ao centro antes de ficar pronto. Preparar outra bola não cancela o salto e não permite cobrar durante a recuperação. A IA não consulta A/B nem o futuro da trajetória. Modelos/animações do colega ainda serão integrados; formato, escala, eixos, origem e nomes de movimentos precisam ser combinados.
+Após o resultado, o salto termina e o goleiro retorna ao centro antes de ficar pronto. Preparar outra bola não cancela o salto e não permite cobrar durante a recuperação. A IA não consulta A/B nem o futuro da trajetória. Modelos/animações de Gustavo ainda serão integrados; formato, escala, eixos, origem e nomes de movimentos precisam ser combinados.
 
 ## Como experimentar
 

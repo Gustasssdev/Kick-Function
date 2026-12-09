@@ -1,6 +1,6 @@
 # Verificação da tradução do código próprio
 
-08/12/2026, Fortaleza. Refatoração validada inicialmente na branch `refatoracao/codigo-portugues`, baseada na v0.9 em `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` e publicada no commit `eed0aa60c26570976eb0842f4b8fefcd1f2ce12f`. Depois, o usuário autorizou integrar/publicar essa versão na `main` e deixar sua pasta local nela. A integração usa avanço direto, sem conflitos. A documentação usa os nomes atuais; o [mapa](../REFATORACAO_PORTUGUES.md) relaciona-os aos anteriores.
+08/12/2026, Fortaleza. Refatoração validada inicialmente na branch `refatoracao/codigo-portugues`, baseada na v0.9 em `8fa4e8fa44d29c8355895cf541f390ef34f4c15e` e publicada no commit `eed0aa60c26570976eb0842f4b8fefcd1f2ce12f`. A refatoração foi integrada à `main` por avanço direto, sem conflitos; a pasta local usa a mesma branch. A documentação usa os nomes atuais; o [mapa](../REFATORACAO_PORTUGUES.md) relaciona-os aos anteriores.
 
 ## Escopo e equivalência
 
@@ -58,10 +58,10 @@ SMOKE_PREVIEW_AND_HISTORY=PASS
 
 Foram preservadas 45 capturas antigas como referência. **36 foram efetivamente regeneradas pela campanha atual e todas tiveram SHA-256 idêntico antes/depois.** As outras nove eram arquivos históricos de etapas retiradas ou capturas não utilizadas pelo teste atual; não foram contabilizadas como novas verificações visuais. Os PNG da v0.9 permanecem como evidências da mesma aparência.
 
-Isso cobre cinco fases, altura/salto, patrulhas, colisões, histórico, campos inválidos, deslizantes, mira, câmeras, redimensionamento, comemorações, vitória/derrota e reinício. Os limites manuais da v0.9 continuam: mouse/teclado físicos, outros DPIs, minimização prolongada e computador do colega ainda requerem avaliação própria.
+Isso cobre cinco fases, altura/salto, patrulhas, colisões, histórico, campos inválidos, deslizantes, mira, câmeras, redimensionamento, comemorações, vitória/derrota e reinício. Os limites manuais da v0.9 continuam: mouse/teclado físicos, outros DPIs, minimização prolongada e computador de Gustavo ainda requerem avaliação própria.
 
 ## Compartilhamento
 
-Na etapa inicial, a publicação foi restrita à branch de refatoração. A nova autorização da dupla substitui essa restrição: o código em português passa à `main` para servir de base à modelagem e ao estudo. A pasta local permanece na `main`, com os mesmos arquivos. A branch de refatoração e o histórico inglês foram mantidos; a visibilidade do repositório permanece a mesma.
+O código em português está na `main`, como base de estudo e integração da modelagem. A pasta local utiliza a mesma branch e os mesmos arquivos. `refatoracao/codigo-portugues` permanece como referência; o histórico anterior em inglês e a visibilidade do repositório foram preservados.
 
 As oito suítes/622 checagens foram reconfirmadas antes desta integração. Os arquivos C++ e scripts são os mesmos já compilados e verificados na refatoração; apenas a documentação de continuidade foi atualizada ao integrar. Por isso, não foi necessário modificar nem repetir a implementação do jogo na pasta local.

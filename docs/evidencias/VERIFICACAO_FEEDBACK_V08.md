@@ -71,6 +71,6 @@ Avaliação manual de dificuldade/diversão ainda necessária. Corredores da qua
 
 ## Publicação em 08/12
 
-Usuário solicitou envio da versão atual. Recompilação direta encontrou acesso negado ao sobrescrever `build/kick-function.exe`; foi usada saída isolada em `build/publicacao-v08/`, com os mesmos fontes, C++17 e flags. Jogo compilado e sete suítes recompiladas/executadas: **566 checagens passaram novamente**. Mecânica não alterada nesta etapa; a validação gráfica acima continua sendo a execução da implementação v0.8.
+Na preparação da publicação v0.8, a recompilação direta encontrou acesso negado ao sobrescrever `build/kick-function.exe`; foi usada saída isolada em `build/publicacao-v08/`, com os mesmos fontes, C++17 e flags. Jogo compilado e sete suítes recompiladas/executadas: **566 checagens passaram novamente**. Mecânica não alterada nesta etapa; a validação gráfica acima continua sendo a execução da implementação v0.8.
 
 Checkpoint `83fbae6570b84c4a64914baaa0e1428ac877df64` publicado na `main`, push e SHA remota confirmados. Código, testes, documentação e capturas incluídos; compilados, temporários e materiais originais excluídos. Confirmação documental em commit posterior.

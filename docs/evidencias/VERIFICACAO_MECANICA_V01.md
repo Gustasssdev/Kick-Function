@@ -40,4 +40,4 @@ As capturas foram lidas do framebuffer OpenGL em PPM, convertidas sem alterar co
 
 ## Limites da comprovação
 
-Uma máquina Windows verificada; o PC do colega permanece pendente. Os controles foram exercitados por chamadas aos mesmos callbacks da aplicação, sem ensaio manual de teclado/mouse físico ou de variações de DPI/minimização. Ainda não há goleiro/IA, campanha, seleção de personagens, carregador de modelos ou relatório SBC. Os requisitos gráficos aparecem nesta versão, mas precisam de auditoria e documentação na versão final. Não houve commit, push ou upload ao GitHub.
+Uma máquina Windows verificada; o PC de Gustavo permanece pendente. Os controles foram exercitados por chamadas aos mesmos callbacks da aplicação, sem ensaio manual de teclado/mouse físico ou de variações de DPI/minimização. Ainda não há goleiro/IA, campanha, seleção de personagens, carregador de modelos ou relatório SBC. Os requisitos gráficos aparecem nesta versão, mas precisam de auditoria e documentação na versão final. Não houve commit, push ou upload ao GitHub.

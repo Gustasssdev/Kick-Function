@@ -1,6 +1,6 @@
 # Painel esportivo e comemoração — v0.9
 
-Implementação autorizada pela dupla após aprovação da prévia visual neste chat. Incremento de apresentação sobre a v0.8: cinco fases, trajetórias, dificuldades, limites da prévia e regras da campanha preservados. Não foram acrescentadas fases ou modelos.
+Incremento de apresentação sobre a v0.8: painel inferior esportivo, controles reorganizados e faixa de gol. Cinco fases, trajetórias, dificuldades, limites da prévia e regras da campanha preservados. Não foram acrescentadas fases ou modelos.
 
 ## Experiência do jogador
 
@@ -32,7 +32,7 @@ Prévia, chute em voo, defesa, bloqueio, trave e erro não iniciam a comemoraç�
 | `principal.cpp` | Callbacks de teclado/mouse/arraste, validação existente, avanço real da partida e notificação da transição de gol |
 | `compilar.ps1` | Compila a apresentação; executa a suíte pura `apresentacao` junto às sete anteriores; `build.ps1` permanece como atalho |
 
-O viewport 3D fica entre HUD e faixa inferior, sem lateral reservada. A geometria lógica usa a mesma escala nos desenhos e cliques. Recolher aumenta o viewport, sem alterar câmeras por atalho ou dados de trajetória; a vista lateral adapta o enquadramento ao novo aspecto para preservar a leitura do arco. OpenGL/FreeGLUT e MSYS2 existentes foram mantidos. A prévia em HTML aprovada é referência visual; não há navegador, JavaScript, novo motor ou instalação de skills necessários para executar o jogo.
+O viewport 3D fica entre HUD e faixa inferior, sem lateral reservada. A geometria lógica usa a mesma escala nos desenhos e cliques. Recolher aumenta o viewport, sem alterar câmeras por atalho ou dados de trajetória; a vista lateral adapta o enquadramento ao novo aspecto para preservar a leitura do arco. OpenGL/FreeGLUT e MSYS2 existentes foram mantidos. O estudo visual em HTML serviu como referência de composição. A interface em execução é desenhada diretamente em OpenGL/FreeGLUT, sem dependências adicionais.
 
 ## Referências utilizadas
 
@@ -42,7 +42,7 @@ As orientações abaixo serviram para organização visual e legibilidade, adapt
 - [create-game-assets](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/create-game-assets/SKILL.md), [direção visual](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/create-game-assets/references/art-direction.md): paleta com funções estáveis, geometria/ícones coerentes e avaliação em contexto.
 - [Integração com tecnologias próprias](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/router/references/custom-engines.md): preservar a tecnologia existente e usar APIs comprovadas no projeto.
 
-Nenhum pacote de personagens, imagem gerada ou fonte externa foi acrescentado. A modelagem do colega continua independente desta etapa.
+Nenhum recurso externo de personagem, imagem ou fonte foi acrescentado. A modelagem de Gustavo continua independente desta etapa.
 
 ## Aceite e verificação
 

@@ -8,7 +8,7 @@ As quatro fases continuam no planejamento; somente a primeira está no catálogo
 
 ## Executar
 
-Se o terminal estiver na pasta aberta no Codex, `CG_Falta_Matematica`, execute:
+Se o terminal estiver na pasta externa do projeto, `CG_Falta_Matematica`, execute:
 
 ```powershell
 .\CG_Reinicio\run.ps1
@@ -57,4 +57,4 @@ Os testes da mecânica e da IA foram mantidos; uma terceira suíte verifica as r
 
 Registro: [VERIFICACAO_FASE01_V03.md](evidencias/VERIFICACAO_FASE01_V03.md).
 
-Ainda pendentes: fases 2–4, equilíbrio de dificuldade por fase, modelos/animações e seleção dos cobradores, menu, testes no PC do colega, relatório SBC e pacote final. Nenhum arquivo foi enviado ao GitHub nesta etapa.
+Ainda pendentes: fases 2–4, equilíbrio de dificuldade por fase, modelos/animações e seleção dos cobradores, menu, testes no PC de Gustavo, relatório SBC e pacote final. Nenhum arquivo foi enviado ao GitHub nesta etapa.

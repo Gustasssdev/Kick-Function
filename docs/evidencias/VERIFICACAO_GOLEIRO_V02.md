@@ -56,6 +56,6 @@ Capturas do framebuffer OpenGL convertidas de PPM para PNG sem alteração do co
 
 ## Alcance da comprovação
 
-E5/R06 têm implementação e verificação local; R05 agora inclui colisão com goleiro móvel. Uma máquina Windows foi verificada. Ainda faltam avaliação manual da diversão, ensaio com teclado/mouse físico, DPI/minimização e execução no computador do colega. Campanha/fases, modelos e animações finais e relatório SBC continuam pendentes.
+E5/R06 têm implementação e verificação local; R05 agora inclui colisão com goleiro móvel. Uma máquina Windows foi verificada. Ainda faltam avaliação manual da diversão, ensaio com teclado/mouse físico, DPI/minimização e execução no computador de Gustavo. Campanha/fases, modelos e animações finais e relatório SBC continuam pendentes.
 
 A defesa usa uma caixa envolvente única acompanhando a figura provisória; não há saltos, mergulhos ou colisão anatômica detalhada. A prévia não inclui movimentos futuros do goleiro. Nenhum arquivo foi enviado ao GitHub nesta etapa.
